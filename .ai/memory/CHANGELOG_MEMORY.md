@@ -5,6 +5,12 @@ dosyasina tasi.
 
 ## 2026-12-02
 
+### v0.5.1 - Durum paneli yeniden cizim
+
+- Form1: label2-6 ve pnlProfinet*/pnlDlServerReady gizli (Handle once olusturulur, Invoke calissin);
+  BackColorChanged -> panel1.Invalidate; panel1.Paint'te DURUM basligi + 4 satir karti. Haberlesme: son 2 sn yesil gorulduyse Bagli.
+  DL Server cift tik panel1.DoubleClick ile korunur. 500 ms Timer yeniler.
+
 ### v0.5.0 - Sayac cubugu, durum paneli, exe bilgileri
 
 - DahsBoardForm.LayoutCycleInfo: degerler Segoe UI 15.75, basliklar 14.25; genislikler TextRenderer ile olculur,
