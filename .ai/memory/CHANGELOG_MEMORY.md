@@ -5,6 +5,12 @@ dosyasina tasi.
 
 ## 2026-12-02
 
+### v0.3.1 - Alt cubuk CPU/RAM kaldirildi
+
+- Form1_Load: updateFreeRam BackgroundWorker baslatilmiyor; `HideOldCpuRamIndicators` 8 kontrolu gizler,
+  lblRunInfo genisler. updateFreeRam_DoWork/UpdateRamSize/UpdateCpuUsage kodda duruyor (kullanilmiyor).
+- Build 0 hata. Ekran goruntusu: PrintWindow ile (pencere onde olmasa da) alinabiliyor.
+
 ### v0.3.0 - Baslik paneli, sayac sifirlama, pasif dugmeler
 
 - `BrandHeader.cs` (yeni Control, OnPaint): logo, "Akim Vision", surum, CPU (Processor/_Total),

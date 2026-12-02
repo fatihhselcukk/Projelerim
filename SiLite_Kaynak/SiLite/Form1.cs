@@ -107,6 +107,16 @@ namespace SiLite
 
 		private BrandHeader brandHeader;
 
+		private void HideOldCpuRamIndicators()
+		{
+			foreach (Control control in new Control[8] { label12, pBarUsageCpu, lblCpuUsage, label11, label9, pBarFreeRam, lblFreeRam, label10 })
+			{
+				control.Visible = false;
+			}
+			// Run Info listesi boşalan yere kadar uzar
+			lblRunInfo.Width = pnlInfo.ClientSize.Width - lblRunInfo.Left - 12;
+		}
+
 		private void Form1_Load(object sender, EventArgs e)
 		{
 			FormInitialize.Report(70, "Kontrol ekranı ve kameralar hazırlanıyor…");
@@ -116,12 +126,9 @@ namespace SiLite
 			dashBoardForm.Location = new Point(0, 0);
 			dashBoardForm.Show();
 			btnDashBoard.FlatStyle = FlatStyle.Flat;
-			updateFreeRam = new BackgroundWorker();
-			updateFreeRam.DoWork += updateFreeRam_DoWork;
-			dlgFreeRam = UpdateRamSize;
-			dlgUsageCPU = UpdateCpuUsage;
-			pBarFreeRam.Maximum = int.Parse(PerformanceInfo.GetTotalMemoryInMiB().ToString());
-			updateFreeRam.RunWorkerAsync();
+			// Eski alt çubuk CPU/RAM göstergeleri kaldırıldı (sol üstteki BrandHeader gösteriyor);
+			// onları güncelleyen updateFreeRam döngüsü artık başlatılmıyor.
+			HideOldCpuRamIndicators();
 			FormInitialize.Report(88, "PLC bağlantısı kuruluyor…");
 			Communication.CreateAsSingleton();
 			Task.Run(() =>
