@@ -116,11 +116,75 @@ namespace SiLite
 			dashBoardForm = this;
 			runDelege = RunOverButton;
 			AddResetCountersButton();
+			LayoutCycleInfo();
 		}
 
 		private Button btnResetCounters;
 
 		/// <summary>Sayaç çubuğunun sağ ucuna Toplam / Go / No Go sıfırlama düğmesi.</summary>
+		/// <summary>
+		/// Sayaç çubuğu: tüm değer kutuları aynı yazı tipinde (Segoe UI 15.75), başlıklar Segoe UI 14.25.
+		/// Toplam / Go / No Go kutuları 999999'u sığdıracak genişlikte. Gruplar arası boşluk panele göre dağıtılır.
+		/// </summary>
+		private void LayoutCycleInfo()
+		{
+			Font valueFont = new Font("Segoe UI", 15.75f, FontStyle.Regular, GraphicsUnit.Point);
+			Font captionFont = new Font("Segoe UI", 14.25f, FontStyle.Regular, GraphicsUnit.Point);
+			Label[] values = { lblFPS, lblImageProcessingTime, lblMachineProcessTime, lblTotalGo, lblGo, lblNoGo };
+			foreach (Label v in values)
+			{
+				v.Font = valueFont;
+				v.AutoSize = false;
+				v.TextAlign = ContentAlignment.MiddleCenter;
+				v.Padding = Padding.Empty;
+			}
+			Label[] captions = { label4, label12, lblTotal, lblTotalGOghg, label1 };
+			foreach (Label c in captions)
+			{
+				c.Font = captionFont;
+				c.AutoSize = false;
+				c.TextAlign = ContentAlignment.MiddleRight;
+			}
+
+			const int top = 16, h = 34, gap = 4, margin = 8;
+			TextFormatFlags flags = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine;
+			Func<string, int> valueW = s => TextRenderer.MeasureText(s, valueFont, Size.Empty, flags).Width + 10;
+			Func<Label, int> captionW = c => TextRenderer.MeasureText(c.Text, captionFont, Size.Empty, flags).Width
+				+ (c.Image != null ? c.Image.Width + 2 : 0) + 2;
+
+			int counterW = valueW("999999");
+			// Sırayla: [kontrol, genişlik, ardından boşluk]; -1 = grup arası (kalan alan eşit dağıtılır)
+			var items = new List<Tuple<Control, int, int>>
+			{
+				Tuple.Create((Control)label4, captionW(label4), gap),
+				Tuple.Create((Control)lblFPS, valueW("000"), -1),
+				Tuple.Create((Control)label12, captionW(label12), gap),
+				Tuple.Create((Control)lblImageProcessingTime, valueW("00.00"), 3),
+				Tuple.Create((Control)lblMachineProcessTime, valueW("00.00"), 1),
+				Tuple.Create((Control)label10, TextRenderer.MeasureText(label10.Text, label10.Font).Width + 2, -1),
+				Tuple.Create((Control)lblTotal, captionW(lblTotal), gap),
+				Tuple.Create((Control)lblTotalGo, counterW, -1),
+				Tuple.Create((Control)lblTotalGOghg, captionW(lblTotalGOghg), gap),
+				Tuple.Create((Control)lblGo, counterW, -1),
+				Tuple.Create((Control)label1, captionW(label1), gap),
+				Tuple.Create((Control)lblNoGo, counterW, gap + 2),
+				Tuple.Create((Control)btnResetCounters, 34, 0),
+			};
+			int fixedW = margin * 2, groups = 0;
+			foreach (var it in items)
+			{
+				fixedW += it.Item2 + Math.Max(0, it.Item3);
+				if (it.Item3 < 0) groups++;
+			}
+			int groupGap = Math.Max(4, (pnlCycleInfo.ClientSize.Width - fixedW) / groups);
+			int x = margin;
+			foreach (var it in items)
+			{
+				it.Item1.SetBounds(x, top, it.Item2, h);
+				x += it.Item2 + (it.Item3 < 0 ? groupGap : it.Item3);
+			}
+		}
+
 		private void AddResetCountersButton()
 		{
 			btnResetCounters = new Button();
