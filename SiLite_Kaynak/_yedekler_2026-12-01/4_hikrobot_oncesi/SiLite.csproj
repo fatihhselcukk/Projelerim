@@ -1,0 +1,1058 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">x64</Platform>
+    <ProjectGuid>{3EDBCF5A-6F1D-4C04-ADFC-5A4D3D91A2AA}</ProjectGuid>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>SiLite</RootNamespace>
+    <AssemblyName>SiLite</AssemblyName>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <FileAlignment>512</FileAlignment>
+    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+    <LangVersion>7.3</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|x64' ">
+    <PlatformTarget>x64</PlatformTarget>
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\x64\Debug\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|x64' ">
+    <PlatformTarget>x64</PlatformTarget>
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\x64\Release\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="ColorProgressBar">
+      <HintPath>lib\ColorProgressBar.dll</HintPath>
+    </Reference>
+    <Reference Include="Emgu.CV.World">
+      <HintPath>lib\Emgu.CV.World.dll</HintPath>
+    </Reference>
+    <Reference Include="EposCmd.Net">
+      <HintPath>lib\EposCmd.Net.dll</HintPath>
+    </Reference>
+    <Reference Include="g3">
+      <HintPath>lib\g3.dll</HintPath>
+    </Reference>
+    <Reference Include="MathNet.Numerics">
+      <HintPath>lib\MathNet.Numerics.dll</HintPath>
+    </Reference>
+    <Reference Include="MathNet.Spatial">
+      <HintPath>lib\MathNet.Spatial.dll</HintPath>
+    </Reference>
+    <Reference Include="Matrox.MatroxImagingLibrary">
+      <HintPath>lib\Matrox.MatroxImagingLibrary.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.CSharp" />
+    <Reference Include="Newtonsoft.Json">
+      <HintPath>lib\Newtonsoft.Json.dll</HintPath>
+    </Reference>
+    <Reference Include="OpenCvSharp">
+      <HintPath>lib\OpenCvSharp.dll</HintPath>
+    </Reference>
+    <Reference Include="PresentationCore" />
+    <Reference Include="Renci.SshNet">
+      <HintPath>lib\Renci.SshNet.dll</HintPath>
+    </Reference>
+    <Reference Include="S7.Net">
+      <HintPath>lib\S7.Net.dll</HintPath>
+    </Reference>
+    <Reference Include="SharpDX">
+      <HintPath>lib\SharpDX.dll</HintPath>
+    </Reference>
+    <Reference Include="SharpDX.Direct2D1">
+      <HintPath>lib\SharpDX.Direct2D1.dll</HintPath>
+    </Reference>
+    <Reference Include="SharpDX.DXGI">
+      <HintPath>lib\SharpDX.DXGI.dll</HintPath>
+    </Reference>
+    <Reference Include="SharpDX.Mathematics">
+      <HintPath>lib\SharpDX.Mathematics.dll</HintPath>
+    </Reference>
+    <Reference Include="System" />
+    <Reference Include="System.Configuration" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Data" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Management" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.ServiceModel" />
+    <Reference Include="System.Transactions" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Xml" />
+    <Reference Include="TIS.Imaging.ICImagingControl35">
+      <HintPath>lib\TIS.Imaging.ICImagingControl35.dll</HintPath>
+    </Reference>
+    <Reference Include="WindowsBase" />
+    <Reference Include="zxing">
+      <HintPath>lib\zxing.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.Office.Interop.Excel, Version=15.0.0.0, Culture=neutral, PublicKeyToken=71e9bce111e9429c">
+      <HintPath>lib\Microsoft.Office.Interop.Excel.dll</HintPath>
+      <EmbedInteropTypes>True</EmbedInteropTypes>
+    </Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="AddProfinetDbForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="AddProfinetDbForm.Designer.cs">
+      <DependentUpon>AddProfinetDbForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Angle.cs" />
+    <Compile Include="AnomalyDetector.cs" />
+    <Compile Include="AnomalyResult.cs" />
+    <Compile Include="Arc.cs" />
+    <Compile Include="BlobFinder.cs" />
+    <Compile Include="CalibrationData.cs" />
+    <Compile Include="CalibrationForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="CalibrationForm.Designer.cs">
+      <DependentUpon>CalibrationForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="CallMeasure.cs" />
+    <Compile Include="Camera.cs" />
+    <Compile Include="CameraInfo.cs" />
+    <Compile Include="CamInfo.cs" />
+    <Compile Include="CenterFind.cs" />
+    <Compile Include="ChildConSegment.cs" />
+    <Compile Include="circleDrawingSteps.cs" />
+    <Compile Include="CircleMarker.cs" />
+    <Compile Include="CMD.cs" />
+    <Compile Include="Commands.cs" />
+    <Compile Include="Communication.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Config.cs" />
+    <Compile Include="ConnectionWaitingForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="ConnectionWaitingForm.Designer.cs">
+      <DependentUpon>ConnectionWaitingForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="ConstructedSegment.cs" />
+    <Compile Include="ConstructionSelectForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="ConstructionSelectForm.Designer.cs">
+      <DependentUpon>ConstructionSelectForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Corners.cs" />
+    <Compile Include="DahsBoardForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="DahsBoardForm.Designer.cs">
+      <DependentUpon>DahsBoardForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="DataExport.cs" />
+    <Compile Include="DataMatrix.cs" />
+    <Compile Include="DataMatrixGridDecoder.cs" />
+    <Compile Include="defs.cs" />
+    <Compile Include="DetectedObject.cs" />
+    <Compile Include="Devices.cs" />
+    <Compile Include="Distance.cs" />
+    <Compile Include="DistanceTypeEnum.cs" />
+    <Compile Include="DtvProbeFunc.cs" />
+    <Compile Include="EasyRotService.cs" />
+    <Compile Include="EdgeDetectAlgorithmEnum.cs" />
+    <Compile Include="EdgeDetectTypeEnum.cs" />
+    <Compile Include="enumBlobSelectType.cs" />
+    <Compile Include="enumConstructionType.cs" />
+    <Compile Include="enumCoordinatePlane.cs" />
+    <Compile Include="enumDeviceType.cs" />
+    <Compile Include="enumFeatures.cs" />
+    <Compile Include="enumLicenseTypes.cs" />
+    <Compile Include="enumModelSearchShape.cs" />
+    <Compile Include="enumSelectionFilter.cs" />
+    <Compile Include="EnumShowResults.cs" />
+    <Compile Include="ExpDate.cs" />
+    <Compile Include="ExportData.cs" />
+    <Compile Include="Feature.cs" />
+    <Compile Include="FeaturePropertyForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FeaturePropertyForm.Designer.cs">
+      <DependentUpon>FeaturePropertyForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FeatureType.cs" />
+    <Compile Include="FirmwareUpdateClient.cs" />
+    <Compile Include="Form1.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Form1.Designer.cs">
+      <DependentUpon>Form1.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormAnomaly.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormAnomaly.Designer.cs">
+      <DependentUpon>FormAnomaly.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormAnomalyProperty.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormAnomalyProperty.Designer.cs">
+      <DependentUpon>FormAnomalyProperty.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormBigScreen.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormBigScreen.Designer.cs">
+      <DependentUpon>FormBigScreen.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormBlob.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormBlob.Designer.cs">
+      <DependentUpon>FormBlob.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormBlobProperty.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormBlobProperty.Designer.cs">
+      <DependentUpon>FormBlobProperty.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormCircle.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormCircle.Designer.cs">
+      <DependentUpon>FormCircle.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormCMD.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormCMD.Designer.cs">
+      <DependentUpon>FormCMD.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormCMDProperty.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormCMDProperty.Designer.cs">
+      <DependentUpon>FormCMDProperty.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormCreateLeveling.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormCreateLeveling.Designer.cs">
+      <DependentUpon>FormCreateLeveling.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormCreateLevelingProperty.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormCreateLevelingProperty.Designer.cs">
+      <DependentUpon>FormCreateLevelingProperty.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormDataExport.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormDataExport.Designer.cs">
+      <DependentUpon>FormDataExport.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormDataExportProperty.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormDataExportProperty.Designer.cs">
+      <DependentUpon>FormDataExportProperty.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormDataMatrix.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormDataMatrix.Designer.cs">
+      <DependentUpon>FormDataMatrix.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormDataMatrixProperty.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormDataMatrixProperty.Designer.cs">
+      <DependentUpon>FormDataMatrixProperty.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormDataOCR.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormDataOCR.Designer.cs">
+      <DependentUpon>FormDataOCR.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormDataOCRProperty.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormDataOCRProperty.Designer.cs">
+      <DependentUpon>FormDataOCRProperty.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormFeature.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormFeature.Designer.cs">
+      <DependentUpon>FormFeature.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormInformation.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormInformation.Designer.cs">
+      <DependentUpon>FormInformation.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormInitialize.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormInitialize.Designer.cs">
+      <DependentUpon>FormInitialize.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormIntersection.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormIntersection.Designer.cs">
+      <DependentUpon>FormIntersection.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormLaserProfiler.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormLaserProfiler.Designer.cs">
+      <DependentUpon>FormLaserProfiler.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormLaserProfilerProperty.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormLaserProfilerProperty.Designer.cs">
+      <DependentUpon>FormLaserProfilerProperty.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormMeas.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormMeas.Designer.cs">
+      <DependentUpon>FormMeas.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormModel.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormModel.Designer.cs">
+      <DependentUpon>FormModel.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormModeLInterpolate.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormModeLInterpolate.Designer.cs">
+      <DependentUpon>FormModeLInterpolate.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormModelProperty.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormModelProperty.Designer.cs">
+      <DependentUpon>FormModelProperty.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormModelScreenTest.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormModelScreenTest.Designer.cs">
+      <DependentUpon>FormModelScreenTest.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormMoveFeature.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormMoveFeature.Designer.cs">
+      <DependentUpon>FormMoveFeature.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormPattern.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormPattern.Designer.cs">
+      <DependentUpon>FormPattern.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormPatternProperty.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormPatternProperty.Designer.cs">
+      <DependentUpon>FormPatternProperty.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormPlane.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormPlane.Designer.cs">
+      <DependentUpon>FormPlane.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormPlaneProperty.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormPlaneProperty.Designer.cs">
+      <DependentUpon>FormPlaneProperty.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormPointsToRegression.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormPointsToRegression.Designer.cs">
+      <DependentUpon>FormPointsToRegression.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormPointsToRegressionProperty.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormPointsToRegressionProperty.Designer.cs">
+      <DependentUpon>FormPointsToRegressionProperty.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormPosition.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormPosition.Designer.cs">
+      <DependentUpon>FormPosition.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormPosTolerance.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormPosTolerance.Designer.cs">
+      <DependentUpon>FormPosTolerance.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormPrintOut.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormPrintOut.Designer.cs">
+      <DependentUpon>FormPrintOut.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormPrintOutProperty.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormPrintOutProperty.Designer.cs">
+      <DependentUpon>FormPrintOutProperty.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormResult.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormResult.Designer.cs">
+      <DependentUpon>FormResult.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormSaveImage.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormSaveImage.Designer.cs">
+      <DependentUpon>FormSaveImage.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormSaveImageProperty.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormSaveImageProperty.Designer.cs">
+      <DependentUpon>FormSaveImageProperty.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormScan3D.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormScan3D.Designer.cs">
+      <DependentUpon>FormScan3D.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormScan3DProperty.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormScan3DProperty.Designer.cs">
+      <DependentUpon>FormScan3DProperty.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormSegment.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormSegment.Designer.cs">
+      <DependentUpon>FormSegment.cs</DependentUpon>
+    </Compile>
+    <Compile Include="formStationCounters.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="formStationCounters.Designer.cs">
+      <DependentUpon>formStationCounters.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormStereoTriangulation.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormStereoTriangulation.Designer.cs">
+      <DependentUpon>FormStereoTriangulation.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormStereoTriangulationProperty.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormStereoTriangulationProperty.Designer.cs">
+      <DependentUpon>FormStereoTriangulationProperty.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormTangentCircle.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormTangentCircle.Designer.cs">
+      <DependentUpon>FormTangentCircle.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormTriggerAll.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormTriggerAll.Designer.cs">
+      <DependentUpon>FormTriggerAll.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormTriggerAllProperty.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormTriggerAllProperty.Designer.cs">
+      <DependentUpon>FormTriggerAllProperty.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormWait.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormWait.Designer.cs">
+      <DependentUpon>FormWait.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FormWaitProperty.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FormWaitProperty.Designer.cs">
+      <DependentUpon>FormWaitProperty.cs</DependentUpon>
+    </Compile>
+    <Compile Include="funcs.cs" />
+    <Compile Include="FwUpdateResult.cs" />
+    <Compile Include="GraphicEngine.cs" />
+    <Compile Include="GraphicModel.cs" />
+    <Compile Include="IBR_DDK.cs" />
+    <Compile Include="IEasyRotService.cs" />
+    <Compile Include="Interpolation.cs" />
+    <Compile Include="IntersectionPoint.cs" />
+    <Compile Include="LaserAngleForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="LaserAngleForm.Designer.cs">
+      <DependentUpon>LaserAngleForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="LaserEnums.cs" />
+    <Compile Include="LaserFilter.cs" />
+    <Compile Include="laserPositions.cs" />
+    <Compile Include="LaserProfile.cs" />
+    <Compile Include="LaserProfileOnRotary.cs" />
+    <Compile Include="LaserProfiler.cs" />
+    <Compile Include="Layer.cs" />
+    <Compile Include="LeftFallingEdgePoint.cs" />
+    <Compile Include="Leveling.cs" />
+    <Compile Include="License.cs" />
+    <Compile Include="MasterValue.cs" />
+    <Compile Include="Math3D.cs" />
+    <Compile Include="MaxonMotorControl.cs" />
+    <Compile Include="MeasStartForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="MeasStartForm.Designer.cs">
+      <DependentUpon>MeasStartForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Measure.cs" />
+    <Compile Include="MeasurementForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="MeasurementForm.Designer.cs">
+      <DependentUpon>MeasurementForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="MilAdjustForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="MilAdjustForm.Designer.cs">
+      <DependentUpon>MilAdjustForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="MinMaxPoint.cs" />
+    <Compile Include="ModelFinder.cs" />
+    <Compile Include="MPoint.cs" />
+    <Compile Include="NewReferenceForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="NewReferenceForm.Designer.cs">
+      <DependentUpon>NewReferenceForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="OCR.cs" />
+    <Compile Include="OriginForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="OriginForm.Designer.cs">
+      <DependentUpon>OriginForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="patternAccuracy.cs" />
+    <Compile Include="PatternMatcher.cs" />
+    <Compile Include="PerformanceInfo.cs" />
+    <Compile Include="PiCamera.cs" />
+    <Compile Include="Plane.cs" />
+    <Compile Include="Plane3d.cs" />
+    <Compile Include="Point3D.cs" />
+    <Compile Include="PointCloudViewerForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="PointCloudViewerForm.Designer.cs">
+      <DependentUpon>PointCloudViewerForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="PointsToRegression.cs" />
+    <Compile Include="Polygon.cs" />
+    <Compile Include="Position.cs" />
+    <Compile Include="PreferencesForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="PreferencesForm.Designer.cs">
+      <DependentUpon>PreferencesForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="PrintOut.cs" />
+    <Compile Include="profinetDataTypes.cs" />
+    <Compile Include="profinetMissions.cs" />
+    <Compile Include="ProfinetObject.cs" />
+    <Compile Include="ProfinetObjectDatabase.cs" />
+    <Compile Include="Program.cs" />
+    <Compile Include="PythonServer.cs" />
+    <Compile Include="rectDrawingSteps.cs" />
+    <Compile Include="RefDatabase.cs" />
+    <Compile Include="Reference.cs" />
+    <Compile Include="RightFallingEdgePoint.cs" />
+    <Compile Include="ROI.cs" />
+    <Compile Include="RoiPropertyForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="RoiPropertyForm.Designer.cs">
+      <DependentUpon>RoiPropertyForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="SaveImage.cs" />
+    <Compile Include="SaveResults.cs" />
+    <Compile Include="Scan3D.cs" />
+    <Compile Include="Scanner3D.cs" />
+    <Compile Include="SearchDirectionEnum.cs" />
+    <Compile Include="Segment.cs" />
+    <Compile Include="SettingDriverForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="SettingDriverForm.Designer.cs">
+      <DependentUpon>SettingDriverForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="SettingMeasurementForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="SettingMeasurementForm.Designer.cs">
+      <DependentUpon>SettingMeasurementForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="SettingOutputsForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="SettingOutputsForm.Designer.cs">
+      <DependentUpon>SettingOutputsForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="SettingSensorForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="SettingSensorForm.Designer.cs">
+      <DependentUpon>SettingSensorForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="SoftwareJoystick.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="SoftwareJoystick.Designer.cs">
+      <DependentUpon>SoftwareJoystick.cs</DependentUpon>
+    </Compile>
+    <Compile Include="StartMeasurement.cs" />
+    <Compile Include="StereoTriangulation.cs" />
+    <Compile Include="SubPixelSamplingEnum.cs" />
+    <Compile Include="TesseractOcr.cs" />
+    <Compile Include="Tolerance.cs" />
+    <Compile Include="Triangle.cs" />
+    <Compile Include="TriggerAll.cs" />
+    <Compile Include="UpdateErrorInfo.cs" />
+    <Compile Include="utils.cs" />
+    <Compile Include="Wait.cs" />
+    <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="Properties\Resources.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>Resources.resx</DependentUpon>
+    </Compile>
+    <Compile Include="Properties\Settings.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DependentUpon>Settings.settings</DependentUpon>
+      <DesignTimeSharedInput>True</DesignTimeSharedInput>
+    </Compile>
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="AddProfinetDbForm.resx">
+      <DependentUpon>AddProfinetDbForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="CalibrationForm.resx">
+      <DependentUpon>CalibrationForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Communication.resx">
+      <DependentUpon>Communication.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="ConnectionWaitingForm.resx">
+      <DependentUpon>ConnectionWaitingForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="DahsBoardForm.resx">
+      <DependentUpon>DahsBoardForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FeaturePropertyForm.resx">
+      <DependentUpon>FeaturePropertyForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Form1.resx">
+      <DependentUpon>Form1.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FormAnomaly.resx">
+      <DependentUpon>FormAnomaly.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FormAnomalyProperty.resx">
+      <DependentUpon>FormAnomalyProperty.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FormBigScreen.resx">
+      <DependentUpon>FormBigScreen.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FormBlob.resx">
+      <DependentUpon>FormBlob.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FormBlobProperty.resx">
+      <DependentUpon>FormBlobProperty.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FormCMD.resx">
+      <DependentUpon>FormCMD.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FormCMDProperty.resx">
+      <DependentUpon>FormCMDProperty.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FormCreateLeveling.resx">
+      <DependentUpon>FormCreateLeveling.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FormCreateLevelingProperty.resx">
+      <DependentUpon>FormCreateLevelingProperty.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FormDataExport.resx">
+      <DependentUpon>FormDataExport.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FormDataExportProperty.resx">
+      <DependentUpon>FormDataExportProperty.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FormDataMatrix.resx">
+      <DependentUpon>FormDataMatrix.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FormDataMatrixProperty.resx">
+      <DependentUpon>FormDataMatrixProperty.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FormDataOCR.resx">
+      <DependentUpon>FormDataOCR.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FormDataOCRProperty.resx">
+      <DependentUpon>FormDataOCRProperty.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FormFeature.resx">
+      <DependentUpon>FormFeature.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FormInformation.resx">
+      <DependentUpon>FormInformation.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FormIntersection.resx">
+      <DependentUpon>FormIntersection.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FormLaserProfiler.resx">
+      <DependentUpon>FormLaserProfiler.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FormLaserProfilerProperty.resx">
+      <DependentUpon>FormLaserProfilerProperty.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FormMeas.resx">
+      <DependentUpon>FormMeas.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FormModel.resx">
+      <DependentUpon>FormModel.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FormModeLInterpolate.resx">
+      <DependentUpon>FormModeLInterpolate.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FormModelProperty.resx">
+      <DependentUpon>FormModelProperty.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FormModelScreenTest.resx">
+      <DependentUpon>FormModelScreenTest.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FormMoveFeature.resx">
+      <DependentUpon>FormMoveFeature.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FormPattern.resx">
+      <DependentUpon>FormPattern.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FormPatternProperty.resx">
+      <DependentUpon>FormPatternProperty.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FormPlane.resx">
+      <DependentUpon>FormPlane.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FormPlaneProperty.resx">
+      <DependentUpon>FormPlaneProperty.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FormPointsToRegression.resx">
+      <DependentUpon>FormPointsToRegression.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FormPointsToRegressionProperty.resx">
+      <DependentUpon>FormPointsToRegressionProperty.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FormPosition.resx">
+      <DependentUpon>FormPosition.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FormPosTolerance.resx">
+      <DependentUpon>FormPosTolerance.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FormPrintOut.resx">
+      <DependentUpon>FormPrintOut.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FormPrintOutProperty.resx">
+      <DependentUpon>FormPrintOutProperty.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FormSaveImage.resx">
+      <DependentUpon>FormSaveImage.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FormSaveImageProperty.resx">
+      <DependentUpon>FormSaveImageProperty.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FormScan3D.resx">
+      <DependentUpon>FormScan3D.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FormScan3DProperty.resx">
+      <DependentUpon>FormScan3DProperty.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="formStationCounters.resx">
+      <DependentUpon>formStationCounters.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FormStereoTriangulation.resx">
+      <DependentUpon>FormStereoTriangulation.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FormStereoTriangulationProperty.resx">
+      <DependentUpon>FormStereoTriangulationProperty.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FormTangentCircle.resx">
+      <DependentUpon>FormTangentCircle.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FormTriggerAll.resx">
+      <DependentUpon>FormTriggerAll.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FormTriggerAllProperty.resx">
+      <DependentUpon>FormTriggerAllProperty.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FormWait.resx">
+      <DependentUpon>FormWait.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FormWaitProperty.resx">
+      <DependentUpon>FormWaitProperty.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="LaserAngleForm.resx">
+      <DependentUpon>LaserAngleForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="MeasStartForm.resx">
+      <DependentUpon>MeasStartForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="MeasurementForm.resx">
+      <DependentUpon>MeasurementForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="MilAdjustForm.resx">
+      <DependentUpon>MilAdjustForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="NewReferenceForm.resx">
+      <DependentUpon>NewReferenceForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="OriginForm.resx">
+      <DependentUpon>OriginForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="PointCloudViewerForm.resx">
+      <DependentUpon>PointCloudViewerForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="PreferencesForm.resx">
+      <DependentUpon>PreferencesForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="RoiPropertyForm.resx">
+      <DependentUpon>RoiPropertyForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="SettingDriverForm.resx">
+      <DependentUpon>SettingDriverForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="SettingMeasurementForm.resx">
+      <DependentUpon>SettingMeasurementForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="SettingOutputsForm.resx">
+      <DependentUpon>SettingOutputsForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="SettingSensorForm.resx">
+      <DependentUpon>SettingSensorForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="SoftwareJoystick.resx">
+      <DependentUpon>SoftwareJoystick.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Properties\Resources.resx">
+      <Generator>ResXFileCodeGenerator</Generator>
+      <LastGenOutput>Resources.Designer.cs</LastGenOutput>
+      <SubType>Designer</SubType>
+    </EmbeddedResource>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="App.config" />
+    <None Include="app.manifest" />
+    <None Include="Properties\Settings.settings">
+      <Generator>SettingsSingleFileGenerator</Generator>
+      <LastGenOutput>Settings.Designer.cs</LastGenOutput>
+    </None>
+    <None Include="Resources\_112815904_no_image_available_icon_flat_vector_illustration.jpg" />
+    <None Include="Resources\_1834837_brand_finder_logo_network_social_icon.png" />
+    <None Include="Resources\3d_421003.png" />
+    <None Include="Resources\3d_839152.png" />
+    <None Include="Resources\anomaly_14631161.png" />
+    <None Include="Resources\arrow_down.png" />
+    <None Include="Resources\arrow_up.png" />
+    <None Include="Resources\arrow_up_1_.png" />
+    <None Include="Resources\blob_icon.jpg" />
+    <None Include="Resources\blob_icon1.png" />
+    <None Include="Resources\blob-icon-with-five-lumps-vector.jpg" />
+    <None Include="Resources\CircleMarker.png" />
+    <None Include="Resources\cmd_bw.png" />
+    <None Include="Resources\createPlane.png" />
+    <None Include="Resources\dataMatrix.png" />
+    <None Include="Resources\dataMatrix_gray.png" />
+    <None Include="Resources\Delete_Trash.png" />
+    <None Include="Resources\DLP 3D Scanner_2.png" />
+    <None Include="Resources\down_arrow.png" />
+    <None Include="Resources\Edit_Property.png" />
+    <None Include="Resources\fingerPrint.png" />
+    <None Include="Resources\fingerPrint_gray.png" />
+    <None Include="Resources\Gemini_Generated_Image_k50evnk50evnk50e.png" />
+    <None Include="Resources\getImageAll.png" />
+    <None Include="Resources\go_120px.png" />
+    <None Include="Resources\GSV_Logo.jpg" />
+    <None Include="Resources\GSV_Logo_yazısız.png" />
+    <None Include="Resources\GSV_Logo_yazısız_beyazlı.png" />
+    <None Include="Resources\icon_model_finder.png" />
+    <None Include="Resources\Icon_StereoTriangulation.png" />
+    <None Include="Resources\Icon_StereoTriangulation_black.png" />
+    <None Include="Resources\iconAngle.png" />
+    <None Include="Resources\iconCircle.png" />
+    <None Include="Resources\iconDistance.png" />
+    <None Include="Resources\iconIntersection.png" />
+    <None Include="Resources\iconOrigin.png" />
+    <None Include="Resources\iconPoint.png" />
+    <None Include="Resources\icons8_3d_64.png" />
+    <None Include="Resources\icons8_3d_blue.png" />
+    <None Include="Resources\icons8_abscissa_80px.png" />
+    <None Include="Resources\icons8_Add_File_100px.png" />
+    <None Include="Resources\icons8_add_layer_80px.png" />
+    <None Include="Resources\icons8_Add_Property_100px.png" />
+    <None Include="Resources\icons8_Aperture_32px.png" />
+    <None Include="Resources\icons8_broadcasting_100px.png" />
+    <None Include="Resources\icons8_Caliper_100px.png" />
+    <None Include="Resources\icons8_camera_addon_100px.png" />
+    <None Include="Resources\icons8_Camera_Automation_100px.png" />
+    <None Include="Resources\icons8_circled_notch_80px.png" />
+    <None Include="Resources\icons8_Circled_Right_60px.png" />
+    <None Include="Resources\icons8_Circled_Thin_60px.png" />
+    <None Include="Resources\icons8_Close_Window_48px.png" />
+    <None Include="Resources\icons8_cmd_64.png" />
+    <None Include="Resources\icons8_collect_50px.png" />
+    <None Include="Resources\icons8_Combo_Chart_100px.png" />
+    <None Include="Resources\icons8_Coordinate_System_78px.png" />
+    <None Include="Resources\icons8_cross_shuffle_60px_1.png" />
+    <None Include="Resources\icons8_Diameter_60px_1.png" />
+    <None Include="Resources\icons8_Do_Not_Disturb_32px.png" />
+    <None Include="Resources\icons8_Dog_House_60px.png" />
+    <None Include="Resources\icons8_drag_list_up_80px.png" />
+    <None Include="Resources\icons8_earth_element_120px_1.png" />
+    <None Include="Resources\icons8_Fit_to_Width_32px.png" />
+    <None Include="Resources\icons8_Gear_96px.png" />
+    <None Include="Resources\icons8_Gears_100px.png" />
+    <None Include="Resources\icons8_Go_Back_60px.png" />
+    <None Include="Resources\icons8_Group_Objects_48px.png" />
+    <None Include="Resources\icons8_Height_60px.png" />
+    <None Include="Resources\icons8_Home_100px.png" />
+    <None Include="Resources\icons8_Home_Page_50px.png" />
+    <None Include="Resources\icons8_laser_beam_50px.png" />
+    <None Include="Resources\icons8_Lens_100px.png" />
+    <None Include="Resources\icons8_light_60px.png" />
+    <None Include="Resources\icons8_Line_60px_1.png" />
+    <None Include="Resources\icons8_Line_60px_2.png" />
+    <None Include="Resources\icons8_line_chart_60px.png" />
+    <None Include="Resources\icons8_longitude_80px.png" />
+    <None Include="Resources\icons8_measurement_tool_80px.png" />
+    <None Include="Resources\icons8_Mesh_60px.png" />
+    <None Include="Resources\icons8_Micrometer_100px.png" />
+    <None Include="Resources\icons8_next_48px.png" />
+    <None Include="Resources\icons8_Ok_32px.png" />
+    <None Include="Resources\icons8_pictures_folder_50px.png" />
+    <None Include="Resources\icons8_Positive_50px.png" />
+    <None Include="Resources\icons8_Process_32px.png" />
+    <None Include="Resources\icons8_Process_50px.png" />
+    <None Include="Resources\icons8_Rectangle_100px.png" />
+    <None Include="Resources\icons8_Rectangular_60px.png" />
+    <None Include="Resources\icons8_Refresh_100px.png" />
+    <None Include="Resources\icons8_related_companies_60px.png" />
+    <None Include="Resources\icons8_restart_120px.png" />
+    <None Include="Resources\icons8_Save_100px.png" />
+    <None Include="Resources\icons8_save_60px.png" />
+    <None Include="Resources\icons8_Save_Close_100px.png" />
+    <None Include="Resources\icons8_Scatter_Plot_68px.png" />
+    <None Include="Resources\icons8_Select_60px.png" />
+    <None Include="Resources\icons8_Settings_100px.png" />
+    <None Include="Resources\icons8_Sigma_32px.png" />
+    <None Include="Resources\icons8_Sine_60px.png" />
+    <None Include="Resources\icons8_Small_Lens_100px.png" />
+    <None Include="Resources\icons8_sorting_100px.png" />
+    <None Include="Resources\icons8_south_direction_80.png" />
+    <None Include="Resources\icons8_Square_60px.png" />
+    <None Include="Resources\icons8_Star_Trek_Symbol_32px.png" />
+    <None Include="Resources\icons8_Start_48px.png" />
+    <None Include="Resources\icons8_Stepper_Motor_100px.png" />
+    <None Include="Resources\icons8_Stop_Squared_48px.png" />
+    <None Include="Resources\icons8_Sum_50px.png" />
+    <None Include="Resources\icons8_target_80px_2.png" />
+    <None Include="Resources\icons8_Time_32px.png" />
+    <None Include="Resources\icons8_time_machine_100px.png" />
+    <None Include="Resources\icons8_Toggle_Off_100px.png" />
+    <None Include="Resources\icons8_Toggle_Off_32px.png" />
+    <None Include="Resources\icons8_Toggle_On_100px.png" />
+    <None Include="Resources\icons8_Toggle_On_32px_1.png" />
+    <None Include="Resources\icons8_Transistor_100px.png" />
+    <None Include="Resources\icons8_Tree_Structure_32px.png" />
+    <None Include="Resources\icons8_trigonometry_80px.png" />
+    <None Include="Resources\icons8_Turbocharger_100px.png" />
+    <None Include="Resources\icons8_Up_Left_60px.png" />
+    <None Include="Resources\icons8_Variation_32px.png" />
+    <None Include="Resources\icons8_west_direction_80.png" />
+    <None Include="Resources\icons8_Width_60px_1.png" />
+    <None Include="Resources\icons8-camera-48 (1).png" />
+    <None Include="Resources\icons8-camera-48.png" />
+    <None Include="Resources\icons8-cameras-64.png" />
+    <None Include="Resources\icons8-ocr-80.png" />
+    <None Include="Resources\icons8-print-94.png" />
+    <None Include="Resources\icons8-send-email-96.png" />
+    <None Include="Resources\imageSearch.png" />
+    <None Include="Resources\imageSearch_gray.png" />
+    <None Include="Resources\IrisStartLogo.png" />
+    <None Include="Resources\IrisStartLogo3.png" />
+    <None Include="Resources\laser_beam_120px.png" />
+    <None Include="Resources\laser-cutting.png" />
+    <None Include="Resources\laser-cutting_black.png" />
+    <None Include="Resources\loading.gif" />
+    <None Include="Resources\loading_2.gif" />
+    <None Include="Resources\logout.png" />
+    <None Include="Resources\noimage.png" />
+    <None Include="Resources\NoSignal.png" />
+    <None Include="Resources\output_onlinegiftools.gif" />
+    <None Include="Resources\PiCamera.png" />
+    <None Include="Resources\polyline_80px.png" />
+    <None Include="Resources\rabbit.png" />
+    <None Include="Resources\radar_plot_80px.png" />
+    <None Include="Resources\Refresh.png" />
+    <None Include="Resources\Regr_Circle.png" />
+    <None Include="Resources\Regr_MaxPoint.png" />
+    <None Include="Resources\Regr_MinPoint.png" />
+    <None Include="Resources\snail.png" />
+    <None Include="Resources\switch_off_32px.png" />
+    <None Include="Resources\switch_on_32px.png" />
+    <None Include="Resources\Tangent_circle.png" />
+    <None Include="Resources\TIS Camera.png" />
+    <None Include="Resources\TIS_Board_Level.png" />
+    <None Include="Resources\TIS_Board_Level1.png" />
+    <None Include="Resources\up_left_80px.png" />
+    <None Include="Resources\up_right_80px.png" />
+    <None Include="Resources\verification.png" />
+    <None Include="Resources\wait_bw.png" />
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+  <Target Name="EnsureDatabaseFolder" AfterTargets="Build">
+    <MakeDir Directories="$(OutDir)Database" Condition="!Exists('$(OutDir)Database')" />
+  </Target>
+</Project>

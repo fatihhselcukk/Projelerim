@@ -1,0 +1,8 @@
+# Visual Studio
+.vs/
+*.user
+*.suo
+
+# Derleme ciktisi ve calisma dosyalari (Calib, Models, License, Database, yerel DLL'ler)
+[Bb]in/
+[Oo]bj/

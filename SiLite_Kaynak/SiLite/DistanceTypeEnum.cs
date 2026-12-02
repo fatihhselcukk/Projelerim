@@ -1,0 +1,34 @@
+namespace SiLite
+{
+	public enum DistanceTypeEnum
+	{
+		Diameter,
+		Radius,
+		Angle,
+		PointToPoint,
+		PointToLine,
+		PointToCircle,
+		PointToRadius,
+		SegmentToSegment,
+		SegToSegMax,
+		SegToSegMin,
+		ConSegToConSeg,
+		ConSegmentToSegment,
+		SegmentToCircle,
+		SegmentToIntersectionPoint,
+		CircleToCircleMin,
+		CircleToCircleMax,
+		CircleToCircle,
+		ArcToArcMin,
+		DiaSegToRefA,
+		PlaneToPoint3D,
+		GO_NOGO,
+		PlaneAverageZ,
+		hdrDistanceZ,
+		Flatness,
+		PosToleranceXY,
+		PosToleranceZ,
+		MinMaxDiff,
+		distance3dZ
+	}
+}

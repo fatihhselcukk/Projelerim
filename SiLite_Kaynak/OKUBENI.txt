@@ -1,0 +1,47 @@
+﻿SiLite (Smart Inspect Lite) - exe'den geri çıkarılmış Visual Studio projesi
+==========================================================================
+
+Kaynak : Desktop\Release_OS - Copy\SiLite.exe  (v0.1.1.0, 02.06.2026, Release derlemesi)
+Üretici: Rivion AI and Imaging Tech.
+Açmak  : SiLite.sln  (C# WinForms, .NET Framework 4.8, x64, C# 7.3 -> VS 2017/2019/2022 açar)
+Araç   : ILSpy 11.2 (ilspycmd) + proje düzeni için kendi betiklerim
+
+Doğrulama
+---------
+Proje bu bilgisayarda yeniden derlendi (hata: 0) ve çıkan exe orijinalle karşılaştırıldı:
+  - Tüm sınıflar, metotlar (imzalarıyla), alanlar ve gömülü kaynak adları aynı.
+    Tek fark: lambda içindeki bazı değişkenlerin derleyicinin ürettiği yardımcı sınıftaki adı (ex -> ex3 gibi).
+  - 174 gömülü kaynak (161 resim + form resimleri) piksel düzeyinde aynı.
+  - Release derlemesi olduğu için ara kod satır satır değil, yapı ve kaynak düzeyinde karşılaştırıldı.
+  - Visual Studio bu bilgisayarda kurulu olmadığı için form tasarımcısında açılış denenmedi.
+    Tasarım kodu (InitializeComponent) VS tasarımcısının yazdığı biçimde.
+
+Orijinal kaynaktan farkları
+---------------------------
+  - Yorum satırları yok (derlenmiş dosyada saklanmaz).
+  - SiLite.pdb exe ile eşleşmiyor (exe 30 dk sonra yeniden üretilmiş), bu yüzden yerel değişken
+    adları ILSpy'ın verdiği adlar (num, text, array, flag...). Alan, metot ve sınıf adları orijinal.
+  - Release'te derleyicinin sadeleştirdiği bazı yapılar biraz farklı yazılmış olabilir
+    (davranış aynı; ör. switch, foreach, string birleştirme).
+  - UpdateErrorInfo.ShowOnRunInfo(...) çağrılarında derleyicinin koyduğu sabit satır no / metot adı
+    kaldırıldı (228 yer); artık her derlemede güncel satır no otomatik gelir.
+  - Excel dışa aktarımı: lib\Microsoft.Office.Interop.Excel.dll "Embed Interop Types = True" ile
+    kullanılıyor (orijinal proje gibi). Çalışmak için makinede Excel kurulu olmalı, DLL gerekmez.
+  - 73 form, VS düzenine ayrıldı: X.cs (kod) + X.Designer.cs (tasarım) + X.resx.
+  - Properties\Resources.resx içindeki 161 resim Resources\ klasörüne orijinal dosya baytlarıyla çıkarıldı.
+
+Klasörler
+---------
+  SiLite\lib\        Referans DLL'ler (OpenCvSharp, Emgu.CV, Matrox, S7.Net, EposCmd.Net, MathNet...)
+  SiLite\Resources\  Uygulama resimleri
+  SiLite\Properties\ AssemblyInfo, Resources, Settings
+
+Çalıştırma
+----------
+Program, exe'nin yanındaki dosyalara ihtiyaç duyar: Config.cfg, Devices.dev, Calib\, Database\,
+Models\, License\, *.dtb, yerel DLL'ler (OpenCvSharpExtern, onnxruntime, EposCmd64, cvextern...).
+  - Derledikten sonra bin\x64\Release\SiLite.exe dosyasını program klasörüne kopyalayın
+    (önce orijinal SiLite.exe'nin yedeğini alın).
+  - VS içinden F5 ile hata ayıklamak için program klasörünün içeriğini (SiLite.exe hariç)
+    bir kez bin\x64\Debug\ klasörüne kopyalayın.
+  - Program yönetici izni ister (app.manifest: requireAdministrator) ve yalnızca 64 bit çalışır.

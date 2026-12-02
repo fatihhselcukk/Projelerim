@@ -1,0 +1,237 @@
+﻿SiLite - 01.12.2026 tarihinde yapılan değişiklikler
+====================================================
+
+Bu dosya 01.12.2026'da SiLite kaynak koduna, bu bilgisayara, PiCam107'ye ve
+Hikrobot kameraya yapılan tüm değişiklikleri, yedeklerin yerini ve geri alma
+yollarını listeler.
+
+Değişiklik öncesi dosyaların yedekleri:
+  C:\Users\fselcuk\Claude\SiLite_Kaynak\_yedekler_2026-12-01\
+  (alt klasörler aşağıdaki adım numaralarıyla eşleşir)
+
+
+DERLEME
+-------
+Visual Studio 2026 MSBuild ile derleyin. "dotnet build", proje dosyası
+değişince resimli .resx kaynaklarını üretemiyor; eski Framework MSBuild
+de C# 7.3'ü desteklemiyor.
+
+  "C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\amd64\MSBuild.exe" ^
+     SiLite\SiLite.csproj /p:Configuration=Debug /p:Platform=x64
+
+Çıktı: SiLite\bin\x64\Debug\SiLite.exe
+Debug klasörüne, programın çalışması için "Desktop\Release_OS - Copy"
+klasöründen yerel DLL'ler, Calib, Models, License, Database ve *.dtb
+dosyaları kopyalandı (SiLite.exe hariç).
+
+
+KOD DEĞİŞİKLİKLERİ
+------------------
+
+1) Doğrulama akışı                           yedek: 1_..., 2_...
+   Dosyalar: Form1.cs, StartMeasurement.cs, DahsBoardForm.cs
+   - Doğrulama düğmesi yalnızca bir program (referans) seçiliyken aktif.
+   - Program değişince doğrulama otomatik açılır ve düğme kırmızı yanar.
+     Program açılırken yapılan ilk seçim de geçiş sayılır. Aynı programın
+     yeniden yüklenmesi doğrulamayı yeniden açmaz.
+   - Düğmeye basınca doğrulama elle açılır; açıkken basmak, onay
+     sorusundan sonra doğrulamayı iptal eder.
+   - Sıra: önce hatalı (NOK) parça ölçülür (en az bir ölçüm NOK olmalı),
+     sonra sağlam (OK) parça ölçülür (tüm ölçümler OK olmalı). Başarılı
+     olunca düğme normal rengine döner, normal ölçüme geçilir ve PLC
+     varsa "dogrulama_yapildi" sinyali gönderilir. Yanlış sonuçta aynı
+     adım tekrar beklenir.
+   - PLC "dogrulama" sinyali 0'dan 1'e geçince de doğrulama açılır.
+     Sinyal 1'de kalsa bile doğrulama bittikten sonra yeniden açılmaz.
+   - Yeni metotlar: StartMeasurement.ActivateVerification,
+     Form1.SetVerificationIndicator, Form1.UpdateVerificationButtonEnabled.
+
+2) Data Matrix yedek okuyucu                 yedek: 3_datamatrix_okuyucu_oncesi
+   Yeni dosya: DataMatrixGridDecoder.cs   Değişen: DataMatrix.cs, SiLite.csproj
+   - ZXing'in bulamadığı Data Matrix kodları için yedek okuyucu: kodu
+     bulur, açısını düzeltir, hücreleri örnekler ve ZXing'in hata
+     düzeltmeli çözücüsüne verir. Yanlış okuma hata düzeltme kontrolünden
+     geçemez.
+   - DataMatrix.DecodeCode içinde WeChat'ten sonra, ZXing'den önce çalışır.
+   - Test: etiketteki kod "2D,Y5075645,316880660089,1 BX,USA" (22x22)
+     okundu; döndürülmüş, parazitli ve düşük kontrastlı varyantları da
+     okundu. Perspektifli ya da kavisli yüzeydeki kodlar okunmayabilir.
+
+3) Hikrobot kamera desteği                   yedek: 4_hikrobot_oncesi
+   Yeni dosya: HikCamera.cs     Yeni referans: lib\MvCameraControl.Net.dll (4.9.0.3)
+   Değişen: PiCamera.cs, enumDeviceType.cs, SettingSensorForm.cs,
+            PreferencesForm.cs, SiLite.csproj
+   - HikCamera, PiCamera'dan türer. Pattern, Data Matrix, ölçüm ve canlı
+     görüntü aynen çalışır; kamera Cam listelerinde PiCam'ların yanında
+     görünür.
+   - PiCamera'da GetStatus, SetCapture, SetLight, GetImage,
+     TriggerCapture, RestartService, StartLive, StopLive ve
+     IsLiveStreaming "virtual" yapıldı. SetCachedImage eklendi. PiCam
+     davranışı değişmedi.
+   - Yazılım tetiği kullanılır. Pozlama mikrosaniye cinsindendir. Kamerada
+     ışık olmadığı için Lights/Color yok sayılır.
+   - Yeni aygıt türü HIKCAMERA: Tercihler > aygıt türü HIKCAMERA > Yeni
+     Aygıt Ekle (IP ile).
+   - MVS programında kamera açıkken SiLite kameraya bağlanamaz.
+   - SiLite'ın çalışacağı her bilgisayarda Hikrobot MVS kurulu olmalı.
+   - Test: 3072x2048 Mono8, çekim başına ~130-180 ms, canlı görüntü
+     ~6,5 kare/sn, yeniden bağlanma ve Devices.dev'e kaydedip geri
+     yükleme çalıştı.
+
+4) Program adımı satır dizilimi              yedek: 5_satir_dizilimi_oncesi
+   Dosya: NewReferenceForm.cs
+   - Yeni satır artık bir sayaçla değil, paneldeki en alttaki gerçek
+     satırın altına yerleştiriliyor (PlaceStepAtEnd). Sorun: "PAT 1",
+     "R D.Matrix 01"in arkasında kalıyordu.
+   - Araya ekleme (Insert After) yapılamazsa adım artık kaybolmuyor,
+     sona ekleniyor.
+   - Araya ekleme sonrası yeniden dizme artık Blob, OCR, PrintOut,
+     TriggerAll ve Scan3D adımlarını da işliyor; eskiden bu satırlar
+     ekrandan düşüyordu.
+
+5) Devices.dev                               yedek: 4_hikrobot_oncesi\Devices.dev
+   bin\x64\Debug\Devices.dev dosyasına "HikCam150" (HikCamera,
+   192.168.0.150, pozlama 20000 us) eklendi. Yedi PiCam kaydı aynen
+   duruyor.
+
+
+BU BİLGİSAYARDA YAPILANLAR
+--------------------------
+- Ethernet IP'si 192.168.1.55'ten 192.168.0.55/24'e değiştirildi (sizin
+  yaptığınız). Hikrobot kamera için geçici olarak 192.168.1.55 eklendi;
+  kamera IP'si değiştikten sonra kaldırıldı. Şu an yalnızca 192.168.0.55
+  var.
+- Hikrobot MVS 5.1.1 (MVS_Win_STD_5.1.1_261015, Hikrobot imzalı) kuruldu:
+  SDK 4.9.0.3, GigE filtre sürücüsü ("Neu GigEVision Image Filter
+  Driver"), PATH'e eklenen çalışma zamanı
+  C:\Program Files (x86)\Common Files\MVS\Runtime\Win64_x64.
+  Not: MVCAM_COMMON_RUNENV değişkeni çalışma zamanını değil
+  MVS\Development'ı gösteriyor. HikCamera çalışma zamanını PATH'ten
+  bulur.
+
+
+KAMERA / CİHAZ AYARLARI
+-----------------------
+Hikrobot MV-CS060-10GM (SN J75407620, MAC 34:BD:20:02:F9:4E, ad "pcarkasi")
+- Kalıcı IP 192.168.1.40'tan 192.168.0.150'ye değiştirildi (maske
+  255.255.255.0, ağ geçidi 192.168.0.254). Kamerayı 192.168.1.40'ta arayan
+  başka bir bilgisayar varsa onun ayarı da değişmeli.
+- Geri almak için: MVS > kamera > IP ayarı ya da kalıcı IP'yi
+  192.168.1.40 / 255.255.255.0 / 192.168.1.254 yapın.
+
+PiCam107 (192.168.0.107, Raspberry Pi 5, pi-cam 1.2.8): LED halkası
+- Sorun: Pi'nin bugünkü kurulumunda ws281x_pwm LED sürücüsü yoktu; servis
+  ışık komutlarını yok sayıyordu (dry-run).
+- Çözüm (geçici): Pi 5'in yerleşik ws2812-pio sürücüsü ve servisin
+  NEOPIXEL_CMD köprüsü.
+    /boot/firmware/config.txt  : sona "dtoverlay=ws2812-pio,gpio=18,num_leds=16"
+    /etc/default/pi-cam        : NEOPIXEL_CMD="/usr/local/bin/pi-cam-led {r} {g} {b}"
+    /usr/local/bin/pi-cam-led  : yeni köprü betiği (/dev/leds0'a yazar)
+  Kırmızı ve yeşil ekranda doğrulandı.
+- Pi'deki yedekler: /boot/firmware/config.txt.bak-silite-20261201 ve
+  /etc/default/pi-cam.bak-silite-20261201
+- Geri almak için: iki yedeği eski adlarına geri kopyalayın,
+  /usr/local/bin/pi-cam-led'i silin ve Pi'yi yeniden başlatın.
+- Pi yeniden kurulursa bu ayar kaybolur. Rivion'a "PiCam107 kurulumunda
+  ws281x_pwm sürücüsü eksik" diye bildirilmeli.
+
+
+AÇIK KONULAR / TEST EDİLECEKLER
+-------------------------------
+- Satır dizilimi düzeltmesi ekranda denenmedi: hem normal PAT ekleme hem
+  Insert After ile ekleme.
+- HikCam150, SiLite arayüzünden (Cam listesi > Trig.) denenmedi.
+  Testteki görüntüler çok karanlıktı (20 ms'de 0,1/255, 200 ms'de
+  4,3/255) ve odak dışıydı. Sebep fiziksel: ışık, lens kapağı, diyafram
+  ya da odak.
+- Data Matrix "Define" ile kodun okunduğu ekranda doğrulanmadı.
+- Doğrulama akışı gerçek NOK/OK parçalarla denenmedi.
+- Pattern ekranında Trig. ile LED renkleri (özellikle mavi) SiLite'tan
+  denenmedi.
+
+
+02.12.2026 - YAPILAN DEĞİŞİKLİKLER
+==================================
+Yedekler: _yedekler_2026-12-01\6_... ile 10_... arası klasörler.
+
+6) GSV kaldırıldı, yerine "Akım Vision"          yedek: 6_akim_metal_tema_oncesi, 7_akim_vision_oncesi
+   - Silinen resimler: GSV_Logo.jpg, GSV_Logo_yazısız.png,
+     GSV_Logo_yazısız_beyazlı.png, IrisStartLogo.png (açılış ekranındaki
+     "GSV GÖKSER VISION" logosu), IrisStartLogo3.png.
+   - Yeni resimler (Resources): AkimVision_Logo.png, AkimVision_Baslik.png
+     (ana pencere sol üst), AkimVision_Acilis.png (açılış ekranı),
+     AkimMetal_Logo.png (resmî Akım Metal logosu).
+   - Logo: küre ve "AKIM" resmî logodan aynen alındı. "VISION" aynı ağırlıkta
+     (Arial Bold) ve aynı mavide çizildi; altında "ÖLÇÜM SİSTEMLERİ".
+   - Pencere başlıkları "Akım Vision" oldu.
+   - Kodda kalan GSV ifadeleri ekranda görünmüyor. Değiştirmek karşı tarafta
+     değişiklik ister:
+       funcs.cs     : SQL adları OlcuKontrolGSVView, GSV_MalzemeProgram, GSV_OlcuProgram
+       Scanner3D.cs : 3D tarayıcının SSH kullanıcısı gsv, parolası gokservision, yolu /home/gsv/...
+       bin\x64\Debug\License\License.gsvlic (kod bu dosyayı adıyla okumuyor)
+
+7) Akım Metal renk teması                        Yeni dosya: Theme.cs   Değişen: Program.cs
+   - Koyu gri arka planlar, logonun mavisinden türetilen lacivert tonlara
+     çalışma anında çevrilir; RoyalBlue vurgu logo mavisine (49,141,199) döner.
+   - Durum renkleri değişmedi (Go/OK yeşil, No Go/NOK kırmızı, Lime değerler,
+     kamera alanlarının siyahı). Kodda renk karşılaştırması yok, mantık etkilenmez.
+
+8) İlerleme penceresinin takılı kalması          yedek: 8_ilerleme_penceresi_oncesi
+   Dosyalar: ConnectionWaitingForm.cs, StartMeasurement.cs
+   - Ölçüm çok hızlı bitince (ör. kamera yok) "[1/4] PAT 0" penceresi açık
+     kalıyordu: animasyon görevi "bitti" işaretini başlarken siliyordu.
+   - Düzeltme: işareti ölçüm başlarken akışın kendisi sıfırlıyor; ölçüm
+     sonunda pencere her durumda gizleniyor (HideProgressOverlay).
+
+9) Profinet sinyal tablosu (bin\x64\Debug\ProfinetDatabase.dtb)
+                                                 yedek: 9_profinet_adres_oncesi\ProfinetDatabase.dtb
+   - PLC'de bu sinyallerin gerçek adresi 0.0–0.3 (TIA'daki adları "DBX2.x"):
+       OK DB100.DBX2.0->0.0, NOK 2.1->0.1, Adım Geç 2.2->0.2,
+       Tüm Ölçümler Tamamlandı 2.3->0.3
+   - Çıkarılanlar (PLC'de yerleri yok, Ready 0.2'ye yazıp "Adım Geç"i bozuyordu):
+     device_ready (0.2), dogrulama (0.7), dogrulama_yapildi (0.6).
+   - Doğrulandı: SiLite OK ve Tüm Ölçümler Tamamlandı'yı PLC'ye yazdı.
+
+10) Doğrulama durumu PLC'ye yazılıyor            yedek: 10_dogrulama_plc_yazma_oncesi   Dosya: Form1.cs
+   - Doğrulama aktifken (düğme kırmızı) "dogrulama" görevli sinyale TRUE,
+     değilken FALSE yazılır. Değişince hemen, ayrıca ~5 sn'de bir yinelenir.
+   - PLC artık bu bitle doğrulama başlatmıyor.
+   - BEKLEYEN: tabloda "dogrulama" görevli sinyal yok. Geçerli bir adresle
+     eklenmeli (bit 0–7, ör. DB100.DBX1.2), "Sürekli Okuma" kapalı, sonra
+     SiLite yeniden başlatılmalı. "DB100.DBX0.10" geçersiz bir adres.
+
+BU BİLGİSAYAR
+-------------
+- Ethernet kartı yeniden başlatıldı. Kart paket alamıyordu; Hikrobot GigE
+  filtre sürücüsü takılmıştı. Tekrarlarsa: Ethernet kartını kapatıp açın.
+- VMware VMnet8 de 192.168.0.x ağında (192.168.0.92). Yönlendirme karışma
+  riski var; kapatılması ya da alt ağının değiştirilmesi önerilir.
+
+PiCam107 (192.168.0.107)
+------------------------
+- Sorun: ağ ayar dosyaları elektrik kesintisinde bozulmuştu (sıfır baytlı ve
+  boş netplan dosyaları). Pi IPv4 alamıyor, DHCP bekliyordu.
+- Çözüm: bozuk dosyalar /root/netplan_bozuk_20261202/ klasörüne taşındı.
+  Kalıcı sabit IP profili eklendi: eth0-sabit, 192.168.0.107/24
+  (/etc/NetworkManager/system-connections/eth0-sabit.nmconnection), sync edildi.
+- Doğrulama: hem düzgün yeniden başlatma hem elektrik kesintisi sonrası IP geldi.
+- Öneri: Pi'nin elektriğini doğrudan kesmeyin.
+
+PLC (S7-1200, 192.168.0.1, Rack/Slot 0/1)
+------------------------------------------
+- Başta PUT/GET kapalıydı (hata 0x8104); PLC tarafında açıldı.
+- DB100 şu an 2 bayt (0.0–1.7). DB103 ve DB104 PLC'de yok.
+- Çalışmayan sinyaller (PLC'de yerleri yok): Ölçüm Start (DB100.DBX4.0),
+  Adım Tamamlandı (4.1), Ölçüm Stop (4.2), Tepe Lambası (DB103.DBX0.1),
+  Poke Yoke (DB103.DBX0.2), Çevrim Süresi (DB103.DBD6), Reçete (DB104.DBW24).
+  SiLite bunları okumaya çalıştıkça "OKUMA HATASI" mesajı verebilir.
+- Not: SiLite'ın kullandığı S7.Net sürümü (0.4.0) PLC hatalarını
+  "Index was outside the bounds of the array" diye gösteriyor.
+
+AÇIK KONULAR (02.12.2026)
+-------------------------
+- Doğrulama sinyalinin geçerli PLC adresi belirlenip tabloya eklenmeli.
+- 7 sinyalin PLC'de tanımlanması ya da SiLite'ta devre dışı bırakılması.
+- Profinet sinyallerinin değerini gösteren "Canlı İzle" penceresi istenirse eklenebilir.
+- Önceki günden: satır dizilimi, HikCam150 (arayüzden), Data Matrix okuma ve
+  doğrulama akışı ekranda henüz denenmedi.

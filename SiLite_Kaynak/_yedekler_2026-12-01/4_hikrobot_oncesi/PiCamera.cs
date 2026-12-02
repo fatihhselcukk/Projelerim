@@ -1,0 +1,759 @@
+﻿using System;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.IO;
+using System.Net.Sockets;
+using System.Runtime.InteropServices;
+using System.Runtime.Serialization;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using Emgu.CV;
+using Emgu.CV.Structure;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using Renci.SshNet;
+
+namespace SiLite
+{
+	[Serializable]
+	public class PiCamera
+	{
+		[StructLayout(LayoutKind.Sequential, Pack = 1)]
+		private struct ImageHeader
+		{
+			public const uint EXPECTED_MAGIC = 1229801299u;
+
+			public uint Magic;
+
+			public uint Width;
+
+			public uint Height;
+
+			public uint Format;
+
+			public uint DataSize;
+		}
+
+		private static class PiImageFormat
+		{
+			public const uint BGR = 1u;
+
+			public const uint JPEG = 2u;
+		}
+
+		public string Name = "";
+
+		public int width;
+
+		public int height;
+
+		public bool isDeviceOnline;
+
+		public double exposureTime;
+
+		public string SshUser = "rivion";
+
+		public string SshPassword = "rivionai";
+
+		public int SshPort = 22;
+
+		public string ServiceName = "pi-cam";
+
+		public bool HdrEnable;
+
+		public float HdrBrightness;
+
+		public float HdrContrast = 1f;
+
+		[NonSerialized]
+		private Image<Gray, byte> image;
+
+		[NonSerialized]
+		private object _imageLock;
+
+		[NonSerialized]
+		private volatile bool _isLiveStreaming;
+
+		[NonSerialized]
+		private CancellationTokenSource _liveCts;
+
+		[NonSerialized]
+		private TcpClient _liveClient;
+
+		public string Ip { get; set; }
+
+		public int CommandPort { get; set; }
+
+		public int ImagePort { get; set; }
+
+		public int TimeoutMs { get; set; }
+
+		public int LivePort { get; set; } = 5557;
+
+		private object ImageLock
+		{
+			get
+			{
+				if (_imageLock == null)
+				{
+					Interlocked.CompareExchange(ref _imageLock, new object(), null);
+				}
+				return _imageLock;
+			}
+		}
+
+		public bool IsLiveStreaming => _isLiveStreaming;
+
+		public Mat getImageMat
+		{
+			get
+			{
+				lock (ImageLock)
+				{
+					return (image != null) ? image.Mat : null;
+				}
+			}
+		}
+
+		public IntPtr getImagePtr
+		{
+			get
+			{
+				lock (ImageLock)
+				{
+					return (image != null) ? image.Mat.Ptr : IntPtr.Zero;
+				}
+			}
+		}
+
+		public Image<Gray, byte> getImage
+		{
+			get
+			{
+				lock (ImageLock)
+				{
+					if (image == null)
+					{
+						return null;
+					}
+					return new Image<Gray, byte>(image.Mat.Bitmap);
+				}
+			}
+		}
+
+		public PiCamera(string name, string ip)
+		{
+			Name = name;
+			Ip = ip;
+			CommandPort = 5555;
+			ImagePort = 5556;
+			TimeoutMs = 30000;
+			ApplyDefaults();
+		}
+
+		public PiCamera()
+		{
+			CommandPort = 5555;
+			ImagePort = 5556;
+			TimeoutMs = 30000;
+			ApplyDefaults();
+		}
+
+		[OnDeserialized]
+		private void OnDeserialized(StreamingContext ctx)
+		{
+			ApplyDefaults();
+		}
+
+		private void ApplyDefaults()
+		{
+			if (string.IsNullOrEmpty(SshUser))
+			{
+				SshUser = "rivion";
+			}
+			if (string.IsNullOrEmpty(SshPassword))
+			{
+				SshPassword = "rivionai";
+			}
+			if (SshPort == 0)
+			{
+				SshPort = 22;
+			}
+			if (string.IsNullOrEmpty(ServiceName))
+			{
+				ServiceName = "pi-cam";
+			}
+			if (LivePort == 0)
+			{
+				LivePort = 5557;
+			}
+			if (HdrContrast == 0f)
+			{
+				HdrContrast = 1f;
+			}
+		}
+
+		private JObject SendCommand(object cmdObj, int? timeoutMs = null)
+		{
+			int num = (timeoutMs.HasValue ? timeoutMs.Value : TimeoutMs);
+			try
+			{
+				using (TcpClient tcpClient = new TcpClient())
+				{
+					tcpClient.ReceiveTimeout = num;
+					tcpClient.SendTimeout = num;
+					tcpClient.Connect(Ip, CommandPort);
+					using (NetworkStream networkStream = tcpClient.GetStream())
+					{
+						string s = JsonConvert.SerializeObject(cmdObj) + "\n";
+						byte[] bytes = Encoding.UTF8.GetBytes(s);
+						networkStream.Write(bytes, 0, bytes.Length);
+						string text = ReadJsonLine(networkStream);
+						if (string.IsNullOrWhiteSpace(text))
+						{
+							return null;
+						}
+						return JObject.Parse(text);
+					}
+				}
+			}
+			catch (Exception ex)
+			{
+				UpdateErrorInfo.ShowOnRunInfo(ex.Message, clearBeforeText: false, isFault: false);
+				return null;
+			}
+		}
+
+		public JObject GetStatus()
+		{
+			JObject jObject = SendCommand(new
+			{
+				cmd = "get_status"
+			});
+			if (jObject != null && (string)jObject["status"] == "ok")
+			{
+				ImagePort = jObject.Value<int?>("image_port") ?? ImagePort;
+				string a = jObject.Value<string>("state") ?? string.Empty;
+				isDeviceOnline = !string.Equals(a, "ERROR", StringComparison.OrdinalIgnoreCase);
+			}
+			else
+			{
+				isDeviceOnline = false;
+			}
+			return jObject;
+		}
+
+		public bool SetCapture(uint exposureUs, bool jpeg = true, int jpegQuality = 90)
+		{
+			return SetCapture(exposureUs, HdrEnable, HdrBrightness, HdrContrast, jpeg, jpegQuality);
+		}
+
+		public bool SetCapture(uint exposureUs, bool hdrEnable, float hdrBrightness = 0f, float hdrContrast = 1f, bool jpeg = true, int jpegQuality = 90)
+		{
+			try
+			{
+				int jpeg_quality = Math.Max(30, Math.Min(100, jpegQuality));
+				float num = Math.Max(-1f, Math.Min(1f, hdrBrightness));
+				float num2 = Math.Max(0f, Math.Min(32f, hdrContrast));
+				JObject jObject = SendCommand(new
+				{
+					cmd = "set_capture",
+					exposure_us = exposureUs,
+					jpeg = jpeg,
+					jpeg_quality = jpeg_quality,
+					hdr_enable = hdrEnable,
+					brightness = num,
+					contrast = num2
+				});
+				if (jObject == null)
+				{
+					return false;
+				}
+				if ((string)jObject["status"] != "ok")
+				{
+					UpdateErrorInfo.ShowOnRunInfo(jObject.Value<string>("message") ?? "set_capture failed", clearBeforeText: false, isFault: false);
+					return false;
+				}
+				exposureTime = exposureUs;
+				HdrEnable = hdrEnable;
+				HdrBrightness = num;
+				HdrContrast = num2;
+				return true;
+			}
+			catch (Exception ex)
+			{
+				UpdateErrorInfo.ShowOnRunInfo(ex.Message, clearBeforeText: false, isFault: false);
+				return false;
+			}
+		}
+
+		public bool SetLight(int r, int g, int b)
+		{
+			try
+			{
+				JObject jObject = SendCommand(new
+				{
+					cmd = "set_light",
+					r = Math.Max(0, Math.Min(255, r)),
+					g = Math.Max(0, Math.Min(255, g)),
+					b = Math.Max(0, Math.Min(255, b))
+				});
+				if (jObject == null)
+				{
+					return false;
+				}
+				if ((string)jObject["status"] != "ok")
+				{
+					UpdateErrorInfo.ShowOnRunInfo(jObject.Value<string>("message") ?? "set_light failed", clearBeforeText: false, isFault: false);
+					return false;
+				}
+				return true;
+			}
+			catch (Exception ex)
+			{
+				UpdateErrorInfo.ShowOnRunInfo(ex.Message, clearBeforeText: false, isFault: false);
+				return false;
+			}
+		}
+
+		public Image GetImage(string camera = "MAIN_CAM", uint exposureUs = 9000u, bool jpeg = true, int jpegQuality = 90)
+		{
+			try
+			{
+				int jpeg_quality = Math.Max(30, Math.Min(100, jpegQuality));
+				exposureTime = exposureUs;
+				JObject jObject = SendCommand(new
+				{
+					cmd = "get_image",
+					camera = camera,
+					exposure_us = exposureUs,
+					jpeg = jpeg,
+					jpeg_quality = jpeg_quality
+				}, Math.Max(TimeoutMs, 5000));
+				if (jObject == null)
+				{
+					return null;
+				}
+				if ((string)jObject["status"] != "ok")
+				{
+					UpdateErrorInfo.ShowOnRunInfo(jObject.Value<string>("message") ?? "get_image failed", clearBeforeText: false, isFault: false);
+					return null;
+				}
+				int port = (ImagePort = jObject.Value<int?>("image_port") ?? ImagePort);
+				Bitmap bitmap = ReceiveImage(port, Math.Max(TimeoutMs, 10000));
+				if (bitmap == null)
+				{
+					return null;
+				}
+				UpdateCachedImage(bitmap);
+				return bitmap;
+			}
+			catch (Exception ex)
+			{
+				isDeviceOnline = false;
+				UpdateErrorInfo.ShowOnRunInfo("[" + Name + "] GetImage hatası: " + ex.Message, clearBeforeText: true, isFault: true);
+				if (IsTimeoutException(ex) && !string.IsNullOrEmpty(SshPassword))
+				{
+					Task.Run(() => RestartService());
+				}
+				return null;
+			}
+		}
+
+		public Image TriggerCapture(string camera = "MAIN_CAM", uint exposureUs = 9000u, bool jpeg = true, int jpegQuality = 90, int r = 255, int g = 255, int b = 255)
+		{
+			try
+			{
+				int jpeg_quality = Math.Max(30, Math.Min(100, jpegQuality));
+				exposureTime = exposureUs;
+				JObject jObject = SendCommand(new
+				{
+					cmd = "trigger_capture",
+					camera = camera,
+					exposure_us = exposureUs,
+					jpeg = jpeg,
+					jpeg_quality = jpeg_quality,
+					light = new
+					{
+						r = Math.Max(0, Math.Min(255, r)),
+						g = Math.Max(0, Math.Min(255, g)),
+						b = Math.Max(0, Math.Min(255, b))
+					}
+				}, Math.Max(TimeoutMs, 5000));
+				if (jObject == null)
+				{
+					return null;
+				}
+				if ((string)jObject["status"] != "ok")
+				{
+					UpdateErrorInfo.ShowOnRunInfo(jObject.Value<string>("message") ?? "trigger_capture failed", clearBeforeText: false, isFault: false);
+					return null;
+				}
+				int port = (ImagePort = jObject.Value<int?>("image_port") ?? ImagePort);
+				Bitmap bitmap = ReceiveImage(port, Math.Max(TimeoutMs, 10000));
+				if (bitmap == null)
+				{
+					return null;
+				}
+				bitmap.RotateFlip(RotateFlipType.RotateNoneFlipX);
+				UpdateCachedImage(bitmap);
+				return bitmap;
+			}
+			catch (Exception ex)
+			{
+				isDeviceOnline = false;
+				UpdateErrorInfo.ShowOnRunInfo("[" + Name + "] TriggerCapture hatası: " + ex.Message, clearBeforeText: true, isFault: true);
+				if (IsTimeoutException(ex) && !string.IsNullOrEmpty(SshPassword))
+				{
+					Task.Run(() => RestartService());
+				}
+				return null;
+			}
+		}
+
+		private static bool IsTimeoutException(Exception ex)
+		{
+			if (ex is TimeoutException)
+			{
+				return true;
+			}
+			if (ex is SocketException ex2 && (ex2.SocketErrorCode == SocketError.TimedOut || ex2.SocketErrorCode == SocketError.ConnectionRefused))
+			{
+				return true;
+			}
+			if (ex is IOException && ex.InnerException is SocketException)
+			{
+				return true;
+			}
+			if (ex.Message.IndexOf("timeout", StringComparison.OrdinalIgnoreCase) < 0)
+			{
+				return ex.Message.IndexOf("timed out", StringComparison.OrdinalIgnoreCase) >= 0;
+			}
+			return true;
+		}
+
+		public bool RestartService()
+		{
+			try
+			{
+				UpdateErrorInfo.ShowOnRunInfo("[" + Name + "] Servis yeniden başlatılıyor...", clearBeforeText: true, isFault: true);
+				AuthenticationMethod authenticationMethod = (string.IsNullOrEmpty(SshPassword) ? ((AuthenticationMethod)new PrivateKeyAuthenticationMethod(SshUser)) : ((AuthenticationMethod)new PasswordAuthenticationMethod(SshUser, SshPassword)));
+				using (SshClient sshClient = new SshClient(new ConnectionInfo(Ip, SshPort, SshUser, authenticationMethod)
+				{
+					Timeout = TimeSpan.FromSeconds(10.0)
+				}))
+				{
+					sshClient.Connect();
+					string commandText = "sudo systemctl restart " + ServiceName + ".service";
+					SshCommand sshCommand = sshClient.RunCommand(commandText);
+					sshClient.Disconnect();
+					if (sshCommand.ExitStatus == 0)
+					{
+						UpdateErrorInfo.ShowOnRunInfo("[" + Name + "] Servis yeniden başlatıldı. Hazır olması bekleniyor...", clearBeforeText: true, isFault: true);
+						Thread.Sleep(8000);
+						isDeviceOnline = true;
+						UpdateErrorInfo.ShowOnRunInfo("[" + Name + "] Servis hazır.", clearBeforeText: true, isFault: true);
+						return true;
+					}
+					UpdateErrorInfo.ShowOnRunInfo("[" + Name + "] Restart başarısız: " + sshCommand.Error, clearBeforeText: true, isFault: true);
+					return false;
+				}
+			}
+			catch (Exception ex)
+			{
+				UpdateErrorInfo.ShowOnRunInfo("[" + Name + "] SSH restart hatası: " + ex.Message, clearBeforeText: true, isFault: true);
+				return false;
+			}
+		}
+
+		public bool StartLive(uint exposureUs = 0u, int jpegQuality = 80)
+		{
+			if (_isLiveStreaming)
+			{
+				return true;
+			}
+			uint exposure_us = ((exposureUs != 0) ? exposureUs : ((uint)Math.Max(1.0, exposureTime)));
+			int jpeg_quality = Math.Max(30, Math.Min(100, jpegQuality));
+			JObject jObject = SendCommand(new
+			{
+				cmd = "start_live",
+				exposure_us = exposure_us,
+				jpeg_quality = jpeg_quality
+			}, 5000);
+			if (jObject == null || (string)jObject["status"] != "ok")
+			{
+				return false;
+			}
+			LivePort = jObject.Value<int?>("live_port") ?? LivePort;
+			_liveCts = new CancellationTokenSource();
+			_isLiveStreaming = true;
+			CancellationToken token = _liveCts.Token;
+			Task.Run(() =>
+			{
+				LiveReadLoop(token);
+			}, token);
+			return true;
+		}
+
+		public void StopLive()
+		{
+			if (!_isLiveStreaming)
+			{
+				return;
+			}
+			_isLiveStreaming = false;
+			_liveCts?.Cancel();
+			TcpClient liveClient = _liveClient;
+			_liveClient = null;
+			try
+			{
+				liveClient?.Close();
+			}
+			catch
+			{
+			}
+			try
+			{
+				SendCommand(new
+				{
+					cmd = "stop_live"
+				}, 3000);
+			}
+			catch
+			{
+			}
+		}
+
+		private void LiveReadLoop(CancellationToken token)
+		{
+			TcpClient tcpClient = null;
+			checked
+			{
+				try
+				{
+					tcpClient = ConnectWithRetry(Ip, LivePort, 10000);
+					tcpClient.ReceiveTimeout = 5000;
+					_liveClient = tcpClient;
+					using (NetworkStream ns = tcpClient.GetStream())
+					{
+						int size = Marshal.SizeOf(typeof(ImageHeader));
+						while (!token.IsCancellationRequested && _isLiveStreaming)
+						{
+							ImageHeader imageHeader = ByteArrayToStruct<ImageHeader>(ReadExact(ns, size));
+							if (imageHeader.Magic != 1229801299)
+							{
+								break;
+							}
+							byte[] buffer = ReadExact(ns, (int)imageHeader.DataSize);
+							if (imageHeader.Format != 2)
+							{
+								continue;
+							}
+							Bitmap bitmap;
+							using (MemoryStream stream = new MemoryStream(buffer))
+							{
+								using (Bitmap original = new Bitmap(stream))
+								{
+									bitmap = new Bitmap(original);
+								}
+							}
+							bitmap.RotateFlip(RotateFlipType.RotateNoneFlipX);
+							width = (int)imageHeader.Width;
+							height = (int)imageHeader.Height;
+							UpdateCachedImage(bitmap);
+							bitmap.Dispose();
+						}
+					}
+				}
+				catch (OperationCanceledException)
+				{
+				}
+				catch (Exception ex2)
+				{
+					if (_isLiveStreaming)
+					{
+						UpdateErrorInfo.ShowOnRunInfo("Pi live stream: " + ex2.Message, clearBeforeText: false, isFault: false);
+					}
+				}
+				finally
+				{
+					_isLiveStreaming = false;
+					if (_liveClient == tcpClient)
+					{
+						_liveClient = null;
+					}
+					try
+					{
+						tcpClient?.Close();
+					}
+					catch
+					{
+					}
+				}
+			}
+		}
+
+		private Bitmap ReceiveImage(int port, int timeoutMs)
+		{
+			checked
+			{
+				using (TcpClient tcpClient = ConnectWithRetry(Ip, port, timeoutMs))
+				{
+					tcpClient.ReceiveTimeout = timeoutMs;
+					tcpClient.SendTimeout = timeoutMs;
+					using (NetworkStream ns = tcpClient.GetStream())
+					{
+						int size = Marshal.SizeOf(typeof(ImageHeader));
+						ImageHeader imageHeader = ByteArrayToStruct<ImageHeader>(ReadExact(ns, size));
+						if (imageHeader.Magic != 1229801299)
+						{
+							throw new Exception("Invalid image header magic");
+						}
+						width = (int)imageHeader.Width;
+						height = (int)imageHeader.Height;
+						byte[] array = ReadExact(ns, (int)imageHeader.DataSize);
+						if (imageHeader.Format == 2)
+						{
+							using (MemoryStream stream = new MemoryStream(array))
+							{
+								using (Bitmap original = new Bitmap(stream))
+								{
+									return new Bitmap(original);
+								}
+							}
+						}
+						if (imageHeader.Format == 1)
+						{
+							return CreateBitmapFromRawBgr(array, width, height);
+						}
+						throw new NotSupportedException("Unsupported image format: " + imageHeader.Format);
+					}
+				}
+			}
+		}
+
+		private void UpdateCachedImage(Bitmap bmp)
+		{
+			if (bmp == null)
+			{
+				return;
+			}
+			lock (ImageLock)
+			{
+				image?.Dispose();
+				image = new Image<Gray, byte>(bmp);
+			}
+		}
+
+		private static string ReadJsonLine(NetworkStream ns)
+		{
+			using (MemoryStream memoryStream = new MemoryStream())
+			{
+				while (true)
+				{
+					int num = ns.ReadByte();
+					if (num < 0 || num == 10)
+					{
+						break;
+					}
+					memoryStream.WriteByte((byte)num);
+				}
+				return Encoding.UTF8.GetString(memoryStream.ToArray());
+			}
+		}
+
+		private static byte[] ReadExact(NetworkStream ns, int size)
+		{
+			byte[] array = new byte[size];
+			int num;
+			for (int i = 0; i < size; i += num)
+			{
+				num = ns.Read(array, i, size - i);
+				if (num <= 0)
+				{
+					throw new IOException("Socket closed unexpectedly");
+				}
+			}
+			return array;
+		}
+
+		private static TcpClient ConnectWithRetry(string ip, int port, int timeoutMs)
+		{
+			DateTime dateTime = DateTime.UtcNow.AddMilliseconds(timeoutMs);
+			Exception ex = null;
+			while (DateTime.UtcNow < dateTime)
+			{
+				TcpClient tcpClient = new TcpClient();
+				try
+				{
+					IAsyncResult asyncResult = tcpClient.BeginConnect(ip, port, null, null);
+					int millisecondsTimeout = (int)Math.Min(1000.0, Math.Max(1.0, (dateTime - DateTime.UtcNow).TotalMilliseconds));
+					bool flag = asyncResult.AsyncWaitHandle.WaitOne(millisecondsTimeout);
+					asyncResult.AsyncWaitHandle.Close();
+					if (flag)
+					{
+						tcpClient.EndConnect(asyncResult);
+						return tcpClient;
+					}
+					tcpClient.Close();
+					ex = new TimeoutException("Image connect timeout");
+				}
+				catch (Exception ex2)
+				{
+					ex = ex2;
+					tcpClient.Close();
+				}
+				Thread.Sleep(100);
+			}
+			if (ex != null)
+			{
+				throw new IOException("Image connect failed: " + ex.Message, ex);
+			}
+			throw new IOException("Image connect failed");
+		}
+
+		private static T ByteArrayToStruct<T>(byte[] data) where T : struct
+		{
+			GCHandle gCHandle = GCHandle.Alloc(data, GCHandleType.Pinned);
+			try
+			{
+				return (T)Marshal.PtrToStructure(gCHandle.AddrOfPinnedObject(), typeof(T));
+			}
+			finally
+			{
+				gCHandle.Free();
+			}
+		}
+
+		private static Bitmap CreateBitmapFromRawBgr(byte[] data, int w, int h)
+		{
+			if (w <= 0 || h <= 0)
+			{
+				throw new ArgumentException("Invalid RAW dimensions");
+			}
+			int num = checked(w * h * 3);
+			if (data == null || data.Length != num)
+			{
+				throw new Exception("Invalid RAW payload size. expected=" + num + ", got=" + (data?.Length ?? 0));
+			}
+			Bitmap bitmap = new Bitmap(w, h, PixelFormat.Format24bppRgb);
+			BitmapData bitmapData = bitmap.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.WriteOnly, PixelFormat.Format24bppRgb);
+			try
+			{
+				int stride = bitmapData.Stride;
+				IntPtr scan = bitmapData.Scan0;
+				for (int i = 0; i < h; i++)
+				{
+					IntPtr destination = IntPtr.Add(scan, i * stride);
+					Marshal.Copy(data, i * w * 3, destination, w * 3);
+				}
+			}
+			finally
+			{
+				bitmap.UnlockBits(bitmapData);
+			}
+			return bitmap;
+		}
+	}
+}

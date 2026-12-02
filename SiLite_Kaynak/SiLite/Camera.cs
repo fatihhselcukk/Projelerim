@@ -1,0 +1,874 @@
+﻿using System;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.IO;
+using System.Threading;
+using System.Windows.Forms;
+using Emgu.CV;
+using Emgu.CV.CvEnum;
+using Emgu.CV.Structure;
+using Matrox.MatroxImagingLibrary;
+using TIS.Imaging;
+
+namespace SiLite
+{
+	public class Camera
+	{
+		private ICImagingControl icCamera;
+
+		public bool isCameraOnline;
+
+		public float fps = 30f;
+
+		public int cropWidth;
+
+		public int cropHeight;
+
+		public int cropYOffset;
+
+		private Image<Gray, byte> image;
+
+		private Image<Gray, byte> hdrImage;
+
+		public MIL_ID uniformCalibration;
+
+		public MIL_ID tsai_calibration;
+
+		private int bytesPerLine;
+
+		public CamInfo camInfo;
+
+		public VideoCapture vidCapDirectShow;
+
+		private Thread thProfiler;
+
+		private System.Threading.Timer tmrFPS;
+
+		public int frameCounter;
+
+		public int realFps;
+
+		private VCDSwitchProperty TriggerMode;
+
+		private VCDButtonProperty SoftwareTrigger;
+
+		public bool deviceTriggerEnable;
+
+		private string liveFps;
+
+		public int rectImageROIWidth = 3072;
+
+		public int rectImageROIHeight = 348;
+
+		private Point rectImageROIPoint = new Point(0, 596);
+
+		private ManualResetEvent imageGrabbed = new ManualResetEvent(initialState: false);
+
+		public Mat getImageMat
+		{
+			get
+			{
+				if (image != null)
+				{
+					return image.Mat;
+				}
+				return null;
+			}
+		}
+
+		public IntPtr getImagePtr
+		{
+			get
+			{
+				if (image != null)
+				{
+					return image.Mat.Ptr;
+				}
+				return IntPtr.Zero;
+			}
+		}
+
+		public Image<Gray, byte> getImage
+		{
+			get
+			{
+				if (image != null)
+				{
+					return new Image<Gray, byte>(getImageMat.Bitmap);
+				}
+				return null;
+			}
+		}
+
+		public Image<Gray, byte> getHdrImage
+		{
+			get
+			{
+				if (hdrImage != null)
+				{
+					return new Image<Gray, byte>(hdrImage.Mat.Bitmap);
+				}
+				return null;
+			}
+		}
+
+		public int getLiveFps
+		{
+			get
+			{
+				if (!string.IsNullOrEmpty(liveFps))
+				{
+					return int.Parse(liveFps);
+				}
+				return 0;
+			}
+		}
+
+		public void resetImageData()
+		{
+			image = null;
+		}
+
+		public Camera(CamInfo camInfo)
+		{
+			this.camInfo = camInfo;
+			if (camInfo != null)
+			{
+				fps = (float)Math.Max(1.0, camInfo.fps);
+			}
+		}
+
+		public void GetRotationMatrixMIL()
+		{
+			if (!(tsai_calibration == 0))
+			{
+				MIL_ID BufIdPtr = MIL.M_NULL;
+				MIL.MbufAlloc2d(StartMeasurement.MilSystem, 3, 3, 1207959584, 64L, ref BufIdPtr);
+				MIL.McalGetCoordinateSystem(tsai_calibration, 2L, 16777216L, 3410L, BufIdPtr, MIL.M_NULL, MIL.M_NULL, MIL.M_NULL, MIL.M_NULL);
+				if (!(BufIdPtr == 0))
+				{
+					float[,] userArrayPtr = new float[3, 3];
+					MIL.MbufGet2d(BufIdPtr, 0, 0, 3, 3, userArrayPtr);
+					new Mat(3, 3, DepthType.Cv64F, 1);
+				}
+			}
+		}
+
+		public void ShowProperty()
+		{
+			if (icCamera.DeviceValid)
+			{
+				icCamera.Invoke((MethodInvoker)(() =>
+				{
+					icCamera.ShowPropertyDialog();
+				}));
+			}
+		}
+
+		public void PushDeviceTrigger()
+		{
+			if (!deviceTriggerEnable)
+			{
+				UpdateErrorInfo.ShowOnRunInfo("Device Trigger Mode Kapalı !!!", clearBeforeText: true, isFault: true);
+				return;
+			}
+			imageGrabbed.Reset();
+			SoftwareTrigger.Push();
+			if (!imageGrabbed.WaitOne(5000))
+			{
+				UpdateErrorInfo.ShowOnRunInfo("Image Grabbed Timeout !!!", clearBeforeText: true, isFault: true);
+			}
+		}
+
+		public void TriggerDirectShow()
+		{
+			if (vidCapDirectShow != null)
+			{
+				imageGrabbed.Reset();
+				image = new Image<Gray, byte>(camInfo.width, camInfo.height);
+				vidCapDirectShow.Grab();
+			}
+		}
+
+		public void VidCapDirectShow_ImageGrabbed(object sender, EventArgs e)
+		{
+			vidCapDirectShow.Retrieve(image);
+			imageGrabbed.Set();
+		}
+
+		private void Callback(object state)
+		{
+			tmrFPS.Change(new TimeSpan(0, 0, 1), new TimeSpan(1, 0, 0));
+			liveFps = frameCounter.ToString();
+			frameCounter = 0;
+		}
+
+		public bool Init(bool isCropping = false, bool deviceTrigger = false, bool flipVertical = false, string format = "Y800 (3072x2048)")
+		{
+			try
+			{
+				string[] array = new string[20];
+				icCamera = new ICImagingControl();
+				for (int i = 0; i < icCamera.Devices.Length; i++)
+				{
+					icCamera.Devices[i].GetSerialNumber(out array[i]);
+				}
+				for (int j = 0; j < array.Length; j++)
+				{
+					if (camInfo.serial == array[j])
+					{
+						icCamera.Device = icCamera.Devices[j];
+					}
+				}
+				if (icCamera.Devices.Length == 0 || camInfo.serial == null)
+				{
+					isCameraOnline = false;
+					MessageBox.Show(camInfo.serial + " Seri No'lu Kamera Takılı Değil !!! \n Lütfen USB Kablosunun Kontrol Ünitesine Takılı Olduğundan Emin Olun.");
+					return false;
+				}
+				if (icCamera.Device != "")
+				{
+					((VCDAbsoluteValueProperty)icCamera.VCDPropertyItems.FindInterface(VCDGUIDs.VCDID_Exposure.ToString() + ":" + VCDGUIDs.VCDElement_Value.ToString() + ":" + VCDGUIDs.VCDInterface_AbsoluteValue.ToString())).Value = camInfo.exposureTime;
+					icCamera.DeviceTrigger = deviceTrigger;
+					icCamera.VideoFormat = format;
+					icCamera.MemoryPixelFormat = PixelFormat.Format8bppIndexed;
+					icCamera.DeviceFrameRate = fps;
+					icCamera.LiveCaptureContinuous = true;
+					icCamera.ImageAvailableExecutionMode = EventExecutionMode.MultiThreaded;
+					if (deviceTrigger)
+					{
+						TriggerMode = (VCDSwitchProperty)icCamera.VCDPropertyItems.FindInterface(VCDGUIDs.VCDID_TriggerMode, VCDGUIDs.VCDElement_Value, VCDGUIDs.VCDInterface_Switch);
+						SoftwareTrigger = (VCDButtonProperty)icCamera.VCDPropertyItems.FindInterface(VCDGUIDs.VCDID_TriggerMode, VCDGUIDs.VCDElement_SoftwareTrigger, VCDGUIDs.VCDInterface_Button);
+						TriggerMode.Switch = true;
+						deviceTriggerEnable = true;
+					}
+					if (flipVertical)
+					{
+						FrameFilter frameFilter = icCamera.FrameFilterCreate("Rotate Flip", "");
+						if (frameFilter == null)
+						{
+							MessageBox.Show("Failed to create RotateFlipFilter");
+						}
+						else
+						{
+							icCamera.DeviceFrameFilters.Add(frameFilter);
+						}
+						frameFilter.SetBoolParameter("Flip V", value: true);
+					}
+					if (isCropping && (cropHeight != 0 || cropYOffset != 0 || cropWidth != 0))
+					{
+						VideoFormat videoFormat = FindBestMatchingVideoFormat(icCamera, "Y800", cropWidth, cropHeight, "");
+						rectImageROIWidth = videoFormat.Width;
+						rectImageROIHeight = videoFormat.Height;
+						icCamera.VideoFormat = videoFormat;
+						icCamera.DeviceFrameRate = fps;
+						Set_Partial_scan_Auto_center_Switch(icCamera, OnOff: false);
+						int num = 0;
+						int num2 = num % 4;
+						if (num2 != 0)
+						{
+							num -= num2;
+						}
+						int num3 = cropYOffset;
+						int num4 = num3 % 4;
+						if (num4 != 0)
+						{
+							num3 -= num4;
+						}
+						SetPartial_scanX_OffsetValue(icCamera, num);
+						SetPartial_scanY_OffsetValue(icCamera, num3);
+						rectImageROIPoint.X = num;
+						rectImageROIPoint.Y = num3;
+					}
+				}
+				if (icCamera.Device != "")
+				{
+					icCamera.ImageAvailable += OnImageAvailable;
+				}
+				if (icCamera.AccessibilityObject == null)
+				{
+					return false;
+				}
+				if (icCamera.Device != "")
+				{
+					icCamera.LiveStart();
+				}
+				isCameraOnline = true;
+				tmrFPS = new System.Threading.Timer(Callback, null, new TimeSpan(0, 0, 1), new TimeSpan(1, 0, 0));
+				return true;
+			}
+			catch (Exception ex)
+			{
+				UpdateErrorInfo.ShowOnRunInfo(ex.Message, clearBeforeText: false, isFault: false);
+				return false;
+			}
+		}
+
+		public void CameraCalibRestoreTsai(string fileName)
+		{
+			if (File.Exists(fileName))
+			{
+				MIL.McalRestore(fileName, StartMeasurement.MilSystem, 268435456L, ref tsai_calibration);
+			}
+			else
+			{
+				UpdateErrorInfo.ShowOnRunInfo(fileName + " Kalibrasyon Dosyası Bulunamadı !", clearBeforeText: true, isFault: true);
+			}
+		}
+
+		public void CameraCalibRestoreUniform(string fileName)
+		{
+			if (File.Exists(fileName))
+			{
+				MIL.McalRestore(fileName, StartMeasurement.MilSystem, 268435456L, ref uniformCalibration);
+			}
+			else
+			{
+				UpdateErrorInfo.ShowOnRunInfo(fileName + " Kalibrasyon Dosyası Bulunamadı !", clearBeforeText: true, isFault: true);
+			}
+		}
+
+		public void OpenDeviceProperties()
+		{
+			if (icCamera != null)
+			{
+				icCamera.ShowPropertyDialog();
+			}
+		}
+
+		public void CropCamera(int height, int yOffset, int xOffset = 0, int width = 3072)
+		{
+			if (icCamera != null)
+			{
+				icCamera.LiveStop();
+				VideoFormat videoFormat = FindBestMatchingVideoFormat(icCamera, "Y800", width, height, "");
+				_ = videoFormat.Width;
+				_ = videoFormat.Height;
+				icCamera.VideoFormat = videoFormat;
+				icCamera.DeviceFrameRate = fps;
+				Set_Partial_scan_Auto_center_Switch(icCamera, OnOff: false);
+				int num = xOffset;
+				int num2 = num % 4;
+				if (num2 != 0)
+				{
+					num -= num2;
+				}
+				int num3 = yOffset;
+				int num4 = num3 % 4;
+				if (num4 != 0)
+				{
+					num3 -= num4;
+				}
+				SetPartial_scanX_OffsetValue(icCamera, num);
+				SetPartial_scanY_OffsetValue(icCamera, num3);
+				icCamera.LiveStart();
+			}
+		}
+
+		public void StartCamera()
+		{
+			if (icCamera == null)
+			{
+				return;
+			}
+			if (icCamera.InvokeRequired)
+			{
+				icCamera.Invoke((MethodInvoker)(() =>
+				{
+					icCamera.LiveStart();
+				}));
+			}
+			else
+			{
+				icCamera.LiveStart();
+			}
+			isCameraOnline = true;
+		}
+
+		public void RotateCamera(int degree)
+		{
+			if (icCamera != null && icCamera.LiveVideoRunning)
+			{
+				icCamera.LiveStop();
+				FrameFilter frameFilter = icCamera.FrameFilterCreate("Rotate Flip", "");
+				if (frameFilter == null)
+				{
+					MessageBox.Show("Failed to create RotateFlipFilter");
+				}
+				else
+				{
+					icCamera.DeviceFrameFilters.Add(frameFilter);
+				}
+				frameFilter.SetIntParameter("Rotation Angle", degree);
+				icCamera.LiveStart();
+			}
+		}
+
+		public void FlipCameraHorizontal()
+		{
+			if (icCamera != null && icCamera.LiveVideoRunning)
+			{
+				icCamera.LiveStop();
+				FrameFilter frameFilter = icCamera.FrameFilterCreate("Rotate Flip", "");
+				if (frameFilter == null)
+				{
+					MessageBox.Show("Failed to create RotateFlipFilter");
+				}
+				else
+				{
+					icCamera.DeviceFrameFilters.Add(frameFilter);
+				}
+				frameFilter.SetBoolParameter("Flip H", value: true);
+				icCamera.LiveStart();
+			}
+		}
+
+		public void FlipCameraVertical()
+		{
+			if (icCamera != null && icCamera.LiveVideoRunning)
+			{
+				icCamera.LiveStop();
+				FrameFilter frameFilter = icCamera.FrameFilterCreate("Rotate Flip", "");
+				if (frameFilter == null)
+				{
+					MessageBox.Show("Failed to create RotateFlipFilter");
+				}
+				else
+				{
+					icCamera.DeviceFrameFilters.Add(frameFilter);
+				}
+				frameFilter.SetBoolParameter("Flip V", value: true);
+				icCamera.LiveStart();
+			}
+		}
+
+		private VideoFormat FindBestMatchingVideoFormat(ICImagingControl IC, string Format, int vWidth, int vHeight, string BinnSkip)
+		{
+			if (IC.DeviceValid)
+			{
+				VideoFormatDesc[] videoFormatDescs = IC.VideoFormatDescs;
+				foreach (VideoFormatDesc videoFormatDesc in videoFormatDescs)
+				{
+					if (!videoFormatDesc.Name.Contains(Format))
+					{
+						continue;
+					}
+					bool flag = false;
+					if (BinnSkip != "")
+					{
+						if (videoFormatDesc.Name.Contains(BinnSkip))
+						{
+							flag = true;
+						}
+					}
+					else if (!videoFormatDesc.Name.Contains("ing"))
+					{
+						flag = true;
+					}
+					if (flag)
+					{
+						if (vWidth > videoFormatDesc.MaxSize.Width)
+						{
+							vWidth = videoFormatDesc.MaxSize.Width;
+						}
+						if (vHeight > videoFormatDesc.MaxSize.Height)
+						{
+							vHeight = videoFormatDesc.MaxSize.Height;
+						}
+						if (vWidth < videoFormatDesc.MinSize.Width)
+						{
+							vWidth = videoFormatDesc.MinSize.Width;
+						}
+						if (vHeight < videoFormatDesc.MinSize.Height)
+						{
+							vHeight = videoFormatDesc.MinSize.Height;
+						}
+						vHeight = vHeight / videoFormatDesc.StepSize.Height * videoFormatDesc.StepSize.Height;
+						vWidth = vWidth / videoFormatDesc.StepSize.Width * videoFormatDesc.StepSize.Width;
+						if (videoFormatDesc.IsValidSize(vWidth, vHeight))
+						{
+							return videoFormatDesc.CreateVideoFormat(vWidth, vHeight);
+						}
+					}
+				}
+			}
+			return null;
+		}
+
+		public void SetCameraExposure(double ExposureTime)
+		{
+			try
+			{
+				if (icCamera != null)
+				{
+					icCamera.Invoke((MethodInvoker)(() =>
+					{
+						((VCDAbsoluteValueProperty)icCamera.VCDPropertyItems.FindInterface(VCDIDs.VCDID_Exposure + ":" + VCDIDs.VCDElement_Value + ":" + VCDIDs.VCDInterface_AbsoluteValue)).Value = ExposureTime;
+					}));
+				}
+			}
+			catch (Exception ex)
+			{
+				UpdateErrorInfo.ShowOnRunInfo(ex.Message, clearBeforeText: true, isFault: true);
+			}
+		}
+
+		public void SetFrameRate(float rate)
+		{
+			try
+			{
+				fps = Math.Max(1f, rate);
+				if (icCamera != null)
+				{
+					icCamera.Invoke((MethodInvoker)(() =>
+					{
+						icCamera.LiveStop();
+						icCamera.DeviceFrameRate = fps;
+						icCamera.LiveStart();
+					}));
+				}
+			}
+			catch (Exception ex)
+			{
+				MessageBox.Show(ex.Message);
+			}
+		}
+
+		public void DeviceTriggerEnable()
+		{
+			try
+			{
+				if (icCamera != null)
+				{
+					icCamera.Invoke((MethodInvoker)(() =>
+					{
+						TriggerMode = (VCDSwitchProperty)icCamera.VCDPropertyItems.FindInterface(VCDIDs.VCDID_TriggerMode, VCDIDs.VCDElement_Value, VCDIDs.VCDInterface_Switch);
+						SoftwareTrigger = (VCDButtonProperty)icCamera.VCDPropertyItems.FindInterface(VCDIDs.VCDID_TriggerMode, VCDIDs.VCDElement_SoftwareTrigger, VCDIDs.VCDInterface_Button);
+						TriggerMode.Switch = true;
+						deviceTriggerEnable = true;
+					}));
+				}
+			}
+			catch (Exception ex)
+			{
+				MessageBox.Show(ex.Message);
+			}
+		}
+
+		public void DeviceTriggerDisable()
+		{
+			try
+			{
+				if (icCamera != null)
+				{
+					icCamera.Invoke((MethodInvoker)(() =>
+					{
+						TriggerMode = (VCDSwitchProperty)icCamera.VCDPropertyItems.FindInterface(VCDIDs.VCDID_TriggerMode, VCDIDs.VCDElement_Value, VCDIDs.VCDInterface_Switch);
+						SoftwareTrigger = (VCDButtonProperty)icCamera.VCDPropertyItems.FindInterface(VCDIDs.VCDID_TriggerMode, VCDIDs.VCDElement_SoftwareTrigger, VCDIDs.VCDInterface_Button);
+						TriggerMode.Switch = false;
+						deviceTriggerEnable = false;
+					}));
+				}
+			}
+			catch (Exception ex)
+			{
+				MessageBox.Show(ex.Message);
+			}
+		}
+
+		private void Set_Partial_scan_Auto_center_Switch(ICImagingControl IC, bool OnOff)
+		{
+			if (IC.DeviceValid)
+			{
+				VCDSwitchProperty vCDSwitchProperty = (VCDSwitchProperty)IC.VCDPropertyItems.FindInterface(VCDIDs.VCDID_PartialScanOffset, VCDIDs.VCDElement_PartialScanAutoCenter, VCDIDs.VCDInterface_Switch);
+				if (vCDSwitchProperty != null)
+				{
+					vCDSwitchProperty.Switch = OnOff;
+				}
+			}
+		}
+
+		private void SetPartial_scanX_OffsetValue(ICImagingControl ic, int Value)
+		{
+			if (ic.DeviceValid)
+			{
+				VCDRangeProperty vCDRangeProperty = (VCDRangeProperty)ic.VCDPropertyItems.FindInterface(VCDIDs.VCDID_PartialScanOffset, VCDIDs.VCDElement_PartialScanOffsetX, VCDIDs.VCDInterface_Range);
+				if (vCDRangeProperty != null)
+				{
+					vCDRangeProperty.Value = Value;
+				}
+			}
+		}
+
+		private void SetPartial_scanY_OffsetValue(ICImagingControl ic, int Value)
+		{
+			if (ic.DeviceValid)
+			{
+				VCDRangeProperty vCDRangeProperty = (VCDRangeProperty)ic.VCDPropertyItems.FindInterface(VCDIDs.VCDID_PartialScanOffset, VCDIDs.VCDElement_PartialScanOffsetY, VCDIDs.VCDInterface_Range);
+				if (vCDRangeProperty != null)
+				{
+					vCDRangeProperty.Value = Value;
+				}
+			}
+		}
+
+		public void StopCamera()
+		{
+			if (icCamera == null || !isCameraOnline)
+			{
+				return;
+			}
+			if (icCamera.InvokeRequired)
+			{
+				icCamera.Invoke((MethodInvoker)(() =>
+				{
+					icCamera.LiveStop();
+				}));
+			}
+			else
+			{
+				icCamera.LiveStop();
+			}
+			isCameraOnline = false;
+			image = null;
+		}
+
+		public void KillCamera()
+		{
+			if (icCamera != null)
+			{
+				if (isCameraOnline)
+				{
+					if (icCamera.InvokeRequired)
+					{
+						icCamera.Invoke((MethodInvoker)(() =>
+						{
+							icCamera.LiveStop();
+						}));
+					}
+					else
+					{
+						icCamera.LiveStop();
+					}
+					isCameraOnline = false;
+					image = null;
+				}
+				icCamera = null;
+				isCameraOnline = false;
+				image = null;
+			}
+			else
+			{
+				icCamera = null;
+				isCameraOnline = false;
+				image = null;
+			}
+		}
+
+		public void GetHdrImage(double hdrFC = 0.0)
+		{
+			if (hdrFC == 0.0)
+			{
+				hdrFC = Config.conf.hdrFusionCoverage;
+			}
+			if (!deviceTriggerEnable)
+			{
+				UpdateErrorInfo.ShowOnRunInfo("HDR Image sadece Device Trigger Modunda alınabilir !", clearBeforeText: true, isFault: true);
+				return;
+			}
+			Image<Gray, byte>[] array = new Image<Gray, byte>[Config.conf.hdrImageSize];
+			double num = (Config.conf.hdrHighExposure - Config.conf.hdrLowExposure) / (double)(Config.conf.hdrImageSize - 1);
+			double num2 = Config.conf.hdrLowExposure;
+			for (int i = 0; i < Config.conf.hdrImageSize; i++)
+			{
+				SetCameraExposure(num2);
+				imageGrabbed.Reset();
+				SoftwareTrigger.Push();
+				if (!imageGrabbed.WaitOne(1000))
+				{
+					UpdateErrorInfo.ShowOnRunInfo("Image Grabbed Timeout !", clearBeforeText: true, isFault: true);
+					return;
+				}
+				array[i] = new Image<Gray, byte>(getImageMat.Bitmap);
+				num2 += num;
+			}
+			SetCameraExposure(camInfo.exposureTime);
+			MIL_ID[] array2 = new MIL_ID[Config.conf.hdrImageSize];
+			MIL_ID BufIdPtr = MIL.M_NULL;
+			for (int j = 0; j < Config.conf.hdrImageSize; j++)
+			{
+				array2[j] = utils.ConvertToMILBuffer(array[j].Bitmap, StartMeasurement.MilSystem);
+			}
+			MIL_ID ContextIdPtr = MIL.M_NULL;
+			MIL_ID ResultIdPtr = MIL.M_NULL;
+			MIL.MregAlloc(StartMeasurement.MilSystem, 5L, 268435456L, ref ContextIdPtr);
+			MIL.MregAllocResult(StartMeasurement.MilSystem, 5L, ref ResultIdPtr);
+			MIL.MregControl(ContextIdPtr, 268435456, 2807L, hdrFC);
+			MIL.MregCalculate(ContextIdPtr, array2, ResultIdPtr, array2.Length, 513L);
+			MIL.MbufAlloc2d(StartMeasurement.MilSystem, array[0].Width, array[0].Height, 8, 20L, ref BufIdPtr);
+			MIL.MregDraw(268435456, ResultIdPtr, BufIdPtr, 15L, 268435456, 268435456L);
+			hdrImage = new Image<Gray, byte>(CreateBitmapFromMILBuffer(BufIdPtr));
+			image = hdrImage.Clone();
+			MIL.MbufFree(BufIdPtr);
+			MIL.MregFree(ContextIdPtr);
+			MIL.MregFree(ResultIdPtr);
+			for (int k = 0; k < array2.Length; k++)
+			{
+				MIL.MbufFree(array2[k]);
+			}
+		}
+
+		public void ShowHdrImage()
+		{
+			image = hdrImage.Clone();
+		}
+
+		private void OnImageAvailable(object sender, ICImagingControl.ImageAvailableEventArgs e)
+		{
+			bytesPerLine = e.ImageBuffer.FrameType.BytesPerLine;
+			if (camInfo.warpImage)
+			{
+				using (Image<Gray, byte> image = new Image<Gray, byte>(e.ImageBuffer.FrameType.Width, e.ImageBuffer.FrameType.Height, e.ImageBuffer.FrameType.BytesPerLine, e.ImageBuffer.GetIntPtr()))
+				{
+					if (this.image == null)
+					{
+						this.image = new Image<Gray, byte>(WarpImage(image.Clone()).Bitmap);
+					}
+					else
+					{
+						this.image = WarpImage(image.Clone());
+					}
+				}
+			}
+			else
+			{
+				using (Image<Gray, byte> image2 = new Image<Gray, byte>(e.ImageBuffer.FrameType.Width, e.ImageBuffer.FrameType.Height, e.ImageBuffer.FrameType.BytesPerLine, e.ImageBuffer.GetIntPtr()))
+				{
+					if (this.image == null)
+					{
+						this.image = new Image<Gray, byte>(image2.Clone().Bitmap);
+					}
+					this.image = image2.Clone();
+				}
+			}
+			if (camInfo.profilerEnable && this.image != null)
+			{
+				StartMeasurement.startMeasurement.ExecuteLaserProfiler(this.image.Bitmap);
+			}
+			frameCounter++;
+			imageGrabbed.Set();
+		}
+
+		private Image<Gray, byte> WarpImage(Image<Gray, byte> img)
+		{
+			if (StartMeasurement.MilSystem == 0)
+			{
+				return img;
+			}
+			if (tsai_calibration == 0 && uniformCalibration == 0)
+			{
+				return img;
+			}
+			MIL_ID m_NULL = MIL.M_NULL;
+			MIL_ID BufIdPtr = MIL.M_NULL;
+			MIL_ID BufIdPtr2 = MIL.M_NULL;
+			m_NULL = ConvertToMILBuffer(img.Bitmap);
+			MIL.MbufAlloc2d(StartMeasurement.MilSystem, img.Width, img.Height, 8, 20L, ref BufIdPtr);
+			MIL.MbufAlloc2d(StartMeasurement.MilSystem, img.Width, img.Height, 8, 20L, ref BufIdPtr2);
+			if (tsai_calibration != 0)
+			{
+				MIL.McalTransformImage(m_NULL, BufIdPtr, tsai_calibration, 268435456L, 268435456L, 17L);
+				MIL.McalAssociate(tsai_calibration, BufIdPtr, 268435456L);
+			}
+			else if (uniformCalibration != 0)
+			{
+				MIL.McalTransformImage(m_NULL, BufIdPtr, uniformCalibration, 268435456L, 268435456L, 17L);
+				MIL.McalAssociate(uniformCalibration, BufIdPtr, 268435456L);
+			}
+			Image<Gray, byte> result;
+			if (camInfo.stereoYShiftValue != 0.0)
+			{
+				MIL.MimTranslate(BufIdPtr, BufIdPtr2, 0.0, camInfo.stereoYShiftValue, 8L);
+				result = new Image<Gray, byte>(CreateBitmapFromMILBuffer(BufIdPtr2));
+			}
+			else
+			{
+				result = new Image<Gray, byte>(CreateBitmapFromMILBuffer(BufIdPtr));
+			}
+			MIL.MbufFree(m_NULL);
+			MIL.MbufFree(BufIdPtr);
+			MIL.MbufFree(BufIdPtr2);
+			return result;
+		}
+
+		private MIL_ID ConvertToMILBuffer(Bitmap Bmp)
+		{
+			MIL_ID BufIdPtr = MIL.M_NULL;
+			_ = (MIL_INT)0;
+			IntPtr scan = Bmp.LockBits(new Rectangle(0, 0, Bmp.Width, Bmp.Height), ImageLockMode.ReadWrite, PixelFormat.Format8bppIndexed).Scan0;
+			MIL.MbufCreate2d(StartMeasurement.MilSystem, Bmp.Width, Bmp.Height, 8, 20L, 65536L, 268435456, (ulong)(long)scan, ref BufIdPtr);
+			return BufIdPtr;
+		}
+
+		public unsafe static Bitmap CreateBitmapFromMILBuffer(MIL_ID buffer)
+		{
+			int UserVarPtr = 0;
+			int UserVarPtr2 = 0;
+			int UserVarPtr3 = 0;
+			int UserVarPtr4 = 0;
+			MIL_INT UserVarPtr5 = 0;
+			MIL.MbufInquire(buffer, 1536L, ref UserVarPtr);
+			MIL.MbufInquire(buffer, 1537L, ref UserVarPtr2);
+			MIL.MbufInquire(buffer, 134217728L, ref UserVarPtr3);
+			MIL.MbufInquire(buffer, 1005L, ref UserVarPtr4);
+			MIL.MbufInquire(buffer, 1041L, ref UserVarPtr5);
+			PixelFormat format = PixelFormat.Format8bppIndexed;
+			if (UserVarPtr4 >= 3)
+			{
+				format = ((!(UserVarPtr5 == 135424)) ? PixelFormat.Format24bppRgb : PixelFormat.Format32bppRgb);
+			}
+			try
+			{
+				Bitmap bitmap = new Bitmap(UserVarPtr, UserVarPtr2, format);
+				BitmapData bitmapData = bitmap.LockBits(new Rectangle(0, 0, UserVarPtr, UserVarPtr2), ImageLockMode.WriteOnly, format);
+				byte* ptr = (byte*)((IntPtr)MIL.MbufInquire(buffer, 65536L, MIL.M_NULL)).ToPointer();
+				byte* ptr2 = (byte*)bitmapData.Scan0.ToPointer();
+				int num = 0;
+				if (UserVarPtr4 == 1)
+				{
+					num = UserVarPtr * UserVarPtr4;
+				}
+				else
+				{
+					num = ((!(UserVarPtr5 == 135424)) ? (UserVarPtr * UserVarPtr4) : (UserVarPtr * (UserVarPtr4 + 1)));
+				}
+				int num2 = UserVarPtr3 - num;
+				int num3 = bitmapData.Stride - num;
+				for (int i = 0; i < UserVarPtr2; i++)
+				{
+					for (int j = 0; j < num; j++)
+					{
+						*(ptr2++) = *(ptr++);
+					}
+					ptr += num2;
+					ptr2 += num3;
+				}
+				bitmap.UnlockBits(bitmapData);
+				if (UserVarPtr4 == 1)
+				{
+					ColorPalette palette = bitmap.Palette;
+					for (int k = 0; k < 256; k++)
+					{
+						palette.Entries[k] = Color.FromArgb(k, k, k);
+					}
+					bitmap.Palette = palette;
+				}
+				return bitmap;
+			}
+			catch (Exception)
+			{
+				return null;
+			}
+		}
+	}
+}
