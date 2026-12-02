@@ -2169,14 +2169,7 @@ namespace SiLite
 		{
 			if (resL | resR | resDifference)
 			{
-				DahsBoardForm.dashBoardForm.lblTotalResult.BeginInvoke((MethodInvoker)(() =>
-				{
-					DahsBoardForm.dashBoardForm.lblTotalResult.Text = "UYGUN DEĞİL";
-				}));
-				DahsBoardForm.dashBoardForm.pnlResult.BeginInvoke((MethodInvoker)(() =>
-				{
-					DahsBoardForm.dashBoardForm.pnlResult.BackColor = Color.Red;
-				}));
+				DahsBoardForm.dashBoardForm.SetResultBar("UYGUN DEĞİL", DahsBoardForm.ResultKind.NoGo);
 				totalNoGoReference++;
 				DahsBoardForm.dashBoardForm.lblNoGo.BeginInvoke((MethodInvoker)(() =>
 				{
@@ -2185,14 +2178,7 @@ namespace SiLite
 			}
 			else
 			{
-				DahsBoardForm.dashBoardForm.lblTotalResult.BeginInvoke((MethodInvoker)(() =>
-				{
-					DahsBoardForm.dashBoardForm.lblTotalResult.Text = "UYGUN";
-				}));
-				DahsBoardForm.dashBoardForm.pnlResult.BeginInvoke((MethodInvoker)(() =>
-				{
-					DahsBoardForm.dashBoardForm.pnlResult.BackColor = Color.LimeGreen;
-				}));
+				DahsBoardForm.dashBoardForm.SetResultBar("UYGUN", DahsBoardForm.ResultKind.Go);
 				totalGoReference++;
 				DahsBoardForm.dashBoardForm.lblGo.BeginInvoke((MethodInvoker)(() =>
 				{

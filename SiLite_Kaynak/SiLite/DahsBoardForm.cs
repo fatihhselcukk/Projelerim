@@ -117,11 +117,88 @@ namespace SiLite
 			runDelege = RunOverButton;
 			AddResetCountersButton();
 			LayoutCycleInfo();
+			PolishDashboard();
 		}
 
 		private Button btnResetCounters;
 
 		/// <summary>Sayaç çubuğunun sağ ucuna Toplam / Go / No Go sıfırlama düğmesi.</summary>
+		/// <summary>
+		/// Ana ekran görünüm düzenlemesi: sonuç çubuğu, sonuç/adım sekmeleri, referans detayları.
+		/// Yalnız görünüm; davranış aynı.
+		/// </summary>
+		private void PolishDashboard()
+		{
+			pnlResult.BorderStyle = BorderStyle.None;
+			ResetResultBar();
+
+			foreach (Button b in new[] { btnShowTolerances, btnShowSteps })
+			{
+				b.FlatStyle = FlatStyle.Flat;
+				b.FlatAppearance.BorderSize = 0;
+				b.Font = new Font("Segoe UI", 10.5f, FontStyle.Regular, GraphicsUnit.Point);
+				b.Cursor = Cursors.Hand;
+			}
+			btnShowTolerances.Text = "Ölçüm Sonuçları";
+			btnShowSteps.Text = "Program Adımları";
+			StyleResultTabs(resultScreen != EnumShowResults.progSteps);
+
+			// Referans detayları: tek yazı boyutu, koyu düğmeler ve listeler
+			Font body = new Font("Segoe UI", 12f, FontStyle.Regular, GraphicsUnit.Point);
+			foreach (Label l in new[] { label7, label5, lblImageType, label11, label8, label6 })
+				l.Font = body;
+			// Yazıyı ve yan düğmeyi anahtarın dikey ortasına hizala
+			var rows = new[]
+			{
+				Tuple.Create((Control)pBoxRefPhoto, label7, (Control)null),
+				Tuple.Create((Control)btnCamLiveToggle, label5, (Control)btnGetHDR),
+				Tuple.Create((Control)btnChangeRawImage, lblImageType, (Control)null),
+				Tuple.Create((Control)btnSwitchLaser, label11, (Control)btnLaserAdjust),
+				Tuple.Create((Control)btnBackLight, label8, (Control)null),
+				Tuple.Create((Control)btnSwitchProjector, label6, (Control)null),
+			};
+			foreach (var r in rows)
+			{
+				int cy = r.Item1.Top + r.Item1.Height / 2;
+				r.Item2.AutoSize = false;
+				r.Item2.TextAlign = ContentAlignment.MiddleLeft;
+				r.Item2.SetBounds(r.Item2.Left, cy - 13, TextRenderer.MeasureText(r.Item2.Text, body).Width + 4, 26);
+				if (r.Item3 != null)
+					r.Item3.Top = cy - r.Item3.Height / 2;
+			}
+			lblShiftX.Text = "Shift_X :";
+			foreach (Button b in new[] { btnGetHDR, btnLaserAdjust, btnSaveAsReference })
+			{
+				b.UseVisualStyleBackColor = false;
+				b.FlatStyle = FlatStyle.Flat;
+				b.BackColor = Theme.Raised;
+				b.ForeColor = Color.FromArgb(222, 226, 232);
+				b.FlatAppearance.BorderColor = Theme.RaisedHigh;
+				b.FlatAppearance.MouseOverBackColor = Theme.RaisedHigh;
+				b.Font = new Font("Segoe UI", 9.75f, FontStyle.Regular, GraphicsUnit.Point);
+				b.Cursor = Cursors.Hand;
+			}
+			foreach (ComboBox c in new[] { cbSelectReference, cbCameras })
+			{
+				c.FlatStyle = FlatStyle.Flat;
+				c.BackColor = Theme.Sunken;
+				c.ForeColor = Color.FromArgb(222, 226, 232);
+			}
+		}
+
+		/// <summary>Sonuç / adım sekmeleri: seçili olan vurgu renginde, diğeri sönük.</summary>
+		private void StyleResultTabs(bool tolerancesSelected)
+		{
+			Button on = tolerancesSelected ? btnShowTolerances : btnShowSteps;
+			Button off = tolerancesSelected ? btnShowSteps : btnShowTolerances;
+			on.BackColor = Theme.Accent;
+			on.ForeColor = Color.White;
+			on.FlatAppearance.MouseOverBackColor = Theme.Accent;
+			off.BackColor = Theme.Raised;
+			off.ForeColor = Theme.MutedText;
+			off.FlatAppearance.MouseOverBackColor = Theme.RaisedHigh;
+		}
+
 		/// <summary>
 		/// Sayaç çubuğu: tüm değer kutuları aynı yazı tipinde (Segoe UI 15.75), başlıklar Segoe UI 14.25.
 		/// Toplam / Go / No Go kutuları 999999'u sığdıracak genişlikte. Gruplar arası boşluk panele göre dağıtılır.
@@ -384,50 +461,43 @@ namespace SiLite
 		public void UpdateResultBar()
 		{
 			if (StartMeasurement.partNotFound)
-			{
-				lblTotalResult.Invoke((MethodInvoker)(() =>
-				{
-					lblTotalResult.Text = "PART NOT FOUND";
-				}));
-				pnlResult.Invoke((MethodInvoker)(() =>
-				{
-					pnlResult.BackColor = Color.Yellow;
-				}));
-			}
+				SetResultBar("PART NOT FOUND", ResultKind.NotFound);
 			else if (isAllMeasurementPass)
-			{
-				lblTotalResult.Invoke((MethodInvoker)(() =>
-				{
-					lblTotalResult.Text = "GO";
-				}));
-				pnlResult.Invoke((MethodInvoker)(() =>
-				{
-					pnlResult.BackColor = Color.Lime;
-				}));
-			}
+				SetResultBar("GO", ResultKind.Go);
 			else
-			{
-				lblTotalResult.Invoke((MethodInvoker)(() =>
-				{
-					lblTotalResult.Text = "NO GO";
-				}));
-				pnlResult.Invoke((MethodInvoker)(() =>
-				{
-					pnlResult.BackColor = Color.Red;
-				}));
-			}
+				SetResultBar("NO GO", ResultKind.NoGo);
 		}
 
 		public void ResetResultBar()
 		{
-			lblTotalResult.Invoke((MethodInvoker)(() =>
+			SetResultBar("Ölçüm bekleniyor", ResultKind.Idle);
+		}
+
+		public enum ResultKind { Idle, Go, NoGo, NotFound }
+
+		/// <summary>Sonuç çubuğu: bekleme koyu kart + soluk yazı; GO yeşil, NO GO kırmızı, parça yok sarı.</summary>
+		public void SetResultBar(string text, ResultKind kind)
+		{
+			if (pnlResult.InvokeRequired)
 			{
-				lblTotalResult.Text = "<<!>>";
-			}));
-			pnlResult.Invoke((MethodInvoker)(() =>
+				pnlResult.BeginInvoke((MethodInvoker)(() => SetResultBar(text, kind)));
+				return;
+			}
+			Color back, fore;
+			float size = 30f;
+			FontStyle style = FontStyle.Bold;
+			switch (kind)
 			{
-				pnlResult.BackColor = Color.Gray;
-			}));
+				case ResultKind.Go: back = Color.FromArgb(38, 160, 90); fore = Color.White; break;
+				case ResultKind.NoGo: back = Color.FromArgb(214, 58, 58); fore = Color.White; break;
+				case ResultKind.NotFound: back = Color.FromArgb(232, 172, 40); fore = Color.FromArgb(30, 30, 30); break;
+				default: back = Theme.Surface; fore = Theme.MutedText; size = 18f; style = FontStyle.Regular; break;
+			}
+			pnlResult.BackColor = back;
+			lblTotalResult.ForeColor = fore;
+			if (lblTotalResult.Font.Size != size || lblTotalResult.Font.Style != style)
+				lblTotalResult.Font = new Font("Segoe UI", size, style, GraphicsUnit.Point);
+			lblTotalResult.Text = text;
 		}
 
 		public static MemoryStream SerializeToStream(object o)
@@ -1696,8 +1766,7 @@ namespace SiLite
 		{
 			if (resultScreen == EnumShowResults.progSteps)
 			{
-				btnShowTolerances.BackColor = Color.LimeGreen;
-				btnShowSteps.BackColor = Color.FromArgb(36, 36, 49);
+				StyleResultTabs(true);
 				resultScreen = EnumShowResults.tolerances;
 				pnlResults.SendToBack();
 			}
@@ -1707,8 +1776,7 @@ namespace SiLite
 		{
 			if (resultScreen == EnumShowResults.tolerances)
 			{
-				btnShowSteps.BackColor = Color.LimeGreen;
-				btnShowTolerances.BackColor = Color.FromArgb(36, 36, 49);
+				StyleResultTabs(false);
 				resultScreen = EnumShowResults.progSteps;
 				pnlMeasurements.SendToBack();
 				if (StartMeasurement.startMeasurement.waitConnectionForm != null)

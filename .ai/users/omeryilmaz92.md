@@ -13,6 +13,8 @@ Commit geçmişini görmek için (repo kökünden): `git log --all --author=omer
 
 En yeni en üstte. Her satır: tarih — ne yapıldı — doğrulama/kanıt — açık kalan.
 
+- **2026-12-02** — v0.5.2: ana ekran sonuç çubuğu, sekmeler, referans detayları düzenlendi. — build 0 hata, ekran görüntüsü — GO/NO GO renkleri gerçek ölçümde görülmedi.
+
 - **2026-12-02** — v0.5.1: durum paneli kart + nokta + durum yazısı olarak yeniden çizildi. — build 0 hata, ekran görüntüsü — PLC bağlıyken Bağlı/Aktif görünümü denenmedi.
 
 - **2026-12-02** — v0.5.0: sayaç çubuğu yazı tipleri eşit + 999999; durum paneli Haberleşme/Cihaz Hazır, Home Yap gizli; exe bilgileri Akım Vision. — build 0 hata, ekran görüntüsü — exe adı/namespace bilerek SiLite (Config.cfg uyumu).
