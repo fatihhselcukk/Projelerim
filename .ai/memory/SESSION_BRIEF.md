@@ -29,5 +29,6 @@ Kod: `SiLite_Kaynak/SiLite/`. Gecmis degisiklikler: `SiLite_Kaynak/DEGISIKLIKLER
 
 ## Kisa Notlar
 
-- bin/obj git'te yok; calistirmak icin "Release_OS - Copy" icerigi bin\x64\Debug'a kopyalanmali.
+- bin/obj de git'te (calisma dosyalariyla birlikte); klonlayan dogrudan bin\x64\Debug\SiLite.exe calistirabilir.
+- Ekip panosu: `ORTAK_CALISMA.md` (oturum basinda oku).
 - `dotnet build` kullanma; VS 2026 MSBuild kullan.

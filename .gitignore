@@ -1,8 +1,4 @@
-# Visual Studio
+# Visual Studio yerel durumu (kisiye ozel, surekli degisir)
 .vs/
 *.user
 *.suo
-
-# Derleme ciktisi ve calisma dosyalari (Calib, Models, License, Database, yerel DLL'ler)
-[Bb]in/
-[Oo]bj/

@@ -1,0 +1,1004 @@
+2024-07-28 09:11:12.721  DecodeCode start roi=889x514
+2024-07-28 09:11:12.729  crop ok w=889 h=514 bytes=458488
+2024-07-28 09:11:13.046  ocv mat filled
+2024-07-28 09:11:13.050  wechat Create begin
+2024-07-28 09:19:49.168  DecodeCode start roi=889x514
+2024-07-28 09:19:49.172  crop ok w=889 h=514 bytes=458488 stride=892
+2024-07-28 09:19:49.188  ocv mat filled
+2024-07-28 09:19:49.191  wechat Create begin
+2024-07-28 09:19:49.252  wechat Create ok
+2024-07-28 09:19:49.253  wechat DetectAndDecode begin 889x514
+2024-07-28 09:19:49.362  wechat DetectAndDecode end count=0
+2024-07-28 09:19:49.362  wechat(raw) empty -> CLAHE denemesi
+2024-07-28 09:19:49.369  wechat DetectAndDecode begin 889x514
+2024-07-28 09:19:49.424  wechat DetectAndDecode end count=0
+2024-07-28 09:19:49.426  wechat fail -> ZXing yedek
+2024-07-28 09:19:50.816  ZXing tüm varyantlar başarısız; debug görüntü dökülüyor
+2024-07-28 09:19:55.247  DecodeCode start roi=889x514
+2024-07-28 09:19:55.247  crop ok w=889 h=514 bytes=458488 stride=892
+2024-07-28 09:19:55.248  ocv mat filled
+2024-07-28 09:19:55.248  wechat DetectAndDecode begin 889x514
+2024-07-28 09:19:55.313  wechat DetectAndDecode end count=0
+2024-07-28 09:19:55.314  wechat(raw) empty -> CLAHE denemesi
+2024-07-28 09:19:55.315  wechat DetectAndDecode begin 889x514
+2024-07-28 09:19:55.373  wechat DetectAndDecode end count=0
+2024-07-28 09:19:55.373  wechat fail -> ZXing yedek
+2024-07-28 09:19:56.738  ZXing tüm varyantlar başarısız; debug görüntü dökülüyor
+2024-07-28 10:07:25.592  DecodeCode start roi=889x514
+2024-07-28 10:07:25.621  crop ok w=889 h=514 bytes=458488 stride=892
+2024-07-28 10:07:25.622  ocv mat filled
+2024-07-28 10:07:25.623  wechat DetectAndDecode begin 889x514
+2024-07-28 10:07:25.716  wechat DetectAndDecode end count=0
+2024-07-28 10:07:25.716  wechat(raw) empty -> CLAHE denemesi
+2024-07-28 10:07:25.718  wechat DetectAndDecode begin 889x514
+2024-07-28 10:07:25.808  wechat DetectAndDecode end count=0
+2024-07-28 10:07:25.809  wechat fail -> ZXing yedek
+2024-07-28 10:07:27.501  ZXing tüm varyantlar başarısız; debug görüntü dökülüyor
+2024-07-28 10:08:08.081  DecodeCode start roi=889x514
+2024-07-28 10:08:08.083  crop ok w=889 h=514 bytes=458488 stride=892
+2024-07-28 10:08:08.084  ocv mat filled
+2024-07-28 10:08:08.085  wechat DetectAndDecode begin 889x514
+2024-07-28 10:08:08.503  wechat DetectAndDecode end count=0
+2024-07-28 10:08:08.504  wechat(raw) empty -> CLAHE denemesi
+2024-07-28 10:08:08.505  wechat DetectAndDecode begin 889x514
+2024-07-28 10:08:08.832  wechat DetectAndDecode end count=0
+2024-07-28 10:08:08.833  wechat fail -> ZXing yedek
+2024-07-28 10:08:10.337  ZXing tüm varyantlar başarısız; debug görüntü dökülüyor
+2024-07-28 10:09:36.144  DecodeCode start roi=889x514
+2024-07-28 10:09:36.151  crop ok w=889 h=514 bytes=458488 stride=892
+2024-07-28 10:09:36.151  ocv mat filled
+2024-07-28 10:09:36.151  wechat DetectAndDecode begin 889x514
+2024-07-28 10:09:36.184  wechat DetectAndDecode end count=1
+2024-07-28 10:09:36.184  wechat OK
+2024-07-28 10:10:37.463  DecodeCode start roi=756x364
+2024-07-28 10:10:37.464  crop ok w=756 h=364 bytes=275184 stride=756
+2024-07-28 10:10:37.465  ocv mat filled
+2024-07-28 10:10:37.465  wechat DetectAndDecode begin 756x364
+2024-07-28 10:10:37.488  wechat DetectAndDecode end count=1
+2024-07-28 10:10:37.488  wechat OK
+2024-07-28 10:10:50.610  DecodeCode start roi=756x364
+2024-07-28 10:10:50.610  crop ok w=756 h=364 bytes=275184 stride=756
+2024-07-28 10:10:50.611  ocv mat filled
+2024-07-28 10:10:50.611  wechat DetectAndDecode begin 756x364
+2024-07-28 10:10:50.635  wechat DetectAndDecode end count=1
+2024-07-28 10:10:50.636  wechat OK
+2024-07-28 10:11:26.827  DecodeCode start roi=756x364
+2024-07-28 10:11:26.847  crop ok w=756 h=364 bytes=275184 stride=756
+2024-07-28 10:11:26.847  ocv mat filled
+2024-07-28 10:11:26.848  wechat DetectAndDecode begin 756x364
+2024-07-28 10:11:26.887  wechat DetectAndDecode end count=1
+2024-07-28 10:11:26.887  wechat OK
+2024-07-28 10:18:25.662  DecodeCode start roi=889x514
+2024-07-28 10:18:25.663  crop ok w=889 h=514 bytes=458488 stride=892
+2024-07-28 10:18:25.664  ocv mat filled
+2024-07-28 10:18:25.664  wechat DetectAndDecode begin 889x514
+2024-07-28 10:18:25.685  wechat DetectAndDecode end count=1
+2024-07-28 10:18:25.686  wechat OK
+2024-07-28 10:19:22.189  DecodeCode start roi=889x514
+2024-07-28 10:19:22.190  crop ok w=889 h=514 bytes=458488 stride=892
+2024-07-28 10:19:22.190  ocv mat filled
+2024-07-28 10:19:22.191  wechat DetectAndDecode begin 889x514
+2024-07-28 10:19:22.228  wechat DetectAndDecode end count=1
+2024-07-28 10:19:22.229  wechat OK
+2024-07-28 10:21:05.527  DecodeCode start roi=889x514
+2024-07-28 10:21:05.528  crop ok w=889 h=514 bytes=458488 stride=892
+2024-07-28 10:21:05.528  ocv mat filled
+2024-07-28 10:21:05.528  wechat DetectAndDecode begin 889x514
+2024-07-28 10:21:05.558  wechat DetectAndDecode end count=1
+2024-07-28 10:21:05.558  wechat OK
+2024-07-28 10:21:06.881  DecodeCode start roi=1253x635
+2024-07-28 10:21:06.881  crop ok w=1253 h=635 bytes=797560 stride=1256
+2024-07-28 10:21:06.882  ocv mat filled
+2024-07-28 10:21:06.883  wechat DetectAndDecode begin 1253x635
+2024-07-28 10:21:06.922  wechat DetectAndDecode end count=2
+2024-07-28 10:21:06.922  wechat OK
+2024-07-28 10:21:45.369  DecodeCode start roi=889x514
+2024-07-28 10:21:45.370  crop ok w=889 h=514 bytes=458488 stride=892
+2024-07-28 10:21:45.370  ocv mat filled
+2024-07-28 10:21:45.371  wechat DetectAndDecode begin 889x514
+2024-07-28 10:21:45.392  wechat DetectAndDecode end count=1
+2024-07-28 10:21:45.392  wechat OK
+2024-07-28 10:21:46.725  DecodeCode start roi=1253x635
+2024-07-28 10:21:46.725  crop ok w=1253 h=635 bytes=797560 stride=1256
+2024-07-28 10:21:46.727  ocv mat filled
+2024-07-28 10:21:46.727  wechat DetectAndDecode begin 1253x635
+2024-07-28 10:21:46.784  wechat DetectAndDecode end count=2
+2024-07-28 10:21:46.785  wechat OK
+2024-07-28 10:22:18.919  DecodeCode start roi=889x514
+2024-07-28 10:22:18.920  crop ok w=889 h=514 bytes=458488 stride=892
+2024-07-28 10:22:18.920  ocv mat filled
+2024-07-28 10:22:18.921  wechat DetectAndDecode begin 889x514
+2024-07-28 10:22:18.977  wechat DetectAndDecode end count=1
+2024-07-28 10:22:18.978  wechat OK
+2024-07-28 10:22:20.390  DecodeCode start roi=1253x635
+2024-07-28 10:22:20.390  crop ok w=1253 h=635 bytes=797560 stride=1256
+2024-07-28 10:22:20.391  ocv mat filled
+2024-07-28 10:22:20.391  wechat DetectAndDecode begin 1253x635
+2024-07-28 10:22:20.413  wechat DetectAndDecode end count=1
+2024-07-28 10:22:20.413  wechat OK
+2024-07-28 10:23:02.674  DecodeCode start roi=889x514
+2024-07-28 10:23:02.675  crop ok w=889 h=514 bytes=458488 stride=892
+2024-07-28 10:23:02.676  ocv mat filled
+2024-07-28 10:23:02.676  wechat DetectAndDecode begin 889x514
+2024-07-28 10:23:02.696  wechat DetectAndDecode end count=0
+2024-07-28 10:23:02.696  wechat(raw) empty -> CLAHE denemesi
+2024-07-28 10:23:02.698  wechat DetectAndDecode begin 889x514
+2024-07-28 10:23:02.723  wechat DetectAndDecode end count=0
+2024-07-28 10:23:02.724  wechat fail -> ZXing yedek
+2024-07-28 10:23:04.126  ZXing tüm varyantlar başarısız; debug görüntü dökülüyor
+2024-07-28 10:23:23.040  DecodeCode start roi=889x514
+2024-07-28 10:23:23.041  crop ok w=889 h=514 bytes=458488 stride=892
+2024-07-28 10:23:23.042  ocv mat filled
+2024-07-28 10:23:23.043  wechat DetectAndDecode begin 889x514
+2024-07-28 10:23:23.077  wechat DetectAndDecode end count=1
+2024-07-28 10:23:23.078  wechat OK
+2024-07-28 10:23:24.501  DecodeCode start roi=1253x635
+2024-07-28 10:23:24.502  crop ok w=1253 h=635 bytes=797560 stride=1256
+2024-07-28 10:23:24.503  ocv mat filled
+2024-07-28 10:23:24.503  wechat DetectAndDecode begin 1253x635
+2024-07-28 10:23:24.536  wechat DetectAndDecode end count=0
+2024-07-28 10:23:24.536  wechat(raw) empty -> CLAHE denemesi
+2024-07-28 10:23:24.539  wechat DetectAndDecode begin 1253x635
+2024-07-28 10:23:24.565  wechat DetectAndDecode end count=0
+2024-07-28 10:23:24.567  wechat fail -> ZXing yedek
+2024-07-28 10:23:27.043  ZXing tüm varyantlar başarısız; debug görüntü dökülüyor
+2024-07-28 10:23:41.637  DecodeCode start roi=889x514
+2024-07-28 10:23:41.638  crop ok w=889 h=514 bytes=458488 stride=892
+2024-07-28 10:23:41.638  ocv mat filled
+2024-07-28 10:23:41.639  wechat DetectAndDecode begin 889x514
+2024-07-28 10:23:41.732  wechat DetectAndDecode end count=1
+2024-07-28 10:23:41.733  wechat OK
+2024-07-28 10:23:43.106  DecodeCode start roi=1253x635
+2024-07-28 10:23:43.106  crop ok w=1253 h=635 bytes=797560 stride=1256
+2024-07-28 10:23:43.107  ocv mat filled
+2024-07-28 10:23:43.108  wechat DetectAndDecode begin 1253x635
+2024-07-28 10:23:43.143  wechat DetectAndDecode end count=1
+2024-07-28 10:23:43.144  wechat OK
+2024-07-28 10:24:06.678  DecodeCode start roi=889x514
+2024-07-28 10:24:06.679  crop ok w=889 h=514 bytes=458488 stride=892
+2024-07-28 10:24:06.680  ocv mat filled
+2024-07-28 10:24:06.681  wechat DetectAndDecode begin 889x514
+2024-07-28 10:24:06.719  wechat DetectAndDecode end count=1
+2024-07-28 10:24:06.721  wechat OK
+2024-07-28 10:24:08.132  DecodeCode start roi=1253x635
+2024-07-28 10:24:08.133  crop ok w=1253 h=635 bytes=797560 stride=1256
+2024-07-28 10:24:08.133  ocv mat filled
+2024-07-28 10:24:08.134  wechat DetectAndDecode begin 1253x635
+2024-07-28 10:24:08.164  wechat DetectAndDecode end count=2
+2024-07-28 10:24:08.165  wechat OK
+2024-07-28 10:29:17.506  DecodeCode start roi=756x364
+2024-07-28 10:29:17.507  crop ok w=756 h=364 bytes=275184 stride=756
+2024-07-28 10:29:17.507  ocv mat filled
+2024-07-28 10:29:17.507  wechat DetectAndDecode begin 756x364
+2024-07-28 10:29:17.533  wechat DetectAndDecode end count=1
+2024-07-28 10:29:17.534  wechat OK
+2024-07-28 10:29:18.977  DecodeCode start roi=808x548
+2024-07-28 10:29:18.977  crop ok w=808 h=548 bytes=442784 stride=808
+2024-07-28 10:29:18.978  ocv mat filled
+2024-07-28 10:29:18.978  wechat DetectAndDecode begin 808x548
+2024-07-28 10:29:19.011  wechat DetectAndDecode end count=1
+2024-07-28 10:29:19.012  wechat OK
+2024-07-28 10:29:51.919  DecodeCode start roi=756x364
+2024-07-28 10:29:51.921  crop ok w=756 h=364 bytes=275184 stride=756
+2024-07-28 10:29:51.921  ocv mat filled
+2024-07-28 10:29:51.922  wechat DetectAndDecode begin 756x364
+2024-07-28 10:29:51.964  wechat DetectAndDecode end count=1
+2024-07-28 10:29:51.965  wechat OK
+2024-07-28 10:29:53.387  DecodeCode start roi=808x548
+2024-07-28 10:29:53.387  crop ok w=808 h=548 bytes=442784 stride=808
+2024-07-28 10:29:53.387  ocv mat filled
+2024-07-28 10:29:53.387  wechat DetectAndDecode begin 808x548
+2024-07-28 10:29:53.406  wechat DetectAndDecode end count=1
+2024-07-28 10:29:53.406  wechat OK
+2024-07-28 10:30:34.314  DecodeCode start roi=756x364
+2024-07-28 10:30:34.314  crop ok w=756 h=364 bytes=275184 stride=756
+2024-07-28 10:30:34.315  ocv mat filled
+2024-07-28 10:30:34.315  wechat DetectAndDecode begin 756x364
+2024-07-28 10:30:34.336  wechat DetectAndDecode end count=1
+2024-07-28 10:30:34.336  wechat OK
+2024-07-28 10:30:35.663  DecodeCode start roi=808x548
+2024-07-28 10:30:35.664  crop ok w=808 h=548 bytes=442784 stride=808
+2024-07-28 10:30:35.665  ocv mat filled
+2024-07-28 10:30:35.665  wechat DetectAndDecode begin 808x548
+2024-07-28 10:30:35.689  wechat DetectAndDecode end count=1
+2024-07-28 10:30:35.689  wechat OK
+2024-07-28 10:31:10.817  DecodeCode start roi=756x364
+2024-07-28 10:31:10.819  crop ok w=756 h=364 bytes=275184 stride=756
+2024-07-28 10:31:10.819  ocv mat filled
+2024-07-28 10:31:10.819  wechat DetectAndDecode begin 756x364
+2024-07-28 10:31:10.863  wechat DetectAndDecode end count=1
+2024-07-28 10:31:10.864  wechat OK
+2024-07-28 10:31:39.910  DecodeCode start roi=860x433
+2024-07-28 10:31:39.912  crop ok w=860 h=433 bytes=372380 stride=860
+2024-07-28 10:31:39.912  ocv mat filled
+2024-07-28 10:31:39.913  wechat DetectAndDecode begin 860x433
+2024-07-28 10:31:39.934  wechat DetectAndDecode end count=1
+2024-07-28 10:31:39.935  wechat OK
+2024-07-28 10:32:02.229  DecodeCode start roi=860x433
+2024-07-28 10:32:02.230  crop ok w=860 h=433 bytes=372380 stride=860
+2024-07-28 10:32:02.231  ocv mat filled
+2024-07-28 10:32:02.231  wechat DetectAndDecode begin 860x433
+2024-07-28 10:32:02.250  wechat DetectAndDecode end count=1
+2024-07-28 10:32:02.251  wechat OK
+2024-07-28 10:32:43.632  DecodeCode start roi=860x433
+2024-07-28 10:32:43.633  crop ok w=860 h=433 bytes=372380 stride=860
+2024-07-28 10:32:43.634  ocv mat filled
+2024-07-28 10:32:43.634  wechat DetectAndDecode begin 860x433
+2024-07-28 10:32:43.649  wechat DetectAndDecode end count=1
+2024-07-28 10:32:43.650  wechat OK
+2024-07-28 10:32:51.584  DecodeCode start roi=860x433
+2024-07-28 10:32:51.585  crop ok w=860 h=433 bytes=372380 stride=860
+2024-07-28 10:32:51.586  ocv mat filled
+2024-07-28 10:32:51.587  wechat DetectAndDecode begin 860x433
+2024-07-28 10:32:51.603  wechat DetectAndDecode end count=1
+2024-07-28 10:32:51.604  wechat OK
+2024-07-28 10:33:28.392  DecodeCode start roi=808x548
+2024-07-28 10:33:28.393  crop ok w=808 h=548 bytes=442784 stride=808
+2024-07-28 10:33:28.393  ocv mat filled
+2024-07-28 10:33:28.394  wechat DetectAndDecode begin 808x548
+2024-07-28 10:33:28.415  wechat DetectAndDecode end count=1
+2024-07-28 10:33:28.416  wechat OK
+2024-07-28 10:33:50.579  DecodeCode start roi=860x433
+2024-07-28 10:33:50.580  crop ok w=860 h=433 bytes=372380 stride=860
+2024-07-28 10:33:50.580  ocv mat filled
+2024-07-28 10:33:50.582  wechat DetectAndDecode begin 860x433
+2024-07-28 10:33:50.607  wechat DetectAndDecode end count=1
+2024-07-28 10:33:50.608  wechat OK
+2024-07-28 10:34:54.177  DecodeCode start roi=860x433
+2024-07-28 10:34:54.178  crop ok w=860 h=433 bytes=372380 stride=860
+2024-07-28 10:34:54.179  ocv mat filled
+2024-07-28 10:34:54.179  wechat DetectAndDecode begin 860x433
+2024-07-28 10:34:54.200  wechat DetectAndDecode end count=1
+2024-07-28 10:34:54.201  wechat OK
+2024-07-28 10:34:55.644  DecodeCode start roi=808x548
+2024-07-28 10:34:55.644  crop ok w=808 h=548 bytes=442784 stride=808
+2024-07-28 10:34:55.644  ocv mat filled
+2024-07-28 10:34:55.645  wechat DetectAndDecode begin 808x548
+2024-07-28 10:34:55.663  wechat DetectAndDecode end count=1
+2024-07-28 10:34:55.664  wechat OK
+2024-07-28 10:35:58.395  DecodeCode start roi=860x433
+2024-07-28 10:35:58.396  crop ok w=860 h=433 bytes=372380 stride=860
+2024-07-28 10:35:58.397  ocv mat filled
+2024-07-28 10:35:58.397  wechat DetectAndDecode begin 860x433
+2024-07-28 10:35:58.440  wechat DetectAndDecode end count=1
+2024-07-28 10:35:58.440  wechat OK
+2024-07-28 10:35:59.852  DecodeCode start roi=808x548
+2024-07-28 10:35:59.852  crop ok w=808 h=548 bytes=442784 stride=808
+2024-07-28 10:35:59.852  ocv mat filled
+2024-07-28 10:35:59.854  wechat DetectAndDecode begin 808x548
+2024-07-28 10:35:59.898  wechat DetectAndDecode end count=1
+2024-07-28 10:35:59.898  wechat OK
+2024-07-28 10:39:58.448  DecodeCode start roi=860x433
+2024-07-28 10:39:58.448  crop ok w=860 h=433 bytes=372380 stride=860
+2024-07-28 10:39:58.765  ocv mat filled
+2024-07-28 10:39:58.777  wechat Create begin
+2024-07-28 10:39:58.860  wechat Create ok
+2024-07-28 10:39:58.860  wechat DetectAndDecode begin 860x433
+2024-07-28 10:39:58.923  wechat DetectAndDecode end count=1
+2024-07-28 10:39:58.923  wechat OK
+2024-07-28 10:40:00.773  DecodeCode start roi=808x548
+2024-07-28 10:40:00.773  crop ok w=808 h=548 bytes=442784 stride=808
+2024-07-28 10:40:00.773  ocv mat filled
+2024-07-28 10:40:00.773  wechat DetectAndDecode begin 808x548
+2024-07-28 10:40:00.903  wechat DetectAndDecode end count=1
+2024-07-28 10:40:00.903  wechat OK
+2024-07-28 10:40:46.699  DecodeCode start roi=860x433
+2024-07-28 10:40:46.699  crop ok w=860 h=433 bytes=372380 stride=860
+2024-07-28 10:40:46.699  ocv mat filled
+2024-07-28 10:40:46.699  wechat DetectAndDecode begin 860x433
+2024-07-28 10:40:46.731  wechat DetectAndDecode end count=1
+2024-07-28 10:40:46.731  wechat OK
+2024-07-28 10:40:48.184  DecodeCode start roi=808x548
+2024-07-28 10:40:48.184  crop ok w=808 h=548 bytes=442784 stride=808
+2024-07-28 10:40:48.184  ocv mat filled
+2024-07-28 10:40:48.184  wechat DetectAndDecode begin 808x548
+2024-07-28 10:40:48.220  wechat DetectAndDecode end count=1
+2024-07-28 10:40:48.222  wechat OK
+2024-07-28 10:41:12.072  DecodeCode start roi=860x433
+2024-07-28 10:41:12.072  crop ok w=860 h=433 bytes=372380 stride=860
+2024-07-28 10:41:12.074  ocv mat filled
+2024-07-28 10:41:12.074  wechat DetectAndDecode begin 860x433
+2024-07-28 10:41:12.104  wechat DetectAndDecode end count=1
+2024-07-28 10:41:12.104  wechat OK
+2024-07-28 10:41:13.540  DecodeCode start roi=808x548
+2024-07-28 10:41:13.540  crop ok w=808 h=548 bytes=442784 stride=808
+2024-07-28 10:41:13.540  ocv mat filled
+2024-07-28 10:41:13.540  wechat DetectAndDecode begin 808x548
+2024-07-28 10:41:13.562  wechat DetectAndDecode end count=1
+2024-07-28 10:41:13.562  wechat OK
+2024-07-28 10:41:39.749  DecodeCode start roi=860x433
+2024-07-28 10:41:39.751  crop ok w=860 h=433 bytes=372380 stride=860
+2024-07-28 10:41:39.751  ocv mat filled
+2024-07-28 10:41:39.755  wechat DetectAndDecode begin 860x433
+2024-07-28 10:41:39.799  wechat DetectAndDecode end count=1
+2024-07-28 10:41:39.800  wechat OK
+2024-07-28 10:41:41.204  DecodeCode start roi=808x548
+2024-07-28 10:41:41.204  crop ok w=808 h=548 bytes=442784 stride=808
+2024-07-28 10:41:41.204  ocv mat filled
+2024-07-28 10:41:41.206  wechat DetectAndDecode begin 808x548
+2024-07-28 10:41:41.241  wechat DetectAndDecode end count=1
+2024-07-28 10:41:41.241  wechat OK
+2026-12-01 13:42:28.201  DecodeCode start roi=392x450
+2026-12-01 13:42:28.220  crop ok w=392 h=450 bytes=176400 stride=392
+2026-12-01 13:42:28.238  ocv mat filled
+2026-12-01 13:42:28.239  wechat Create begin
+2026-12-01 13:42:28.258  wechat Create ok
+2026-12-01 13:42:28.258  wechat DetectAndDecode begin 392x450
+2026-12-01 13:42:28.340  wechat DetectAndDecode end count=0
+2026-12-01 13:42:28.340  wechat(raw) empty -> CLAHE denemesi
+2026-12-01 13:42:28.342  wechat DetectAndDecode begin 392x450
+2026-12-01 13:42:28.359  wechat DetectAndDecode end count=0
+2026-12-01 13:42:28.359  wechat fail -> ZXing yedek
+2026-12-01 13:42:28.576  ZXing tüm varyantlar başarısız; debug görüntü dökülüyor
+2026-12-01 13:45:16.421  DecodeCode start roi=392x450
+2026-12-01 13:45:16.421  crop ok w=392 h=450 bytes=176400 stride=392
+2026-12-01 13:45:16.422  ocv mat filled
+2026-12-01 13:45:16.422  wechat DetectAndDecode begin 392x450
+2026-12-01 13:45:16.443  wechat DetectAndDecode end count=0
+2026-12-01 13:45:16.443  wechat(raw) empty -> CLAHE denemesi
+2026-12-01 13:45:16.444  wechat DetectAndDecode begin 392x450
+2026-12-01 13:45:16.467  wechat DetectAndDecode end count=0
+2026-12-01 13:45:16.467  wechat fail -> ZXing yedek
+2026-12-01 13:45:16.671  ZXing tüm varyantlar başarısız; debug görüntü dökülüyor
+2026-12-01 13:45:41.889  DecodeCode start roi=392x450
+2026-12-01 13:45:41.890  crop ok w=392 h=450 bytes=176400 stride=392
+2026-12-01 13:45:41.890  ocv mat filled
+2026-12-01 13:45:41.891  wechat DetectAndDecode begin 392x450
+2026-12-01 13:45:41.914  wechat DetectAndDecode end count=0
+2026-12-01 13:45:41.914  wechat(raw) empty -> CLAHE denemesi
+2026-12-01 13:45:41.914  wechat DetectAndDecode begin 392x450
+2026-12-01 13:45:41.936  wechat DetectAndDecode end count=0
+2026-12-01 13:45:41.936  wechat fail -> ZXing yedek
+2026-12-01 13:45:42.154  ZXing tüm varyantlar başarısız; debug görüntü dökülüyor
+2026-12-01 13:59:17.522  DecodeCode start roi=427x566
+2026-12-01 13:59:17.524  crop ok w=427 h=566 bytes=242248 stride=428
+2026-12-01 13:59:17.534  ocv mat filled
+2026-12-01 13:59:17.536  wechat Create begin
+2026-12-01 13:59:17.541  wechat Create ok
+2026-12-01 13:59:17.542  wechat DetectAndDecode begin 427x566
+2026-12-01 13:59:17.576  wechat DetectAndDecode end count=0
+2026-12-01 13:59:17.577  wechat(raw) empty -> CLAHE denemesi
+2026-12-01 13:59:17.579  wechat DetectAndDecode begin 427x566
+2026-12-01 13:59:17.607  wechat DetectAndDecode end count=0
+2026-12-01 13:59:17.607  wechat fail -> ZXing yedek
+2026-12-01 13:59:17.622  grid fail (roi) bbox=347x356 otsu=58
+2026-12-01 13:59:17.632  grid: blob 353x347 açı=-0,3
+2026-12-01 13:59:17.656  grid OK (açı 0,0) 22x22 finder=82/88 düzeltilen hata=8
+2026-12-01 14:29:46.082  DecodeCode start roi=456x485
+2026-12-01 14:29:46.084  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-01 14:29:46.095  ocv mat filled
+2026-12-01 14:29:46.096  wechat Create begin
+2026-12-01 14:29:46.102  wechat Create ok
+2026-12-01 14:29:46.102  wechat DetectAndDecode begin 456x485
+2026-12-01 14:29:46.141  wechat DetectAndDecode end count=0
+2026-12-01 14:29:46.141  wechat(raw) empty -> CLAHE denemesi
+2026-12-01 14:29:46.143  wechat DetectAndDecode begin 456x485
+2026-12-01 14:29:46.165  wechat DetectAndDecode end count=0
+2026-12-01 14:29:46.166  wechat fail -> ZXing yedek
+2026-12-01 14:29:46.184  grid OK (roi) 22x22 finder=85/88 düzeltilen hata=5
+2026-12-01 14:30:25.944  DecodeCode start roi=456x485
+2026-12-01 14:30:25.945  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-01 14:30:25.945  ocv mat filled
+2026-12-01 14:30:25.945  wechat DetectAndDecode begin 456x485
+2026-12-01 14:30:25.970  wechat DetectAndDecode end count=0
+2026-12-01 14:30:25.971  wechat(raw) empty -> CLAHE denemesi
+2026-12-01 14:30:25.971  wechat DetectAndDecode begin 456x485
+2026-12-01 14:30:25.997  wechat DetectAndDecode end count=0
+2026-12-01 14:30:25.997  wechat fail -> ZXing yedek
+2026-12-01 14:30:25.999  grid OK (roi) 22x22 finder=85/88 düzeltilen hata=1
+2026-12-01 14:53:26.659  DecodeCode start roi=456x485
+2026-12-01 14:53:26.659  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-01 14:53:26.659  ocv mat filled
+2026-12-01 14:53:26.660  wechat DetectAndDecode begin 456x485
+2026-12-01 14:53:26.686  wechat DetectAndDecode end count=0
+2026-12-01 14:53:26.686  wechat(raw) empty -> CLAHE denemesi
+2026-12-01 14:53:26.687  wechat DetectAndDecode begin 456x485
+2026-12-01 14:53:26.715  wechat DetectAndDecode end count=0
+2026-12-01 14:53:26.716  wechat fail -> ZXing yedek
+2026-12-01 14:53:26.717  grid OK (roi) 22x22 finder=86/88 düzeltilen hata=5
+2026-12-01 14:54:08.792  DecodeCode start roi=456x485
+2026-12-01 14:54:08.793  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-01 14:54:08.793  ocv mat filled
+2026-12-01 14:54:08.793  wechat DetectAndDecode begin 456x485
+2026-12-01 14:54:08.818  wechat DetectAndDecode end count=0
+2026-12-01 14:54:08.819  wechat(raw) empty -> CLAHE denemesi
+2026-12-01 14:54:08.820  wechat DetectAndDecode begin 456x485
+2026-12-01 14:54:08.848  wechat DetectAndDecode end count=0
+2026-12-01 14:54:08.849  wechat fail -> ZXing yedek
+2026-12-01 14:54:08.850  grid OK (roi) 22x22 finder=86/88 düzeltilen hata=5
+2026-12-01 14:54:19.856  DecodeCode start roi=456x485
+2026-12-01 14:54:19.857  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-01 14:54:19.857  ocv mat filled
+2026-12-01 14:54:19.857  wechat DetectAndDecode begin 456x485
+2026-12-01 14:54:19.882  wechat DetectAndDecode end count=0
+2026-12-01 14:54:19.883  wechat(raw) empty -> CLAHE denemesi
+2026-12-01 14:54:19.883  wechat DetectAndDecode begin 456x485
+2026-12-01 14:54:19.908  wechat DetectAndDecode end count=0
+2026-12-01 14:54:19.908  wechat fail -> ZXing yedek
+2026-12-01 14:54:19.911  grid fail (roi) bbox=354x406 otsu=61
+2026-12-01 14:54:19.921  grid: blob 405x354 açı=0,0
+2026-12-01 14:54:19.929  grid fail (açı 0,0) bbox=354x406 otsu=62
+2026-12-01 14:54:20.231  ZXing tüm varyantlar başarısız; debug görüntü dökülüyor
+2026-12-01 14:54:26.454  DecodeCode start roi=456x485
+2026-12-01 14:54:26.454  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-01 14:54:26.455  ocv mat filled
+2026-12-01 14:54:26.455  wechat DetectAndDecode begin 456x485
+2026-12-01 14:54:26.482  wechat DetectAndDecode end count=0
+2026-12-01 14:54:26.482  wechat(raw) empty -> CLAHE denemesi
+2026-12-01 14:54:26.483  wechat DetectAndDecode begin 456x485
+2026-12-01 14:54:26.510  wechat DetectAndDecode end count=0
+2026-12-01 14:54:26.510  wechat fail -> ZXing yedek
+2026-12-01 14:54:26.512  grid OK (roi) 22x22 finder=86/88 düzeltilen hata=2
+2026-12-01 14:54:31.228  DecodeCode start roi=456x485
+2026-12-01 14:54:31.228  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-01 14:54:31.228  ocv mat filled
+2026-12-01 14:54:31.229  wechat DetectAndDecode begin 456x485
+2026-12-01 14:54:31.252  wechat DetectAndDecode end count=0
+2026-12-01 14:54:31.253  wechat(raw) empty -> CLAHE denemesi
+2026-12-01 14:54:31.253  wechat DetectAndDecode begin 456x485
+2026-12-01 14:54:31.278  wechat DetectAndDecode end count=0
+2026-12-01 14:54:31.279  wechat fail -> ZXing yedek
+2026-12-01 14:54:31.280  grid OK (roi) 22x22 finder=86/88 düzeltilen hata=5
+2026-12-01 14:54:34.775  DecodeCode start roi=456x485
+2026-12-01 14:54:34.776  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-01 14:54:34.776  ocv mat filled
+2026-12-01 14:54:34.776  wechat DetectAndDecode begin 456x485
+2026-12-01 14:54:34.804  wechat DetectAndDecode end count=0
+2026-12-01 14:54:34.804  wechat(raw) empty -> CLAHE denemesi
+2026-12-01 14:54:34.805  wechat DetectAndDecode begin 456x485
+2026-12-01 14:54:34.831  wechat DetectAndDecode end count=0
+2026-12-01 14:54:34.831  wechat fail -> ZXing yedek
+2026-12-01 14:54:34.835  grid OK (roi) 22x22 finder=84/88 düzeltilen hata=2
+2026-12-01 15:41:44.986  DecodeCode start roi=456x485
+2026-12-01 15:41:44.989  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-01 15:41:45.001  ocv mat filled
+2026-12-01 15:41:45.004  wechat Create begin
+2026-12-01 15:41:45.011  wechat Create ok
+2026-12-01 15:41:45.012  wechat DetectAndDecode begin 456x485
+2026-12-01 15:41:45.039  wechat DetectAndDecode end count=0
+2026-12-01 15:41:45.039  wechat(raw) empty -> CLAHE denemesi
+2026-12-01 15:41:45.041  wechat DetectAndDecode begin 456x485
+2026-12-01 15:41:45.048  wechat DetectAndDecode end count=0
+2026-12-01 15:41:45.048  wechat fail -> ZXing yedek
+2026-12-01 15:41:45.055  grid fail (roi) bbox=456x485 otsu=34
+2026-12-01 15:41:45.065  grid: blob 483x454 açı=0,0
+2026-12-01 15:41:45.072  grid fail (açı 0,0) bbox=456x485 otsu=34
+2026-12-01 15:41:45.325  ZXing tüm varyantlar başarısız; debug görüntü dökülüyor
+2026-12-01 15:42:08.138  DecodeCode start roi=456x485
+2026-12-01 15:42:08.139  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-01 15:42:08.139  ocv mat filled
+2026-12-01 15:42:08.139  wechat DetectAndDecode begin 456x485
+2026-12-01 15:42:08.154  wechat DetectAndDecode end count=0
+2026-12-01 15:42:08.155  wechat(raw) empty -> CLAHE denemesi
+2026-12-01 15:42:08.155  wechat DetectAndDecode begin 456x485
+2026-12-01 15:42:08.162  wechat DetectAndDecode end count=0
+2026-12-01 15:42:08.162  wechat fail -> ZXing yedek
+2026-12-01 15:42:08.174  grid fail (roi) bbox=456x485 otsu=34
+2026-12-01 15:42:08.175  grid: blob 454x483 açı=0,0
+2026-12-01 15:42:08.178  grid fail (açı 0,0) bbox=456x485 otsu=34
+2026-12-01 15:42:08.421  ZXing tüm varyantlar başarısız; debug görüntü dökülüyor
+2026-12-01 15:42:13.772  DecodeCode start roi=456x485
+2026-12-01 15:42:13.773  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-01 15:42:13.773  ocv mat filled
+2026-12-01 15:42:13.774  wechat DetectAndDecode begin 456x485
+2026-12-01 15:42:13.789  wechat DetectAndDecode end count=0
+2026-12-01 15:42:13.790  wechat(raw) empty -> CLAHE denemesi
+2026-12-01 15:42:13.790  wechat DetectAndDecode begin 456x485
+2026-12-01 15:42:13.797  wechat DetectAndDecode end count=0
+2026-12-01 15:42:13.798  wechat fail -> ZXing yedek
+2026-12-01 15:42:13.801  grid fail (roi) bbox=456x485 otsu=34
+2026-12-01 15:42:13.802  grid: blob 483x454 açı=0,0
+2026-12-01 15:42:13.805  grid fail (açı 0,0) bbox=456x485 otsu=34
+2026-12-01 15:42:14.014  ZXing tüm varyantlar başarısız; debug görüntü dökülüyor
+2026-12-01 15:43:05.075  DecodeCode start roi=456x485
+2026-12-01 15:43:05.076  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-01 15:43:05.076  ocv mat filled
+2026-12-01 15:43:05.076  wechat DetectAndDecode begin 456x485
+2026-12-01 15:43:05.107  wechat DetectAndDecode end count=0
+2026-12-01 15:43:05.107  wechat(raw) empty -> CLAHE denemesi
+2026-12-01 15:43:05.108  wechat DetectAndDecode begin 456x485
+2026-12-01 15:43:05.127  wechat DetectAndDecode end count=0
+2026-12-01 15:43:05.127  wechat fail -> ZXing yedek
+2026-12-01 15:43:05.130  grid fail (roi) bbox=385x356 otsu=125
+2026-12-01 15:43:05.130  grid: blob 351x351 açı=-1,0
+2026-12-01 15:43:05.137  grid OK (açı -1,0) 22x22 finder=88/88 düzeltilen hata=0
+2026-12-01 15:43:15.981  DecodeCode start roi=456x485
+2026-12-01 15:43:15.981  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-01 15:43:15.981  ocv mat filled
+2026-12-01 15:43:15.982  wechat DetectAndDecode begin 456x485
+2026-12-01 15:43:16.005  wechat DetectAndDecode end count=0
+2026-12-01 15:43:16.006  wechat(raw) empty -> CLAHE denemesi
+2026-12-01 15:43:16.006  wechat DetectAndDecode begin 456x485
+2026-12-01 15:43:16.032  wechat DetectAndDecode end count=0
+2026-12-01 15:43:16.033  wechat fail -> ZXing yedek
+2026-12-01 15:43:16.035  grid OK (roi) 22x22 finder=84/88 düzeltilen hata=4
+2026-12-01 15:43:34.884  DecodeCode start roi=456x485
+2026-12-01 15:43:34.885  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-01 15:43:34.886  ocv mat filled
+2026-12-01 15:43:34.886  wechat DetectAndDecode begin 456x485
+2026-12-01 15:43:34.907  wechat DetectAndDecode end count=0
+2026-12-01 15:43:34.907  wechat(raw) empty -> CLAHE denemesi
+2026-12-01 15:43:34.907  wechat DetectAndDecode begin 456x485
+2026-12-01 15:43:34.933  wechat DetectAndDecode end count=0
+2026-12-01 15:43:34.934  wechat fail -> ZXing yedek
+2026-12-01 15:43:34.935  grid OK (roi) 22x22 finder=80/88 düzeltilen hata=4
+2026-12-01 15:43:39.885  DecodeCode start roi=456x485
+2026-12-01 15:43:39.886  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-01 15:43:39.886  ocv mat filled
+2026-12-01 15:43:39.886  wechat DetectAndDecode begin 456x485
+2026-12-01 15:43:39.915  wechat DetectAndDecode end count=0
+2026-12-01 15:43:39.915  wechat(raw) empty -> CLAHE denemesi
+2026-12-01 15:43:39.916  wechat DetectAndDecode begin 456x485
+2026-12-01 15:43:39.941  wechat DetectAndDecode end count=0
+2026-12-01 15:43:39.941  wechat fail -> ZXing yedek
+2026-12-01 15:43:39.942  grid OK (roi) 22x22 finder=86/88 düzeltilen hata=4
+2026-12-01 15:43:45.085  DecodeCode start roi=456x485
+2026-12-01 15:43:45.086  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-01 15:43:45.086  ocv mat filled
+2026-12-01 15:43:45.086  wechat DetectAndDecode begin 456x485
+2026-12-01 15:43:45.108  wechat DetectAndDecode end count=0
+2026-12-01 15:43:45.108  wechat(raw) empty -> CLAHE denemesi
+2026-12-01 15:43:45.109  wechat DetectAndDecode begin 456x485
+2026-12-01 15:43:45.136  wechat DetectAndDecode end count=0
+2026-12-01 15:43:45.137  wechat fail -> ZXing yedek
+2026-12-01 15:43:45.138  grid OK (roi) 22x22 finder=84/88 düzeltilen hata=4
+2026-12-02 09:18:00.738  DecodeCode start roi=456x485
+2026-12-02 09:18:00.756  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-02 09:18:00.795  ocv mat filled
+2026-12-02 09:18:00.796  wechat Create begin
+2026-12-02 09:18:00.812  wechat Create ok
+2026-12-02 09:18:00.813  wechat DetectAndDecode begin 456x485
+2026-12-02 09:18:00.921  wechat DetectAndDecode end count=0
+2026-12-02 09:18:00.922  wechat(raw) empty -> CLAHE denemesi
+2026-12-02 09:18:00.928  wechat DetectAndDecode begin 456x485
+2026-12-02 09:18:00.989  wechat DetectAndDecode end count=0
+2026-12-02 09:18:00.990  wechat fail -> ZXing yedek
+2026-12-02 09:18:00.996  grid fail (roi) bbox=295x271 otsu=59
+2026-12-02 09:18:01.015  grid: blob 270x295 açı=0,0
+2026-12-02 09:18:01.022  grid fail (açı 0,0) bbox=296x271 otsu=63
+2026-12-02 09:18:01.307  ZXing tüm varyantlar başarısız; debug görüntü dökülüyor
+2026-12-02 09:18:11.381  DecodeCode start roi=456x485
+2026-12-02 09:18:11.381  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-02 09:18:11.382  ocv mat filled
+2026-12-02 09:18:11.382  wechat DetectAndDecode begin 456x485
+2026-12-02 09:18:11.411  wechat DetectAndDecode end count=0
+2026-12-02 09:18:11.411  wechat(raw) empty -> CLAHE denemesi
+2026-12-02 09:18:11.412  wechat DetectAndDecode begin 456x485
+2026-12-02 09:18:11.422  wechat DetectAndDecode end count=0
+2026-12-02 09:18:11.423  wechat fail -> ZXing yedek
+2026-12-02 09:18:11.425  grid fail (roi) bbox=456x485 otsu=128
+2026-12-02 09:18:11.426  grid: kod bölgesi bulunamadı
+2026-12-02 09:18:11.700  ZXing tüm varyantlar başarısız; debug görüntü dökülüyor
+2026-12-02 09:18:18.756  DecodeCode start roi=456x485
+2026-12-02 09:18:18.757  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-02 09:18:18.757  ocv mat filled
+2026-12-02 09:18:18.757  wechat DetectAndDecode begin 456x485
+2026-12-02 09:18:18.834  wechat DetectAndDecode end count=0
+2026-12-02 09:18:18.834  wechat(raw) empty -> CLAHE denemesi
+2026-12-02 09:18:18.850  wechat DetectAndDecode begin 456x485
+2026-12-02 09:18:18.910  wechat DetectAndDecode end count=0
+2026-12-02 09:18:18.910  wechat fail -> ZXing yedek
+2026-12-02 09:18:18.912  grid fail (roi) bbox=295x271 otsu=59
+2026-12-02 09:18:18.913  grid: blob 270x295 açı=0,0
+2026-12-02 09:18:18.915  grid fail (açı 0,0) bbox=296x271 otsu=63
+2026-12-02 09:18:19.168  ZXing tüm varyantlar başarısız; debug görüntü dökülüyor
+2026-12-02 09:18:25.225  DecodeCode start roi=456x485
+2026-12-02 09:18:25.226  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-02 09:18:25.226  ocv mat filled
+2026-12-02 09:18:25.226  wechat DetectAndDecode begin 456x485
+2026-12-02 09:18:25.263  wechat DetectAndDecode end count=0
+2026-12-02 09:18:25.263  wechat(raw) empty -> CLAHE denemesi
+2026-12-02 09:18:25.264  wechat DetectAndDecode begin 456x485
+2026-12-02 09:18:25.287  wechat DetectAndDecode end count=0
+2026-12-02 09:18:25.288  wechat fail -> ZXing yedek
+2026-12-02 09:18:25.294  grid fail (roi) bbox=456x485 otsu=58
+2026-12-02 09:18:25.295  grid: blob 292x292 açı=0,0
+2026-12-02 09:18:25.299  grid fail (açı 0,0) bbox=293x293 otsu=64
+2026-12-02 09:18:25.569  ZXing tüm varyantlar başarısız; debug görüntü dökülüyor
+2026-12-02 09:18:31.434  DecodeCode start roi=456x485
+2026-12-02 09:18:31.435  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-02 09:18:31.435  ocv mat filled
+2026-12-02 09:18:31.436  wechat DetectAndDecode begin 456x485
+2026-12-02 09:18:31.489  wechat DetectAndDecode end count=0
+2026-12-02 09:18:31.489  wechat(raw) empty -> CLAHE denemesi
+2026-12-02 09:18:31.490  wechat DetectAndDecode begin 456x485
+2026-12-02 09:18:31.535  wechat DetectAndDecode end count=0
+2026-12-02 09:18:31.535  wechat fail -> ZXing yedek
+2026-12-02 09:18:31.536  grid fail (roi) bbox=285x173 otsu=58
+2026-12-02 09:18:31.537  grid: blob 171x283 açı=0,0
+2026-12-02 09:18:31.537  grid fail (açı 0,0) bbox=285x174 otsu=62
+2026-12-02 09:18:31.781  ZXing tüm varyantlar başarısız; debug görüntü dökülüyor
+2026-12-02 09:18:37.313  DecodeCode start roi=456x485
+2026-12-02 09:18:37.314  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-02 09:18:37.314  ocv mat filled
+2026-12-02 09:18:37.314  wechat DetectAndDecode begin 456x485
+2026-12-02 09:18:37.345  wechat DetectAndDecode end count=0
+2026-12-02 09:18:37.345  wechat(raw) empty -> CLAHE denemesi
+2026-12-02 09:18:37.345  wechat DetectAndDecode begin 456x485
+2026-12-02 09:18:37.392  wechat DetectAndDecode end count=0
+2026-12-02 09:18:37.392  wechat fail -> ZXing yedek
+2026-12-02 09:18:37.395  grid fail (roi) bbox=456x422 otsu=51
+2026-12-02 09:18:37.395  grid: blob 455x422 açı=0,0
+2026-12-02 09:18:37.398  grid fail (açı 0,0) bbox=456x422 otsu=50
+2026-12-02 09:18:37.645  ZXing tüm varyantlar başarısız; debug görüntü dökülüyor
+2026-12-02 09:18:42.238  DecodeCode start roi=456x485
+2026-12-02 09:18:42.239  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-02 09:18:42.239  ocv mat filled
+2026-12-02 09:18:42.240  wechat DetectAndDecode begin 456x485
+2026-12-02 09:18:42.281  wechat DetectAndDecode end count=0
+2026-12-02 09:18:42.282  wechat(raw) empty -> CLAHE denemesi
+2026-12-02 09:18:42.283  wechat DetectAndDecode begin 456x485
+2026-12-02 09:18:42.308  wechat DetectAndDecode end count=0
+2026-12-02 09:18:42.309  wechat fail -> ZXing yedek
+2026-12-02 09:18:42.312  grid fail (roi) bbox=456x485 otsu=68
+2026-12-02 09:18:42.313  grid: blob 320x278 açı=0,0
+2026-12-02 09:18:42.315  grid fail (açı 0,0) bbox=278x318 otsu=63
+2026-12-02 09:18:42.573  ZXing tüm varyantlar başarısız; debug görüntü dökülüyor
+2026-12-02 09:18:52.185  DecodeCode start roi=456x485
+2026-12-02 09:18:52.186  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-02 09:18:52.186  ocv mat filled
+2026-12-02 09:18:52.186  wechat DetectAndDecode begin 456x485
+2026-12-02 09:18:52.221  wechat DetectAndDecode end count=0
+2026-12-02 09:18:52.222  wechat(raw) empty -> CLAHE denemesi
+2026-12-02 09:18:52.223  wechat DetectAndDecode begin 456x485
+2026-12-02 09:18:52.247  wechat DetectAndDecode end count=0
+2026-12-02 09:18:52.248  wechat fail -> ZXing yedek
+2026-12-02 09:18:52.250  grid fail (roi) bbox=299x311 otsu=59
+2026-12-02 09:18:52.251  grid: blob 312x299 açı=0,0
+2026-12-02 09:18:52.253  grid fail (açı 0,0) bbox=300x313 otsu=63
+2026-12-02 09:18:52.522  ZXing tüm varyantlar başarısız; debug görüntü dökülüyor
+2026-12-02 09:18:57.971  DecodeCode start roi=456x485
+2026-12-02 09:18:57.971  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-02 09:18:57.972  ocv mat filled
+2026-12-02 09:18:57.972  wechat DetectAndDecode begin 456x485
+2026-12-02 09:18:57.993  wechat DetectAndDecode end count=0
+2026-12-02 09:18:57.993  wechat(raw) empty -> CLAHE denemesi
+2026-12-02 09:18:57.994  wechat DetectAndDecode begin 456x485
+2026-12-02 09:18:58.001  wechat DetectAndDecode end count=0
+2026-12-02 09:18:58.001  wechat fail -> ZXing yedek
+2026-12-02 09:18:58.004  grid fail (roi) bbox=456x485 otsu=69
+2026-12-02 09:18:58.004  grid: blob 454x483 açı=0,0
+2026-12-02 09:18:58.007  grid fail (açı 0,0) bbox=456x485 otsu=69
+2026-12-02 09:18:58.276  ZXing tüm varyantlar başarısız; debug görüntü dökülüyor
+2026-12-02 09:19:03.896  DecodeCode start roi=456x485
+2026-12-02 09:19:03.897  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-02 09:19:03.897  ocv mat filled
+2026-12-02 09:19:03.897  wechat DetectAndDecode begin 456x485
+2026-12-02 09:19:03.942  wechat DetectAndDecode end count=0
+2026-12-02 09:19:03.942  wechat(raw) empty -> CLAHE denemesi
+2026-12-02 09:19:03.943  wechat DetectAndDecode begin 456x485
+2026-12-02 09:19:04.005  wechat DetectAndDecode end count=0
+2026-12-02 09:19:04.005  wechat fail -> ZXing yedek
+2026-12-02 09:19:04.008  grid fail (roi) bbox=456x485 otsu=52
+2026-12-02 09:19:04.009  grid: blob 186x455 açı=0,0
+2026-12-02 09:19:04.011  grid fail (açı 0,0) bbox=456x186 otsu=51
+2026-12-02 09:19:04.283  ZXing tüm varyantlar başarısız; debug görüntü dökülüyor
+2026-12-02 09:19:09.241  DecodeCode start roi=456x485
+2026-12-02 09:19:09.242  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-02 09:19:09.242  ocv mat filled
+2026-12-02 09:19:09.243  wechat DetectAndDecode begin 456x485
+2026-12-02 09:19:09.291  wechat DetectAndDecode end count=0
+2026-12-02 09:19:09.291  wechat(raw) empty -> CLAHE denemesi
+2026-12-02 09:19:09.292  wechat DetectAndDecode begin 456x485
+2026-12-02 09:19:09.343  wechat DetectAndDecode end count=0
+2026-12-02 09:19:09.343  wechat fail -> ZXing yedek
+2026-12-02 09:19:09.370  grid fail (roi) bbox=456x485 otsu=57
+2026-12-02 09:19:09.371  grid: blob 222x168 açı=0,0
+2026-12-02 09:19:09.372  grid fail (açı 0,0) bbox=173x239 otsu=64
+2026-12-02 09:19:09.633  ZXing tüm varyantlar başarısız; debug görüntü dökülüyor
+2026-12-02 09:19:32.437  DecodeCode start roi=456x485
+2026-12-02 09:19:32.437  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-02 09:19:32.437  ocv mat filled
+2026-12-02 09:19:32.437  wechat DetectAndDecode begin 456x485
+2026-12-02 09:19:32.478  wechat DetectAndDecode end count=0
+2026-12-02 09:19:32.479  wechat(raw) empty -> CLAHE denemesi
+2026-12-02 09:19:32.479  wechat DetectAndDecode begin 456x485
+2026-12-02 09:19:32.502  wechat DetectAndDecode end count=0
+2026-12-02 09:19:32.503  wechat fail -> ZXing yedek
+2026-12-02 09:19:32.505  grid fail (roi) bbox=414x336 otsu=121
+2026-12-02 09:19:32.506  grid: blob 333x330 açı=-0,5
+2026-12-02 09:19:32.519  grid OK (açı -0,5) 22x22 finder=88/88 düzeltilen hata=4
+2026-12-02 09:19:42.471  DecodeCode start roi=456x485
+2026-12-02 09:19:42.486  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-02 09:19:42.487  ocv mat filled
+2026-12-02 09:19:42.487  wechat DetectAndDecode begin 456x485
+2026-12-02 09:19:42.515  wechat DetectAndDecode end count=0
+2026-12-02 09:19:42.515  wechat(raw) empty -> CLAHE denemesi
+2026-12-02 09:19:42.517  wechat DetectAndDecode begin 456x485
+2026-12-02 09:19:42.547  wechat DetectAndDecode end count=0
+2026-12-02 09:19:42.548  wechat fail -> ZXing yedek
+2026-12-02 09:19:42.550  grid fail (roi) bbox=426x343 otsu=64
+2026-12-02 09:19:42.551  grid: blob 336x330 açı=0,0
+2026-12-02 09:19:42.553  grid fail (açı 0,0) bbox=331x337 otsu=65
+2026-12-02 09:19:42.819  ZXing tüm varyantlar başarısız; debug görüntü dökülüyor
+2026-12-02 09:19:49.913  DecodeCode start roi=456x485
+2026-12-02 09:19:49.913  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-02 09:19:49.914  ocv mat filled
+2026-12-02 09:19:49.914  wechat DetectAndDecode begin 456x485
+2026-12-02 09:19:49.943  wechat DetectAndDecode end count=0
+2026-12-02 09:19:49.943  wechat(raw) empty -> CLAHE denemesi
+2026-12-02 09:19:49.944  wechat DetectAndDecode begin 456x485
+2026-12-02 09:19:49.977  wechat DetectAndDecode end count=0
+2026-12-02 09:19:49.978  wechat fail -> ZXing yedek
+2026-12-02 09:19:49.981  grid fail (roi) bbox=426x342 otsu=64
+2026-12-02 09:19:49.983  grid: blob 336x330 açı=0,0
+2026-12-02 09:19:49.987  grid fail (açı 0,0) bbox=330x337 otsu=65
+2026-12-02 09:19:50.260  ZXing tüm varyantlar başarısız; debug görüntü dökülüyor
+2026-12-02 09:20:00.304  DecodeCode start roi=456x485
+2026-12-02 09:20:00.304  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-02 09:20:00.304  ocv mat filled
+2026-12-02 09:20:00.306  wechat DetectAndDecode begin 456x485
+2026-12-02 09:20:00.333  wechat DetectAndDecode end count=0
+2026-12-02 09:20:00.333  wechat(raw) empty -> CLAHE denemesi
+2026-12-02 09:20:00.334  wechat DetectAndDecode begin 456x485
+2026-12-02 09:20:00.363  wechat DetectAndDecode end count=0
+2026-12-02 09:20:00.363  wechat fail -> ZXing yedek
+2026-12-02 09:20:00.366  grid fail (roi) bbox=426x342 otsu=64
+2026-12-02 09:20:00.367  grid: blob 336x330 açı=0,0
+2026-12-02 09:20:00.371  grid fail (açı 0,0) bbox=330x337 otsu=65
+2026-12-02 09:20:00.639  ZXing tüm varyantlar başarısız; debug görüntü dökülüyor
+2026-12-02 09:20:26.171  DecodeCode start roi=456x485
+2026-12-02 09:20:26.172  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-02 09:20:26.172  ocv mat filled
+2026-12-02 09:20:26.172  wechat DetectAndDecode begin 456x485
+2026-12-02 09:20:26.192  wechat DetectAndDecode end count=0
+2026-12-02 09:20:26.193  wechat(raw) empty -> CLAHE denemesi
+2026-12-02 09:20:26.193  wechat DetectAndDecode begin 456x485
+2026-12-02 09:20:26.218  wechat DetectAndDecode end count=0
+2026-12-02 09:20:26.219  wechat fail -> ZXing yedek
+2026-12-02 09:20:26.220  grid OK (roi) 22x22 finder=83/88 düzeltilen hata=6
+2026-12-02 09:20:37.241  DecodeCode start roi=456x485
+2026-12-02 09:20:37.255  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-02 09:20:37.255  ocv mat filled
+2026-12-02 09:20:37.255  wechat DetectAndDecode begin 456x485
+2026-12-02 09:20:37.283  wechat DetectAndDecode end count=0
+2026-12-02 09:20:37.283  wechat(raw) empty -> CLAHE denemesi
+2026-12-02 09:20:37.284  wechat DetectAndDecode begin 456x485
+2026-12-02 09:20:37.312  wechat DetectAndDecode end count=0
+2026-12-02 09:20:37.312  wechat fail -> ZXing yedek
+2026-12-02 09:20:37.314  grid OK (roi) 22x22 finder=83/88 düzeltilen hata=6
+2026-12-02 09:20:41.745  DecodeCode start roi=456x485
+2026-12-02 09:20:41.746  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-02 09:20:41.746  ocv mat filled
+2026-12-02 09:20:41.746  wechat DetectAndDecode begin 456x485
+2026-12-02 09:20:41.779  wechat DetectAndDecode end count=0
+2026-12-02 09:20:41.779  wechat(raw) empty -> CLAHE denemesi
+2026-12-02 09:20:41.780  wechat DetectAndDecode begin 456x485
+2026-12-02 09:20:41.807  wechat DetectAndDecode end count=0
+2026-12-02 09:20:41.808  wechat fail -> ZXing yedek
+2026-12-02 09:20:41.810  grid OK (roi) 22x22 finder=83/88 düzeltilen hata=6
+2026-12-02 09:21:02.679  DecodeCode start roi=456x485
+2026-12-02 09:21:02.680  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-02 09:21:02.680  ocv mat filled
+2026-12-02 09:21:02.680  wechat DetectAndDecode begin 456x485
+2026-12-02 09:21:02.703  wechat DetectAndDecode end count=0
+2026-12-02 09:21:02.704  wechat(raw) empty -> CLAHE denemesi
+2026-12-02 09:21:02.704  wechat DetectAndDecode begin 456x485
+2026-12-02 09:21:02.732  wechat DetectAndDecode end count=0
+2026-12-02 09:21:02.733  wechat fail -> ZXing yedek
+2026-12-02 09:21:02.734  grid OK (roi) 22x22 finder=81/88 düzeltilen hata=5
+2026-12-02 09:47:30.314  DecodeCode start roi=456x485
+2026-12-02 09:47:30.318  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-02 09:47:30.339  ocv mat filled
+2026-12-02 09:47:30.341  wechat Create begin
+2026-12-02 09:47:30.349  wechat Create ok
+2026-12-02 09:47:30.349  wechat DetectAndDecode begin 456x485
+2026-12-02 09:47:30.401  wechat DetectAndDecode end count=0
+2026-12-02 09:47:30.402  wechat(raw) empty -> CLAHE denemesi
+2026-12-02 09:47:30.405  wechat DetectAndDecode begin 456x485
+2026-12-02 09:47:30.435  wechat DetectAndDecode end count=0
+2026-12-02 09:47:30.436  wechat fail -> ZXing yedek
+2026-12-02 09:47:30.467  grid OK (roi) 22x22 finder=81/88 düzeltilen hata=6
+2026-12-02 09:50:33.983  DecodeCode start roi=456x485
+2026-12-02 09:50:34.010  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-02 09:50:34.011  ocv mat filled
+2026-12-02 09:50:34.011  wechat DetectAndDecode begin 456x485
+2026-12-02 09:50:34.058  wechat DetectAndDecode end count=0
+2026-12-02 09:50:34.058  wechat(raw) empty -> CLAHE denemesi
+2026-12-02 09:50:34.059  wechat DetectAndDecode begin 456x485
+2026-12-02 09:50:34.113  wechat DetectAndDecode end count=0
+2026-12-02 09:50:34.114  wechat fail -> ZXing yedek
+2026-12-02 09:50:34.119  grid OK (roi) 22x22 finder=81/88 düzeltilen hata=5
+2026-12-02 09:55:16.798  DecodeCode start roi=456x485
+2026-12-02 09:55:16.799  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-02 09:55:16.799  ocv mat filled
+2026-12-02 09:55:16.799  wechat DetectAndDecode begin 456x485
+2026-12-02 09:55:16.850  wechat DetectAndDecode end count=0
+2026-12-02 09:55:16.850  wechat(raw) empty -> CLAHE denemesi
+2026-12-02 09:55:16.851  wechat DetectAndDecode begin 456x485
+2026-12-02 09:55:16.891  wechat DetectAndDecode end count=0
+2026-12-02 09:55:16.892  wechat fail -> ZXing yedek
+2026-12-02 09:55:16.894  grid OK (roi) 22x22 finder=78/88 düzeltilen hata=9
+2026-12-02 09:55:25.824  DecodeCode start roi=456x485
+2026-12-02 09:55:25.825  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-02 09:55:25.825  ocv mat filled
+2026-12-02 09:55:25.826  wechat DetectAndDecode begin 456x485
+2026-12-02 09:55:25.867  wechat DetectAndDecode end count=0
+2026-12-02 09:55:25.867  wechat(raw) empty -> CLAHE denemesi
+2026-12-02 09:55:25.868  wechat DetectAndDecode begin 456x485
+2026-12-02 09:55:25.905  wechat DetectAndDecode end count=0
+2026-12-02 09:55:25.906  wechat fail -> ZXing yedek
+2026-12-02 09:55:25.907  grid OK (roi) 22x22 finder=81/88 düzeltilen hata=4
+2026-12-02 09:56:00.251  DecodeCode start roi=456x485
+2026-12-02 09:56:00.252  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-02 09:56:00.252  ocv mat filled
+2026-12-02 09:56:00.252  wechat DetectAndDecode begin 456x485
+2026-12-02 09:56:00.293  wechat DetectAndDecode end count=0
+2026-12-02 09:56:00.293  wechat(raw) empty -> CLAHE denemesi
+2026-12-02 09:56:00.293  wechat DetectAndDecode begin 456x485
+2026-12-02 09:56:00.330  wechat DetectAndDecode end count=0
+2026-12-02 09:56:00.331  wechat fail -> ZXing yedek
+2026-12-02 09:56:00.332  grid OK (roi) 22x22 finder=82/88 düzeltilen hata=6
+2026-12-02 09:58:12.974  DecodeCode start roi=456x485
+2026-12-02 09:58:12.974  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-02 09:58:12.975  ocv mat filled
+2026-12-02 09:58:12.975  wechat DetectAndDecode begin 456x485
+2026-12-02 09:58:13.021  wechat DetectAndDecode end count=0
+2026-12-02 09:58:13.022  wechat(raw) empty -> CLAHE denemesi
+2026-12-02 09:58:13.022  wechat DetectAndDecode begin 456x485
+2026-12-02 09:58:13.057  wechat DetectAndDecode end count=0
+2026-12-02 09:58:13.058  wechat fail -> ZXing yedek
+2026-12-02 09:58:13.059  grid OK (roi) 22x22 finder=81/88 düzeltilen hata=5
+2026-12-02 10:00:24.219  DecodeCode start roi=456x485
+2026-12-02 10:00:24.241  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-02 10:00:24.243  ocv mat filled
+2026-12-02 10:00:24.243  wechat DetectAndDecode begin 456x485
+2026-12-02 10:00:24.290  wechat DetectAndDecode end count=0
+2026-12-02 10:00:24.290  wechat(raw) empty -> CLAHE denemesi
+2026-12-02 10:00:24.291  wechat DetectAndDecode begin 456x485
+2026-12-02 10:00:24.320  wechat DetectAndDecode end count=0
+2026-12-02 10:00:24.320  wechat fail -> ZXing yedek
+2026-12-02 10:00:24.326  grid OK (roi) 22x22 finder=82/88 düzeltilen hata=6
+2026-12-02 10:07:13.991  DecodeCode start roi=456x485
+2026-12-02 10:07:13.992  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-02 10:07:13.992  ocv mat filled
+2026-12-02 10:07:13.992  wechat DetectAndDecode begin 456x485
+2026-12-02 10:07:14.032  wechat DetectAndDecode end count=0
+2026-12-02 10:07:14.033  wechat(raw) empty -> CLAHE denemesi
+2026-12-02 10:07:14.033  wechat DetectAndDecode begin 456x485
+2026-12-02 10:07:14.063  wechat DetectAndDecode end count=0
+2026-12-02 10:07:14.063  wechat fail -> ZXing yedek
+2026-12-02 10:07:14.064  grid OK (roi) 22x22 finder=81/88 düzeltilen hata=5
+2026-12-02 10:15:40.226  DecodeCode start roi=456x485
+2026-12-02 10:15:40.228  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-02 10:15:40.228  ocv mat filled
+2026-12-02 10:15:40.229  wechat DetectAndDecode begin 456x485
+2026-12-02 10:15:40.279  wechat DetectAndDecode end count=0
+2026-12-02 10:15:40.279  wechat(raw) empty -> CLAHE denemesi
+2026-12-02 10:15:40.280  wechat DetectAndDecode begin 456x485
+2026-12-02 10:15:40.309  wechat DetectAndDecode end count=0
+2026-12-02 10:15:40.310  wechat fail -> ZXing yedek
+2026-12-02 10:15:40.312  grid OK (roi) 22x22 finder=79/88 düzeltilen hata=10
+2026-12-02 10:21:24.586  DecodeCode start roi=456x485
+2026-12-02 10:21:24.589  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-02 10:21:24.602  ocv mat filled
+2026-12-02 10:21:24.604  wechat Create begin
+2026-12-02 10:21:24.613  wechat Create ok
+2026-12-02 10:21:24.614  wechat DetectAndDecode begin 456x485
+2026-12-02 10:21:24.659  wechat DetectAndDecode end count=0
+2026-12-02 10:21:24.660  wechat(raw) empty -> CLAHE denemesi
+2026-12-02 10:21:24.662  wechat DetectAndDecode begin 456x485
+2026-12-02 10:21:24.686  wechat DetectAndDecode end count=0
+2026-12-02 10:21:24.687  wechat fail -> ZXing yedek
+2026-12-02 10:21:24.706  grid OK (roi) 22x22 finder=78/88 düzeltilen hata=9
+2026-12-02 10:21:30.993  DecodeCode start roi=456x485
+2026-12-02 10:21:30.994  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-02 10:21:30.994  ocv mat filled
+2026-12-02 10:21:30.994  wechat DetectAndDecode begin 456x485
+2026-12-02 10:21:31.020  wechat DetectAndDecode end count=0
+2026-12-02 10:21:31.020  wechat(raw) empty -> CLAHE denemesi
+2026-12-02 10:21:31.021  wechat DetectAndDecode begin 456x485
+2026-12-02 10:21:31.028  wechat DetectAndDecode end count=0
+2026-12-02 10:21:31.028  wechat fail -> ZXing yedek
+2026-12-02 10:21:31.031  grid fail (roi) bbox=426x478 otsu=133
+2026-12-02 10:21:31.043  grid: blob 484x249 açı=0,0
+2026-12-02 10:21:31.053  grid fail (açı 0,0) bbox=170x443 otsu=127
+2026-12-02 10:21:31.316  ZXing tüm varyantlar başarısız; debug görüntü dökülüyor
+2026-12-02 10:21:35.751  DecodeCode start roi=456x485
+2026-12-02 10:21:35.752  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-02 10:21:35.753  ocv mat filled
+2026-12-02 10:21:35.753  wechat DetectAndDecode begin 456x485
+2026-12-02 10:21:35.802  wechat DetectAndDecode end count=0
+2026-12-02 10:21:35.802  wechat(raw) empty -> CLAHE denemesi
+2026-12-02 10:21:35.804  wechat DetectAndDecode begin 456x485
+2026-12-02 10:21:35.826  wechat DetectAndDecode end count=0
+2026-12-02 10:21:35.827  wechat fail -> ZXing yedek
+2026-12-02 10:21:35.828  grid OK (roi) 22x22 finder=83/88 düzeltilen hata=5
+2026-12-02 10:21:46.223  DecodeCode start roi=456x485
+2026-12-02 10:21:46.224  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-02 10:21:46.225  ocv mat filled
+2026-12-02 10:21:46.225  wechat DetectAndDecode begin 456x485
+2026-12-02 10:21:46.275  wechat DetectAndDecode end count=0
+2026-12-02 10:21:46.275  wechat(raw) empty -> CLAHE denemesi
+2026-12-02 10:21:46.277  wechat DetectAndDecode begin 456x485
+2026-12-02 10:21:46.312  wechat DetectAndDecode end count=0
+2026-12-02 10:21:46.313  wechat fail -> ZXing yedek
+2026-12-02 10:21:46.315  grid OK (roi) 22x22 finder=84/88 düzeltilen hata=5
+2026-12-02 10:26:34.120  DecodeCode start roi=456x485
+2026-12-02 10:26:34.137  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-02 10:26:34.148  ocv mat filled
+2026-12-02 10:26:34.149  wechat Create begin
+2026-12-02 10:26:34.156  wechat Create ok
+2026-12-02 10:26:34.156  wechat DetectAndDecode begin 456x485
+2026-12-02 10:26:34.206  wechat DetectAndDecode end count=0
+2026-12-02 10:26:34.207  wechat(raw) empty -> CLAHE denemesi
+2026-12-02 10:26:34.211  wechat DetectAndDecode begin 456x485
+2026-12-02 10:26:34.242  wechat DetectAndDecode end count=0
+2026-12-02 10:26:34.243  wechat fail -> ZXing yedek
+2026-12-02 10:26:34.265  grid OK (roi) 22x22 finder=83/88 düzeltilen hata=6
+2026-12-02 10:35:29.830  DecodeCode start roi=456x485
+2026-12-02 10:35:29.831  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-02 10:35:29.832  ocv mat filled
+2026-12-02 10:35:29.832  wechat DetectAndDecode begin 456x485
+2026-12-02 10:35:29.893  wechat DetectAndDecode end count=0
+2026-12-02 10:35:29.893  wechat(raw) empty -> CLAHE denemesi
+2026-12-02 10:35:29.894  wechat DetectAndDecode begin 456x485
+2026-12-02 10:35:29.930  wechat DetectAndDecode end count=0
+2026-12-02 10:35:29.932  wechat fail -> ZXing yedek
+2026-12-02 10:35:29.933  grid OK (roi) 22x22 finder=79/88 düzeltilen hata=9
+2026-12-02 10:40:25.604  DecodeCode start roi=456x485
+2026-12-02 10:40:25.605  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-02 10:40:25.605  ocv mat filled
+2026-12-02 10:40:25.605  wechat DetectAndDecode begin 456x485
+2026-12-02 10:40:25.655  wechat DetectAndDecode end count=0
+2026-12-02 10:40:25.656  wechat(raw) empty -> CLAHE denemesi
+2026-12-02 10:40:25.657  wechat DetectAndDecode begin 456x485
+2026-12-02 10:40:25.689  wechat DetectAndDecode end count=0
+2026-12-02 10:40:25.689  wechat fail -> ZXing yedek
+2026-12-02 10:40:25.690  grid OK (roi) 22x22 finder=82/88 düzeltilen hata=5
+2026-12-02 10:41:58.487  DecodeCode start roi=456x485
+2026-12-02 10:41:58.488  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-02 10:41:58.488  ocv mat filled
+2026-12-02 10:41:58.489  wechat DetectAndDecode begin 456x485
+2026-12-02 10:41:58.527  wechat DetectAndDecode end count=0
+2026-12-02 10:41:58.528  wechat(raw) empty -> CLAHE denemesi
+2026-12-02 10:41:58.528  wechat DetectAndDecode begin 456x485
+2026-12-02 10:41:58.550  wechat DetectAndDecode end count=0
+2026-12-02 10:41:58.551  wechat fail -> ZXing yedek
+2026-12-02 10:41:58.552  grid OK (roi) 22x22 finder=79/88 düzeltilen hata=9
+2026-12-02 10:42:06.633  DecodeCode start roi=456x485
+2026-12-02 10:42:06.633  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-02 10:42:06.634  ocv mat filled
+2026-12-02 10:42:06.634  wechat DetectAndDecode begin 456x485
+2026-12-02 10:42:06.655  wechat DetectAndDecode end count=0
+2026-12-02 10:42:06.656  wechat(raw) empty -> CLAHE denemesi
+2026-12-02 10:42:06.656  wechat DetectAndDecode begin 456x485
+2026-12-02 10:42:06.663  wechat DetectAndDecode end count=0
+2026-12-02 10:42:06.663  wechat fail -> ZXing yedek
+2026-12-02 10:42:06.665  grid fail (roi) bbox=168x485 otsu=159
+2026-12-02 10:42:06.675  grid: blob 168x483 açı=0,0
+2026-12-02 10:42:06.683  grid fail (açı 0,0) bbox=163x485 otsu=157
+2026-12-02 10:42:06.964  ZXing tüm varyantlar başarısız; debug görüntü dökülüyor
+2026-12-02 10:42:13.985  DecodeCode start roi=456x485
+2026-12-02 10:42:14.001  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-02 10:42:14.002  ocv mat filled
+2026-12-02 10:42:14.002  wechat DetectAndDecode begin 456x485
+2026-12-02 10:42:14.043  wechat DetectAndDecode end count=0
+2026-12-02 10:42:14.043  wechat(raw) empty -> CLAHE denemesi
+2026-12-02 10:42:14.044  wechat DetectAndDecode begin 456x485
+2026-12-02 10:42:14.076  wechat DetectAndDecode end count=0
+2026-12-02 10:42:14.076  wechat fail -> ZXing yedek
+2026-12-02 10:42:14.078  grid OK (roi) 22x22 finder=83/88 düzeltilen hata=6
+2026-12-02 10:43:54.090  DecodeCode start roi=456x485
+2026-12-02 10:43:54.091  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-02 10:43:54.091  ocv mat filled
+2026-12-02 10:43:54.091  wechat DetectAndDecode begin 456x485
+2026-12-02 10:43:54.135  wechat DetectAndDecode end count=0
+2026-12-02 10:43:54.136  wechat(raw) empty -> CLAHE denemesi
+2026-12-02 10:43:54.136  wechat DetectAndDecode begin 456x485
+2026-12-02 10:43:54.198  wechat DetectAndDecode end count=0
+2026-12-02 10:43:54.199  wechat fail -> ZXing yedek
+2026-12-02 10:43:54.202  grid fail (roi) bbox=435x485 otsu=118
+2026-12-02 10:43:54.204  grid: blob 483x263 açı=0,0
+2026-12-02 10:43:54.206  grid fail (açı 0,0) bbox=229x485 otsu=114
+2026-12-02 10:43:54.472  ZXing tüm varyantlar başarısız; debug görüntü dökülüyor
+2026-12-02 10:44:01.599  DecodeCode start roi=456x485
+2026-12-02 10:44:01.599  crop ok w=456 h=485 bytes=221160 stride=456
+2026-12-02 10:44:01.599  ocv mat filled
+2026-12-02 10:44:01.599  wechat DetectAndDecode begin 456x485
+2026-12-02 10:44:01.642  wechat DetectAndDecode end count=0
+2026-12-02 10:44:01.642  wechat(raw) empty -> CLAHE denemesi
+2026-12-02 10:44:01.643  wechat DetectAndDecode begin 456x485
+2026-12-02 10:44:01.671  wechat DetectAndDecode end count=0
+2026-12-02 10:44:01.671  wechat fail -> ZXing yedek
+2026-12-02 10:44:01.675  grid OK (roi) 22x22 finder=79/88 düzeltilen hata=8

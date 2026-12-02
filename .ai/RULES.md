@@ -1,5 +1,11 @@
 ﻿# Akim Vision (SiLite) - Proje Kurallari
 
+> **Ortak çalışma kuralı (2026-12-02, her kişi ve ajan için geçerli):** Bu projede birden çok kişi çalışır. Tüm koordinasyon
+> [`ORTAK_CALISMA.md`](../ORTAK_CALISMA.md) üzerinden yapılır: işe başlarken `git pull` + **Şu an kim ne yapıyor** tablosuna satır,
+> iş bitince **Güncellemeler** listesine tek satır + `push`; birbirine notlar **Mesajlar** bölümüne yazılır. Yeni gelen kişi ekip
+> tablosuna kendini ekler, `.ai/users/<GitHub-adı>.md` dosyasını açar ve kendi dalında (`wip/<github-adı>`) çalışır.
+> Bu ortak çalışma kurallarını **yalnız depo sahibi `omeryilmaz92`** değiştirir; diğerleri öneriyi `ORTAK_CALISMA.md` **Mesajlar** bölümüne yazar.
+
 ## Mimari Kurallar
 
 ### Klasor Yapisi
@@ -8,7 +14,7 @@
 - `SiLite_Kaynak/SiLite/` - tum C# kaynak (tek proje, duz yapi; 73 form X.cs + X.Designer.cs + X.resx)
 - `SiLite_Kaynak/SiLite/lib/` - referans DLL'ler (git'te tutulur, build icin gerekli)
 - `SiLite_Kaynak/SiLite/Resources/` - uygulama resimleri (Akim Vision logolari dahil)
-- `SiLite_Kaynak/SiLite/bin/`, `obj/` - derleme ciktisi + calisma dosyalari (git'te YOK)
+- `SiLite_Kaynak/SiLite/bin/`, `obj/` - derleme ciktisi + calisma dosyalari (git'te var)
 - `SiLite_Kaynak/_yedekler_2026-12-01/` - degisiklik oncesi dosya yedekleri
 - Testler yok.
 
