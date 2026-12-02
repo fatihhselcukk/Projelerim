@@ -5,6 +5,13 @@ dosyasina tasi.
 
 ## 2026-12-02
 
+### v0.5.2 - Ana ekran duzenleme
+
+- DahsBoardForm.SetResultBar(text, ResultKind{Idle,Go,NoGo,NotFound}): InvokeRequired ise BeginInvoke. Update/ResetResultBar ve
+  StartMeasurement.ShowResult bunu kullanir. Bekleme metni "Olcum bekleniyor" ("<<!>>" ile karsilastiran kod yok).
+- PolishDashboard: sekmeler Theme.Accent/Raised (StyleResultTabs, click'lerde LimeGreen yerine), referans detay yazilari 12pt
+  ve anahtar ortasina hizali, Trig/>>/Save As Theme.Raised, combobox Flat + Theme.Sunken.
+
 ### v0.5.1 - Durum paneli yeniden cizim
 
 - Form1: label2-6 ve pnlProfinet*/pnlDlServerReady gizli (Handle once olusturulur, Invoke calissin);
