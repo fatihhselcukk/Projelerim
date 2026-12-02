@@ -923,6 +923,7 @@
     <None Include="Resources\AkimVision_Logo.png" />
     <None Include="Resources\AkimVision_Baslik.png" />
     <None Include="Resources\AkimVision_Acilis.png" />
+    <None Include="Resources\AkimVision_Ikon.png" />
     <None Include="Resources\icon_model_finder.png" />
     <None Include="Resources\Icon_StereoTriangulation.png" />
     <None Include="Resources\Icon_StereoTriangulation_black.png" />

@@ -5,6 +5,17 @@ dosyasina tasi.
 
 ## 2026-12-02
 
+### v0.2.0 - Yeni acilis ekrani
+
+- AKM Vision (buslu5757) `gsvapp/splash.py` tasarimi WinForms'a uyarlandi: 560x380, yuvarlak kose,
+  #22252b->#15171b gecis, AKM ikonu (`Resources/AkimVision_Ikon.png`, AKM'nin `assets/logo.png`),
+  "Akim Vision", alt yazi, sag ustte surum, mavi gecisli cubuk + adim metni. Tumu OnPaint (Theme etkilemez).
+- Yukleme adimlari `Program.Main`'den `FormInitialize_Shown`'a tasindi (sira ayni).
+  `Form1_Load` icinden `FormInitialize.Report(yuzde, metin)` ile ilerleme bildirilir.
+  `DisableProcessWindowsGhosting` eklendi. DoEvents kullanilmaz (yalniz Refresh).
+- Degisen: FormInitialize.cs/.Designer.cs, Program.cs, Form1.cs, AssemblyInfo.cs (0.2.0.0), Resources.resx/.Designer.cs, SiLite.csproj
+- Build: 0 hata. Gercek acilista ekran goruntusu alindi. Olcum: ~20 sn "PLC baglantisi kuruluyor" (Communication.CreateAsSingleton).
+
 ### AI hafiza sistemi kuruldu
 
 - Eklenenler: `CLAUDE.md`, `.ai/`, `.gitignore`

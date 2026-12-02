@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.ServiceModel;
 using System.Windows.Forms;
 
@@ -43,19 +44,14 @@ namespace SiLite
 			Application.EnableVisualStyles();
 			Application.SetCompatibleTextRenderingDefault(defaultValue: false);
 			Theme.Install();
-			Config.CreateAsSingleton();
-			Config.ReadConfigurations();
-			RefDatabase.CreateAsSingleton();
-			RefDatabase.dataBase.ReadReferences();
-			Devices.CreateAsSingleton();
-			Devices.ReadDevices();
-			ProfinetObjectDatabase.CreateAsSingleton();
-			ProfinetObjectDatabase.ReadDatabase();
-			Measure.CreateAsSingleton();
-			GraphicEngine.CreateAsSingleton();
-			Interpolation.CreateAsSingleton();
-			Interpolation.ReadConfigurations();
+			// Uzun yükleme adımlarında açılış ekranı "Yanıt vermiyor" gölgesine dönmesin
+			DisableProcessWindowsGhosting();
+			// Ayar, program, cihaz, PLC ve ölçüm yüklemeleri açılış ekranı görünürken
+			// FormInitialize_Shown içinde, ilerleme çubuğuyla yapılır.
 			Application.Run(new FormInitialize());
 		}
+
+		[DllImport("user32.dll")]
+		private static extern void DisableProcessWindowsGhosting();
 	}
 }

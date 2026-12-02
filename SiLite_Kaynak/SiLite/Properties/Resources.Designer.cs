@@ -101,6 +101,8 @@ namespace SiLite.Properties
 
 		internal static Bitmap AkimVision_Acilis => (Bitmap)ResourceManager.GetObject("AkimVision_Acilis", resourceCulture);
 
+		internal static Bitmap AkimVision_Ikon => (Bitmap)ResourceManager.GetObject("AkimVision_Ikon", resourceCulture);
+
 		internal static Bitmap icon_model_finder => (Bitmap)ResourceManager.GetObject("icon_model_finder", resourceCulture);
 
 		internal static Bitmap Icon_StereoTriangulation => (Bitmap)ResourceManager.GetObject("Icon_StereoTriangulation", resourceCulture);

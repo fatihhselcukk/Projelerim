@@ -15,15 +15,18 @@ Kod: `SiLite_Kaynak/SiLite/`. Gecmis degisiklikler: `SiLite_Kaynak/DEGISIKLIKLER
 - [ ] "dogrulama" PLC sinyali icin gecerli adres (ProfinetDatabase.dtb).
 - [ ] PLC'de olmayan 7 sinyal: tanimla ya da SiLite'ta kapat.
 - [ ] Ekranda dene: satir dizilimi, HikCam150, Data Matrix Define, dogrulama akisi, LED renkleri.
-- [ ] Build komutunu bu bilgisayarda dogrula.
+- [ ] Acilista ~20 sn PLC baglanti beklemesi (Communication.CreateAsSingleton) - kisaltilabilir mi?
+- [ ] Milgor'dan alinacak eklentiler belirlenecek (`git remote` adi `milgor`, salt okunur).
 
 ## Son Build/Test
 
-2026-12-02 onceki oturumda build basarili (DEGISIKLIKLER dosyasina gore). Bu oturumda calistirilmadi.
+2026-12-02 v0.2.0: MSBuild 0 hata / 178 uyari (bu PC'de MSBuild `D:\Program Files\Microsoft Visual Studio\18\Community\...`).
+Program acildi, yeni acilis ekrani gercek acilista goruldu.
 
 ## Son Degisiklikler
 
-- 2026-12-02 - Git deposu olusturuldu, AI hafiza iskeleti kuruldu.
+- 2026-12-02 - v0.2.0 AKM Vision tarzi acilis ekrani, yukleme adimlari cubukta.
+- 2026-12-02 - Git deposu, AI hafiza, ORTAK_CALISMA panosu.
 - 2026-12-02 - GSV -> Akim Vision marka, Theme.cs, ilerleme penceresi fix, Profinet adresleri.
 - 2026-12-01 - Dogrulama akisi, Data Matrix yedek okuyucu, Hikrobot destegi.
 

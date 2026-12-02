@@ -100,6 +100,7 @@ namespace SiLite
 
 		private void Form1_Load(object sender, EventArgs e)
 		{
+			FormInitialize.Report(70, "Kontrol ekranı ve kameralar hazırlanıyor…");
 			dashBoardForm = new DahsBoardForm();
 			dashBoardForm.TopLevel = false;
 			pnlMain.Controls.Add(dashBoardForm);
@@ -112,12 +113,14 @@ namespace SiLite
 			dlgUsageCPU = UpdateCpuUsage;
 			pBarFreeRam.Maximum = int.Parse(PerformanceInfo.GetTotalMemoryInMiB().ToString());
 			updateFreeRam.RunWorkerAsync();
+			FormInitialize.Report(88, "PLC bağlantısı kuruluyor…");
 			Communication.CreateAsSingleton();
 			Task.Run(() =>
 			{
 				CheckProfinetAsync();
 			});
 			btnNew.DoubleClick += BtnNew_DoubleClick;
+			FormInitialize.Report(95, "Son ayarlar yükleniyor…");
 			SetUserRights(Program.userRightsArg);
 			KeyPreview = true;
 			SetHotkeyTimer();
