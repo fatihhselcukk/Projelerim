@@ -97,6 +97,14 @@ namespace SiLite
 			InitializeComponent();
 			form1 = this;
 			// Sol üst: eski logo resmi ve "0" (USER nesne sayısı) yerine marka + sistem göstergeleri
+			// Görev çubuğu / Alt+Tab simgesi: exe'ye gömülü Akım Vision simgesi
+			try
+			{
+				Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+			}
+			catch (Exception)
+			{
+			}
 			pBoxLogo.Visible = false;
 			lblObjectCount.Visible = false;
 			brandHeader = new BrandHeader();
@@ -151,7 +159,7 @@ namespace SiLite
 			// Eski alt çubuk CPU/RAM göstergeleri kaldırıldı (sol üstteki BrandHeader gösteriyor);
 			// onları güncelleyen updateFreeRam döngüsü artık başlatılmıyor.
 			HideOldCpuRamIndicators();
-			FormInitialize.Report(88, "PLC bağlantısı kuruluyor…");
+			FormInitialize.Report(88, "İletişim başlatılıyor (PLC arka planda bağlanır)…");
 			Communication.CreateAsSingleton();
 			Task.Run(() =>
 			{

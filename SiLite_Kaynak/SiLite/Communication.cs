@@ -102,11 +102,16 @@ namespace SiLite
 					spController.DtrEnable = true;
 					spController.RtsEnable = true;
 					spController.Open();
+					Thread.Sleep(1000);
 				}
-				Thread.Sleep(1000);
 				if (Config.conf.profinetEnabled)
 				{
-					InitProfiNet();
+					// PLC bağlantısı arka planda: PLC'ye ulaşılamazsa program ~20 sn beklemeden açılır.
+					// Bağlantı gelene kadar okuma/yazma "PLC Bağlantısı Mevcut Değil" diyerek atlanır.
+					Task.Run(() =>
+					{
+						InitProfiNet();
+					});
 				}
 			}
 			catch (Exception ex)
@@ -121,7 +126,27 @@ namespace SiLite
 			_ = Config.conf.offlineMode;
 		}
 
+		private static int profinetConnecting;
+
 		public void InitProfiNet()
+		{
+			// Aynı anda tek bağlantı denemesi (açılıştaki arka plan bağlantısı ile
+			// Form1'deki yeniden bağlanma döngüsü çakışmasın)
+			if (Interlocked.CompareExchange(ref profinetConnecting, 1, 0) != 0)
+			{
+				return;
+			}
+			try
+			{
+				InitProfiNetCore();
+			}
+			finally
+			{
+				Interlocked.Exchange(ref profinetConnecting, 0);
+			}
+		}
+
+		private void InitProfiNetCore()
 		{
 			try
 			{

@@ -60,9 +60,38 @@ namespace SiLite
 			SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, value: true);
 			Version v = Assembly.GetExecutingAssembly().GetName().Version;
 			version = "v" + v.Major + "." + v.Minor + "." + v.Build;
-			using (GraphicsPath path = RoundedRect(new Rectangle(0, 0, Width, Height), Radius))
+		}
+
+		[System.Runtime.InteropServices.DllImport("dwmapi.dll")]
+		private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+
+		private bool dwmCorners;
+
+		protected override void OnHandleCreated(EventArgs e)
+		{
+			base.OnHandleCreated(e);
+			// Windows 11: yumuşak (kenar yumuşatmalı) yuvarlak köşe + ince kenarlık DWM'den.
+			// Desteklenmezse (Windows 10) eski Region yöntemi.
+			try
 			{
-				Region = new Region(path);
+				int round = 2; // DWMWCP_ROUND
+				int border = BorderColor.R | (BorderColor.G << 8) | (BorderColor.B << 16); // COLORREF
+				dwmCorners = DwmSetWindowAttribute(Handle, 33 /* DWMWA_WINDOW_CORNER_PREFERENCE */, ref round, 4) == 0;
+				if (dwmCorners)
+				{
+					DwmSetWindowAttribute(Handle, 34 /* DWMWA_BORDER_COLOR */, ref border, 4);
+				}
+			}
+			catch (Exception)
+			{
+				dwmCorners = false;
+			}
+			if (!dwmCorners)
+			{
+				using (GraphicsPath path = RoundedRect(new Rectangle(0, 0, Width, Height), Radius))
+				{
+					Region = new Region(path);
+				}
 			}
 		}
 
@@ -118,10 +147,13 @@ namespace SiLite
 			{
 				g.FillRectangle(back, ClientRectangle);
 			}
-			using (GraphicsPath border = RoundedRect(box, Radius))
-			using (Pen pen = new Pen(BorderColor))
+			if (!dwmCorners)
 			{
-				g.DrawPath(pen, border);
+				using (GraphicsPath border = RoundedRect(box, Radius))
+				using (Pen pen = new Pen(BorderColor))
+				{
+					g.DrawPath(pen, border);
+				}
 			}
 
 			// Logo 150 px yükseklikte, en-boy oranı korunarak ortalanır
