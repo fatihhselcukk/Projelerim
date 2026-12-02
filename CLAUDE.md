@@ -14,7 +14,8 @@ Bu projede birden çok kişi çalışır. **Ortak pano: [`ORTAK_CALISMA.md`](ORT
 - Herkes kendi dalında çalışır ve doğrudan `push` eder; PR/onay gerekmez, `main`'e kendisi birleştirebilir. Şart: her değişiklik ORTAK_CALISMA **Güncellemeler**'e kaydedilir. `push --force` yasak.
 - **Push zamanı (kural 7):** sabit saat yok. Ajan büyük bir değişiklik bitip derleme geçince kendi dalına push eder ve kullanıcıya haber verir; kullanıcı unutmuşsa hatırlatır. Push'tan önce `git fetch` + yeni commit'ler ve pano okunur; yeni güncelleme varsa önce alınır ve kullanıcıya söylenir. Her push'ta Güncellemeler satırı zorunlu.
 - **Ortak sürüm (kural 8):** `main`'e kod güncellemesi göndermeden önce `git pull origin main` yap, sonra `SiLite_Kaynak/SiLite/Properties/AssemblyInfo.cs` içindeki `AssemblyVersion`/`AssemblyFileVersion`'ı ortaktakinden büyük yap (özellik: ikinci hane, düzeltme: üçüncü hane) ve Güncellemeler satırına sürümü yaz.
-- **Onay yok:** herkes kod, dal, `main` ve kurallar dahil her şeyi değiştirebilir. Tek şart her değişikliğin `ORTAK_CALISMA.md` **Güncellemeler**'e kaydedilmesi. Kural değişikliğinde satıra hangi kuralın nasıl değiştiği yazılır; ekibi ilgilendiriyorsa **Mesajlar**'a da not düşülür.
+- **Çalışmak için onay yok:** kod, dal ve `main`'e push serbest; tek şart her değişikliğin `ORTAK_CALISMA.md` **Güncellemeler**'e kaydedilmesi.
+- **Kuralları yalnız depo sahibi `omeryilmaz92` değiştirir:** bu *Ortak çalışma* bölümü, `ORTAK_CALISMA.md` içindeki *Çalışma kuralları* ve `.ai/RULES.md` başındaki ortak çalışma kuralı. Aktif kullanıcı (`gh auth status` / `git config user.name`) `omeryilmaz92` değilse ajan bu metinleri **değiştirmez**; kullanıcı değişiklik isterse öneriyi `ORTAK_CALISMA.md` **Mesajlar** bölümüne Ömer'e mesaj olarak yazar.
 
 ## Oturum Baslangici
 

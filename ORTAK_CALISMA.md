@@ -13,7 +13,9 @@ Kişisel ayrıntılı kayıtlar: [`.ai/users/`](.ai/users/).
 
 ## Çalışma kuralları
 
-> **Onay yok, herkes özgürce çalışır.** Kod, dal, `main` ve bu kurallar dahil her şeyi herkes değiştirebilir. **Tek şart: her değişiklik Güncellemeler listesine kaydedilir** — kim, ne, hangi dosyalar. Kural değiştiren, Güncellemeler satırına hangi kuralı nasıl değiştirdiğini yazar; ekibi ilgilendiren bir değişiklikse **Mesajlar**'a da kısa not düşer.
+> **Çalışmak için onay yok, herkes özgürce çalışır.** Kod yazmak, kendi dalına ya da `main`'e push etmek serbesttir. **Tek şart: her değişiklik Güncellemeler listesine kaydedilir** — kim, ne, hangi dosyalar.
+>
+> **Kuralları yalnız depo sahibi `omeryilmaz92` değiştirir.** Bu kapsamdadır: bu dosyadaki *Çalışma kuralları* ve dosyanın yapısı, `CLAUDE.md` içindeki *Ortak çalışma* bölümü ve `.ai/RULES.md` başındaki ortak çalışma kuralı. Diğer kişiler kural önerisini **Mesajlar** bölümüne yazar; Ömer uygun görürse kendisi değiştirir. Herkes kendi satırlarını (ekip satırı, kim ne yapıyor, mesajlar, güncellemeler) serbestçe yazar.
 
 1. **Herkes kendi dalında çalışır (`wip/<github-adı>`) ve doğrudan `push` eder; PR ve onay gerekmez.** İşini `main`'e de kendisi birleştirip gönderebilir (önce `git pull`, çakışmayı kendisi çözer). Tek şart: her değişiklik aşağıdaki **Güncellemeler** listesine kaydedilir. `push --force` ve geçmiş silme yasak.
 2. **İşe başlamadan:** `git pull`, sonra aşağıdaki **Şu an kim ne yapıyor** tablosuna satır ekle. Aynı dosyada iki kişi aynı anda çalışmasın (özellikle büyük formlar: `Form1.cs`, `StartMeasurement.cs`, `NewReferenceForm.cs`).
@@ -43,7 +45,7 @@ En yeni en üstte. Biçim: `**tarih — kimden → kime:** mesaj`. Cevap verince
 
 En yeni en üstte. Biçim: `**tarih — kişi — dal** — ne yapıldı — **Değişen:** dosyalar/klasörler (commit kısa kimliği) — doğrulama — açık kalan` (`main`'e girdiyse yeni sürüm: `v0.2.0`). **Değişen** alanı zorunlu: değişikliğin yapıldığı dosyalar (çoksa klasör) yazılır; satıra bakan doğrudan o yere gider. Bir dosyanın tüm geçmişi: `git log --oneline -- <dosya>`.
 
-- **2026-12-02 — omeryilmaz92 — main** — Onay kuralı kaldırıldı: artık kuralları yalnız depo sahibi değil herkes değiştirebilir; tek şart her değişikliğin Güncellemeler'e kaydı (kural değişikliğinde hangi kural, nasıl). Ayrıca derleme denendi: VS 2026 MSBuild (`D:\Program Files\...`) ile 0 hata, 178 uyarı; program açıldı. — **Değişen:** `ORTAK_CALISMA.md` (Çalışma kuralları başı), `CLAUDE.md` (Ortak çalışma), `.ai/RULES.md` (baş), `.ai/users/omeryilmaz92.md`, `SiLite_Kaynak/SiLite/bin/`, `obj/` (derleme çıktısı) — derleme — açılışta pencere başlığı görünmeden süreç kapandı, sebep bilinmiyor.
+- **2026-12-02 — omeryilmaz92 — main** — Kural netleştirildi: çalışmak için onay yok (kod ve push serbest, tek şart Güncellemeler kaydı); kuralları yalnız depo sahibi değiştirir. (`d22b18a`'daki "herkes kuralları da değiştirebilir" geri alındı.) Ayrıca derleme denendi: VS 2026 MSBuild (`D:\Program Files\...`) ile 0 hata, 178 uyarı; program açıldı. — **Değişen:** `ORTAK_CALISMA.md` (Çalışma kuralları başı), `CLAUDE.md` (Ortak çalışma), `.ai/RULES.md` (baş), `.ai/users/omeryilmaz92.md`, `SiLite_Kaynak/SiLite/bin/`, `obj/` (derleme çıktısı) — derleme — açılışta pencere başlığı görünmeden süreç kapandı, sebep bilinmiyor.
 
 - **2026-12-02 — omeryilmaz92 — main** — Derleme çıktısı (`bin/`, `obj/`) depoya eklendi; ortak çalışma panosu açıldı (Milgor kuralları uyarlandı), `CLAUDE.md`, `.ai/RULES.md`, `.ai/INDEX.md` bağlandı; `.ai/users/omeryilmaz92.md` açıldı. — **Değişen:** `.gitignore`, `ORTAK_CALISMA.md`, `CLAUDE.md`, `.ai/`, `SiLite_Kaynak/SiLite/bin/`, `SiLite_Kaynak/SiLite/obj/` — belge — yok.
 - **2026-12-02 — omeryilmaz92 — main** — Depo açıldı: SiLite kaynak kodu + AI hafıza sistemi (AI_Kit). — **Değişen:** `SiLite_Kaynak/`, `CLAUDE.md`, `.ai/` (`b2b9f5a`) — belge — yok.
