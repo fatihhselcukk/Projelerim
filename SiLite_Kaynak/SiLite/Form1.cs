@@ -96,7 +96,16 @@ namespace SiLite
 		{
 			InitializeComponent();
 			form1 = this;
+			// Sol üst: eski logo resmi ve "0" (USER nesne sayısı) yerine marka + sistem göstergeleri
+			pBoxLogo.Visible = false;
+			lblObjectCount.Visible = false;
+			brandHeader = new BrandHeader();
+			brandHeader.Bounds = pBoxLogo.Bounds;
+			Controls.Add(brandHeader);
+			brandHeader.BringToFront();
 		}
+
+		private BrandHeader brandHeader;
 
 		private void Form1_Load(object sender, EventArgs e)
 		{

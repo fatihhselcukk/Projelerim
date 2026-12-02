@@ -115,6 +115,48 @@ namespace SiLite
 			InitializeComponent();
 			dashBoardForm = this;
 			runDelege = RunOverButton;
+			AddResetCountersButton();
+		}
+
+		private Button btnResetCounters;
+
+		/// <summary>Sayaç çubuğunun sağ ucuna Toplam / Go / No Go sıfırlama düğmesi.</summary>
+		private void AddResetCountersButton()
+		{
+			btnResetCounters = new Button();
+			btnResetCounters.Name = "btnResetCounters";
+			btnResetCounters.FlatStyle = FlatStyle.Flat;
+			btnResetCounters.FlatAppearance.BorderColor = Theme.Raised;
+			btnResetCounters.FlatAppearance.MouseOverBackColor = Theme.RaisedHigh;
+			btnResetCounters.BackColor = Color.FromArgb(25, 25, 25);
+			btnResetCounters.ForeColor = SystemColors.ButtonFace;
+			btnResetCounters.Font = new Font("Segoe UI Symbol", 18f, FontStyle.Bold);
+			btnResetCounters.Padding = new Padding(0);
+			btnResetCounters.Text = "↺";
+			btnResetCounters.TextAlign = ContentAlignment.MiddleCenter;
+			btnResetCounters.Location = new Point(1190, 17);
+			btnResetCounters.Size = new Size(34, 34);
+			btnResetCounters.TabStop = false;
+			btnResetCounters.Cursor = Cursors.Hand;
+			btnResetCounters.Click += btnResetCounters_Click;
+			new ToolTip(components).SetToolTip(btnResetCounters, "Sayaçları sıfırla (Toplam / Go / No Go)");
+			pnlCycleInfo.Controls.Add(btnResetCounters);
+			btnResetCounters.BringToFront();
+		}
+
+		private void btnResetCounters_Click(object sender, EventArgs e)
+		{
+			if (MessageBox.Show("Toplam, Go ve No Go sayaçları sıfırlansın mı?", "Sayaçları Sıfırla", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+			{
+				return;
+			}
+			StartMeasurement.totalMeasuredReference = 0;
+			StartMeasurement.totalGoReference = 0;
+			StartMeasurement.totalNoGoReference = 0;
+			lblTotalGo.Text = "0";
+			lblGo.Text = "0";
+			lblNoGo.Text = "0";
+			UpdateErrorInfo.ShowOnRunInfo("Sayaçlar sıfırlandı.");
 		}
 
 		private void DahsBoardForm_Load(object sender, EventArgs e)

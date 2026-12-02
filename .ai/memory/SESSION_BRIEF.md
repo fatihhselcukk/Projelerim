@@ -17,6 +17,8 @@ Kod: `SiLite_Kaynak/SiLite/`. Gecmis degisiklikler: `SiLite_Kaynak/DEGISIKLIKLER
 - [ ] Ekranda dene: satir dizilimi, HikCam150, Data Matrix Define, dogrulama akisi, LED renkleri.
 - [ ] Acilista ~20 sn PLC baglanti beklemesi (Communication.CreateAsSingleton) - kisaltilabilir mi?
 - [ ] Milgor'dan alinacak eklentiler belirlenecek (`git remote` adi `milgor`, salt okunur).
+- [ ] Uretimde KAYNAK (USER nesnesi) olcumden olcume artiyor mu izle; artiyorsa sizintiyi bul.
+- [ ] Yeni Referans ekraninda soluk (pasif) dugmeleri ekranda kontrol et.
 
 ## Son Build/Test
 
@@ -25,6 +27,7 @@ Program acildi, yeni acilis ekrani gercek acilista goruldu.
 
 ## Son Degisiklikler
 
+- 2026-12-02 - v0.3.0 sol ust marka + CPU/GPU/RAM/KAYNAK, sayac sifirlama, pasif dugmeler soluk.
 - 2026-12-02 - v0.2.0 AKM Vision tarzi acilis ekrani, yukleme adimlari cubukta.
 - 2026-12-02 - Git deposu, AI hafiza, ORTAK_CALISMA panosu.
 - 2026-12-02 - GSV -> Akim Vision marka, Theme.cs, ilerleme penceresi fix, Profinet adresleri.

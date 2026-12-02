@@ -166,6 +166,8 @@
     <Compile Include="DataMatrixGridDecoder.cs" />
     <Compile Include="HikCamera.cs" />
     <Compile Include="Theme.cs" />
+    <Compile Include="BrandHeader.cs" />
+    <Compile Include="DisabledLook.cs" />
     <Compile Include="defs.cs" />
     <Compile Include="DetectedObject.cs" />
     <Compile Include="Devices.cs" />

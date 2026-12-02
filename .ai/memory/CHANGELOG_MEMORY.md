@@ -5,6 +5,22 @@ dosyasina tasi.
 
 ## 2026-12-02
 
+### v0.3.0 - Baslik paneli, sayac sifirlama, pasif dugmeler
+
+- `BrandHeader.cs` (yeni Control, OnPaint): logo, "Akim Vision", surum, CPU (Processor/_Total),
+  GPU (WMI Win32_PerfFormattedData_GPUPerformanceCounters_GPUEngine, engtype_3D, kart basina toplam),
+  RAM (PerformanceInfo), KAYNAK (GetGuiResources USER/GDI). Olcumler ThreadPool'da, 1.5 sn.
+  7000 uyari / 8500 kritik -> Run Info + Logs\kaynak_log.txt. Form1 ctor'da pBoxLogo yerine eklenir.
+  "PerformanceCounter 'GPU Engine'" bu PC'de "Kategori yok" verdi; WMI calisiyor.
+- 10000'de kapanma: Windows USERProcessHandleQuota (10000). Kodda kapatan satir yok.
+  Sonuc formlari (DisposeTrackedFormResults) ve adim formlari (ClearProgramStepForms) serbest birakiliyor.
+  DIKKAT: program adim formlari (FormPosition vb.) ayni zamanda Feature nesnesi; pnlProg.Controls.Clear()
+  sonrasi ayni nesneler geri ekleniyor -> onlari Dispose ETME.
+- DahsBoardForm: `btnResetCounters` (kodla eklenir, pnlCycleInfo sag uc), etiketler sola kaydirildi.
+- `DisabledLook.cs`: BackgroundImage'li Button pasifken gri/%30 resim; NewReferenceForm ctor'da ApplyTree.
+- Acilis logosu: yuksek kaliteli kure-A (573x438, seffaf), oran korunarak cizilir.
+- Build 0 hata. Baslik + sayac cubugu ekran goruntusuyle dogrulandi.
+
 ### v0.2.0 - Yeni acilis ekrani
 
 - AKM Vision (buslu5757) `gsvapp/splash.py` tasarimi WinForms'a uyarlandi: 560x380, yuvarlak kose,

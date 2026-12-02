@@ -124,8 +124,10 @@ namespace SiLite
 				g.DrawPath(pen, border);
 			}
 
-			int logoSize = 150;
-			g.DrawImage(logo, new Rectangle((Width - logoSize) / 2, 34, logoSize, logoSize));
+			// Logo 150 px yükseklikte, en-boy oranı korunarak ortalanır
+			int logoH = 150;
+			int logoW = logo.Width * logoH / logo.Height;
+			g.DrawImage(logo, new Rectangle((Width - logoW) / 2, 34, logoW, logoH));
 
 			using (Font titleFont = new Font("Segoe UI", 24f, FontStyle.Bold))
 			using (Brush titleBrush = new SolidBrush(TitleColor))

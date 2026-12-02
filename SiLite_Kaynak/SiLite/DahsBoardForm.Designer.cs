@@ -152,7 +152,7 @@ namespace SiLite
 			this.lblMachineProcessTime.Font = new System.Drawing.Font("Microsoft Sans Serif", 15.75f, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
 			this.lblMachineProcessTime.ForeColor = System.Drawing.Color.Lime;
 			this.lblMachineProcessTime.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft;
-			this.lblMachineProcessTime.Location = new System.Drawing.Point(449, 17);
+			this.lblMachineProcessTime.Location = new System.Drawing.Point(429, 17);
 			this.lblMachineProcessTime.Name = "lblMachineProcessTime";
 			this.lblMachineProcessTime.Size = new System.Drawing.Size(62, 32);
 			this.lblMachineProcessTime.TabIndex = 11;
@@ -161,9 +161,9 @@ namespace SiLite
 			this.label10.Font = new System.Drawing.Font("Segoe UI", 12f, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
 			this.label10.ForeColor = System.Drawing.SystemColors.ButtonFace;
 			this.label10.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft;
-			this.label10.Location = new System.Drawing.Point(512, 18);
+			this.label10.Location = new System.Drawing.Point(492, 18);
 			this.label10.Name = "label10";
-			this.label10.Size = new System.Drawing.Size(36, 32);
+			this.label10.Size = new System.Drawing.Size(32, 32);
 			this.label10.TabIndex = 10;
 			this.label10.Text = "sec.";
 			this.label10.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
@@ -171,7 +171,7 @@ namespace SiLite
 			this.lblNoGo.Font = new System.Drawing.Font("Microsoft Sans Serif", 20.25f, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
 			this.lblNoGo.ForeColor = System.Drawing.Color.Red;
 			this.lblNoGo.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft;
-			this.lblNoGo.Location = new System.Drawing.Point(1143, 18);
+			this.lblNoGo.Location = new System.Drawing.Point(1108, 18);
 			this.lblNoGo.Name = "lblNoGo";
 			this.lblNoGo.Size = new System.Drawing.Size(74, 32);
 			this.lblNoGo.TabIndex = 5;
@@ -181,7 +181,7 @@ namespace SiLite
 			this.label12.ForeColor = System.Drawing.SystemColors.ButtonFace;
 			this.label12.Image = (System.Drawing.Image)resources.GetObject("label12.Image");
 			this.label12.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft;
-			this.label12.Location = new System.Drawing.Point(157, 18);
+			this.label12.Location = new System.Drawing.Point(137, 18);
 			this.label12.Name = "label12";
 			this.label12.Size = new System.Drawing.Size(233, 32);
 			this.label12.TabIndex = 8;
@@ -191,7 +191,7 @@ namespace SiLite
 			this.lblGo.Font = new System.Drawing.Font("Microsoft Sans Serif", 20.25f, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
 			this.lblGo.ForeColor = System.Drawing.Color.Lime;
 			this.lblGo.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft;
-			this.lblGo.Location = new System.Drawing.Point(905, 18);
+			this.lblGo.Location = new System.Drawing.Point(870, 18);
 			this.lblGo.Name = "lblGo";
 			this.lblGo.Size = new System.Drawing.Size(74, 32);
 			this.lblGo.TabIndex = 6;
@@ -201,7 +201,7 @@ namespace SiLite
 			this.lblImageProcessingTime.Font = new System.Drawing.Font("Microsoft Sans Serif", 15.75f, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
 			this.lblImageProcessingTime.ForeColor = System.Drawing.Color.Lime;
 			this.lblImageProcessingTime.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft;
-			this.lblImageProcessingTime.Location = new System.Drawing.Point(391, 17);
+			this.lblImageProcessingTime.Location = new System.Drawing.Point(371, 17);
 			this.lblImageProcessingTime.Name = "lblImageProcessingTime";
 			this.lblImageProcessingTime.Size = new System.Drawing.Size(52, 32);
 			this.lblImageProcessingTime.TabIndex = 9;
@@ -211,7 +211,7 @@ namespace SiLite
 			this.lblTotalGo.Font = new System.Drawing.Font("Microsoft Sans Serif", 20.25f, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
 			this.lblTotalGo.ForeColor = System.Drawing.Color.Lime;
 			this.lblTotalGo.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft;
-			this.lblTotalGo.Location = new System.Drawing.Point(701, 18);
+			this.lblTotalGo.Location = new System.Drawing.Point(666, 18);
 			this.lblTotalGo.Name = "lblTotalGo";
 			this.lblTotalGo.Size = new System.Drawing.Size(77, 32);
 			this.lblTotalGo.TabIndex = 5;
@@ -240,7 +240,7 @@ namespace SiLite
 			this.label1.ForeColor = System.Drawing.SystemColors.ButtonFace;
 			this.label1.Image = (System.Drawing.Image)resources.GetObject("label1.Image");
 			this.label1.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft;
-			this.label1.Location = new System.Drawing.Point(1024, 18);
+			this.label1.Location = new System.Drawing.Point(989, 18);
 			this.label1.Name = "label1";
 			this.label1.Size = new System.Drawing.Size(121, 32);
 			this.label1.TabIndex = 3;
@@ -250,7 +250,7 @@ namespace SiLite
 			this.lblTotalGOghg.ForeColor = System.Drawing.SystemColors.ButtonFace;
 			this.lblTotalGOghg.Image = (System.Drawing.Image)resources.GetObject("lblTotalGOghg.Image");
 			this.lblTotalGOghg.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft;
-			this.lblTotalGOghg.Location = new System.Drawing.Point(816, 18);
+			this.lblTotalGOghg.Location = new System.Drawing.Point(781, 18);
 			this.lblTotalGOghg.Name = "lblTotalGOghg";
 			this.lblTotalGOghg.Size = new System.Drawing.Size(90, 32);
 			this.lblTotalGOghg.TabIndex = 2;
@@ -260,7 +260,7 @@ namespace SiLite
 			this.lblTotal.ForeColor = System.Drawing.SystemColors.ButtonFace;
 			this.lblTotal.Image = (System.Drawing.Image)resources.GetObject("lblTotal.Image");
 			this.lblTotal.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft;
-			this.lblTotal.Location = new System.Drawing.Point(559, 18);
+			this.lblTotal.Location = new System.Drawing.Point(524, 18);
 			this.lblTotal.Name = "lblTotal";
 			this.lblTotal.Size = new System.Drawing.Size(143, 32);
 			this.lblTotal.TabIndex = 1;
