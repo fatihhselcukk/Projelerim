@@ -207,8 +207,17 @@ namespace SiLite
 				b.FlatAppearance.BorderSize = 0;
 				Rounded.Apply(b, Rounded.Small, Rounded.Fixed(Theme.RaisedHigh));
 			}
-			foreach (Control c in new Control[] { btnCamLiveToggle, btnChangeRawImage, btnSwitchLaser, btnBackLight, btnSwitchProjector, pBoxRefPhoto })
-				Rounded.Apply(c, Rounded.Small);
+			// Anahtarlar: çevresindeki kutu kaldırıldı, yalnız anahtar görünür (yuvarlak kutu tırtıklı duruyordu)
+			foreach (Button b in new[] { btnCamLiveToggle, btnChangeRawImage, btnSwitchLaser, btnBackLight, btnSwitchProjector })
+			{
+				b.FlatStyle = FlatStyle.Flat;
+				b.FlatAppearance.BorderSize = 0;
+				b.BackColor = gBoxRefDetails.BackColor;
+				b.FlatAppearance.MouseOverBackColor = Theme.Raised;
+				b.FlatAppearance.MouseDownBackColor = Theme.RaisedHigh;
+				b.UseVisualStyleBackColor = false;
+				b.Cursor = Cursors.Hand;
+			}
 		}
 
 		/// <summary>Sonuç / adım sekmeleri: seçili olan vurgu renginde, diğeri sönük.</summary>
