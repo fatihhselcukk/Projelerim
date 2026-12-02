@@ -4,7 +4,8 @@
 > [`ORTAK_CALISMA.md`](../ORTAK_CALISMA.md) üzerinden yapılır: işe başlarken `git pull` + **Şu an kim ne yapıyor** tablosuna satır,
 > iş bitince **Güncellemeler** listesine tek satır + `push`; birbirine notlar **Mesajlar** bölümüne yazılır. Yeni gelen kişi ekip
 > tablosuna kendini ekler, `.ai/users/<GitHub-adı>.md` dosyasını açar ve kendi dalında (`wip/<github-adı>`) çalışır.
-> Onay yoktur: herkes kurallar dahil her şeyi değiştirebilir; tek şart her değişikliğin **Güncellemeler**'e kaydedilmesidir.
+> Çalışmak için onay yoktur (kod ve push serbest); tek şart her değişikliğin **Güncellemeler**'e kaydedilmesidir.
+> Bu ortak çalışma kurallarını ise **yalnız depo sahibi `omeryilmaz92`** değiştirir; diğerleri öneriyi `ORTAK_CALISMA.md` **Mesajlar** bölümüne yazar.
 
 ## Mimari Kurallar
 

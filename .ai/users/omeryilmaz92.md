@@ -13,7 +13,7 @@ Commit geçmişini görmek için (repo kökünden): `git log --all --author=omer
 
 En yeni en üstte. Her satır: tarih — ne yapıldı — doğrulama/kanıt — açık kalan.
 
-- **2026-12-02** — Onay kuralı kaldırıldı (herkes kuralları da değiştirebilir, tek şart Güncellemeler kaydı). Derleme 0 hata / 178 uyarı, program açıldı. — derleme — açılışta sürecin kapanma sebebi bilinmiyor.
+- **2026-12-02** — Kural netleştirildi: çalışmak için onay yok (tek şart Güncellemeler kaydı); kuralları yalnız depo sahibi değiştirir. Derleme 0 hata / 178 uyarı, program açıldı. — derleme — açılışta sürecin kapanma sebebi bilinmiyor.
 
 - **2026-12-02** — Derleme çıktısı (`bin/`, `obj/`) depoya eklendi; ekip panosu `ORTAK_CALISMA.md` açıldı (Milgor kuralları uyarlandı), `CLAUDE.md`, `.ai/RULES.md`, `.ai/INDEX.md` bağlandı. — belge — yok.
 - **2026-12-02** — Depo açıldı: SiLite kaynak kodu + AI hafıza sistemi (`b2b9f5a`). — belge — yok.
