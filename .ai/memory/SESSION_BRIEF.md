@@ -18,7 +18,8 @@ Kod: `SiLite_Kaynak/SiLite/`. Gecmis degisiklikler: `SiLite_Kaynak/DEGISIKLIKLER
 - [ ] Acilista ~20 sn PLC baglanti beklemesi (Communication.CreateAsSingleton) - kisaltilabilir mi?
 - [ ] Milgor'dan alinacak eklentiler belirlenecek (`git remote` adi `milgor`, salt okunur).
 - [ ] Uretimde KAYNAK (USER nesnesi) olcumden olcume artiyor mu izle; artiyorsa sizintiyi bul.
-- [ ] Yeni Referans ekraninda soluk (pasif) dugmeleri ekranda kontrol et.
+- [x] Yeni Referans ekraninda soluk (pasif) dugmeler ekranda goruldu.
+- [ ] Pencere surukleme (sol ust panel / bos zemin) elle denenecek.
 
 ## Son Build/Test
 

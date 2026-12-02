@@ -13,6 +13,8 @@ Commit geçmişini görmek için (repo kökünden): `git log --all --author=omer
 
 En yeni en üstte. Her satır: tarih — ne yapıldı — doğrulama/kanıt — açık kalan.
 
+- **2026-12-02** — v0.3.3: sürüm sağ üstte, başlık ortalı, sıfırlama simgesi düzeldi, pencere sürüklenebilir. — build 0 hata, ekran görüntüsü — sürükleme elle denenecek.
+
 - **2026-12-02** — v0.3.2: sol üst panel alt yazısı açılış ekranıyla aynı yapıldı. — build 0 hata, ekran görüntüsü — yok.
 
 - **2026-12-02** — v0.3.1: alt çubuk eski CPU/RAM göstergeleri kaldırıldı, Run Info genişledi. — build 0 hata, ekran görüntüsü — yok.

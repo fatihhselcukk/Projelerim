@@ -5,6 +5,14 @@ dosyasina tasi.
 
 ## 2026-12-02
 
+### v0.3.3 - Baslik hizasi, sifirlama simgesi, pencere surukleme
+
+- BrandHeader: surum etiketi sag ust, baslik + alt yazi logonun sagindaki sutunda ortali; Cursor = SizeAll.
+- btnResetCounters: Text bos, Paint'te yay + ok ucu cizilir (font glifi kayiyordu).
+- Form1: FormBorderStyle None oldugu icin surukleme yoktu; brandHeader/Form1/pnlInfo/panel1 MouseDown ->
+  ReleaseCapture + WM_NCLBUTTONDOWN(HTCAPTION).
+- Not: program aciksa MSBuild exe'yi kopyalayamaz (MSB3027); once SiLite kapatilmali.
+
 ### v0.3.2 - Baslik alt yazisi
 
 - BrandHeader: "OLCUM SISTEMLERI" yerine "Endustriyel goruntu isleme / ve olcum sistemleri" (acilis ekraniyla ayni metin), surum etiketi 2. satirin saginda.

@@ -65,6 +65,7 @@ namespace SiLite
 			SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, value: true);
 			Version v = Assembly.GetExecutingAssembly().GetName().Version;
 			version = "v" + v.Major + "." + v.Minor + "." + v.Build;
+			Cursor = Cursors.SizeAll;
 			timer.Interval = 1500;
 			timer.Tick += Timer_Tick;
 		}
@@ -250,25 +251,28 @@ namespace SiLite
 			int logoH = 50;
 			int logoW = logo.Width * logoH / logo.Height;
 			g.DrawImage(logo, new Rectangle(10, 9, logoW, logoH));
-			int textX = 10 + logoW + 8;
-			using (Font titleFont = new Font("Segoe UI", 14f, FontStyle.Bold))
-			using (SolidBrush titleBrush = new SolidBrush(TitleColor))
+			int textX = 10 + logoW + 6;
+			// Başlık ve alt yazı, logonun sağındaki sütunda ortalanır
+			float centerX = (textX + Width - 6) / 2f;
+			using (StringFormat center = new StringFormat { Alignment = StringAlignment.Center })
 			{
-				g.DrawString("Akım Vision", titleFont, titleBrush, textX - 3, 8f);
+				using (Font titleFont = new Font("Segoe UI", 14f, FontStyle.Bold))
+				using (SolidBrush titleBrush = new SolidBrush(TitleColor))
+				{
+					g.DrawString("Akım Vision", titleFont, titleBrush, centerX, 13f, center);
+				}
+				using (Font subFont = new Font("Segoe UI", 7.5f))
+				using (SolidBrush subBrush = new SolidBrush(Theme.MutedText))
+				{
+					g.DrawString("Endüstriyel görüntü işleme", subFont, subBrush, centerX, 38f, center);
+					g.DrawString("ve ölçüm sistemleri", subFont, subBrush, centerX, 50f, center);
+				}
 			}
-			float line2Right;
-			using (Font subFont = new Font("Segoe UI", 7.5f))
-			using (SolidBrush subBrush = new SolidBrush(Theme.MutedText))
-			{
-				g.DrawString("Endüstriyel görüntü işleme", subFont, subBrush, textX - 1, 34f);
-				g.DrawString("ve ölçüm sistemleri", subFont, subBrush, textX - 1, 47f);
-				line2Right = textX - 1 + g.MeasureString("ve ölçüm sistemleri", subFont).Width;
-			}
-			using (Font verFont = new Font("Segoe UI", 7.5f))
+			using (Font verFont = new Font("Segoe UI", 7f))
 			{
 				SizeF vs = g.MeasureString(version, verFont);
-				// Sürüm etiketi ikinci alt yazı satırının sağında
-				RectangleF pill = new RectangleF(line2Right + 4f, 47f, vs.Width + 6f, 14f);
+				// Sürüm etiketi kartın sağ üst köşesinde
+				RectangleF pill = new RectangleF(Width - vs.Width - 6f - 7f, 4f, vs.Width + 6f, 13f);
 				using (GraphicsPath pillPath = RoundedRect(Rectangle.Round(pill), 6))
 				using (SolidBrush pillBrush = new SolidBrush(Theme.Raised))
 				using (SolidBrush verBrush = new SolidBrush(Theme.MutedText))
