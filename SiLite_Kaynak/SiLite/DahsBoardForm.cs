@@ -118,6 +118,7 @@ namespace SiLite
 			AddResetCountersButton();
 			LayoutCycleInfo();
 			PolishDashboard();
+			ApplyRoundedCorners();
 		}
 
 		private Button btnResetCounters;
@@ -184,6 +185,30 @@ namespace SiLite
 				c.BackColor = Theme.Sunken;
 				c.ForeColor = Color.FromArgb(222, 226, 232);
 			}
+		}
+
+		private void ApplyRoundedCorners()
+		{
+			Func<Control, Color?> card = Rounded.Fixed(Theme.Raised);
+			Rounded.Apply(pnlCycleInfo, Rounded.Card, card);
+			Rounded.Apply(pnlResult, Rounded.Card);
+			Rounded.Apply(pnlMeasurements, Rounded.Card, card);
+			Rounded.Apply(pnlResults, Rounded.Card, card);
+			Rounded.Apply(pBoxCameraImage, Rounded.Card, card);
+			Rounded.ApplyGroupBox(gBoxRefDetails, () => Theme.Raised);
+			foreach (Control c in new Control[] { lblFPS, lblImageProcessingTime, lblMachineProcessTime, lblTotalGo, lblGo, lblNoGo })
+				Rounded.Apply(c, Rounded.Small);
+			btnResetCounters.FlatAppearance.BorderSize = 0;
+			Rounded.Apply(btnResetCounters, Rounded.Small, card);
+			Rounded.Apply(btnShowTolerances, Rounded.Button, null, Rounded.Corners.Left);
+			Rounded.Apply(btnShowSteps, Rounded.Button, null, Rounded.Corners.Right);
+			foreach (Button b in new[] { btnGetHDR, btnLaserAdjust, btnSaveAsReference })
+			{
+				b.FlatAppearance.BorderSize = 0;
+				Rounded.Apply(b, Rounded.Small, Rounded.Fixed(Theme.RaisedHigh));
+			}
+			foreach (Control c in new Control[] { btnCamLiveToggle, btnChangeRawImage, btnSwitchLaser, btnBackLight, btnSwitchProjector, pBoxRefPhoto })
+				Rounded.Apply(c, Rounded.Small);
 		}
 
 		/// <summary>Sonuç / adım sekmeleri: seçili olan vurgu renginde, diğeri sönük.</summary>

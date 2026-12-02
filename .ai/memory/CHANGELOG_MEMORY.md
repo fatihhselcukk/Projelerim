@@ -5,6 +5,13 @@ dosyasina tasi.
 
 ## 2026-12-02
 
+### v0.5.3 - Yuvarlak koseler
+
+- Rounded.cs: Apply(control, radius, border func, corners, width) -> BorderStyle None, Region (SizeChanged'de yenilenir),
+  Paint'te AA kenar. ApplyGroupBox: Clear + yuvarlak kenar + baslik. Olculer Card 8 / Button 6 / Small 4.
+- Form1.ApplyRoundedCorners (pnlMenu + menu dugmeleri: secili = FlatStyle.Flat -> Theme.Accent 2px), DahsBoardForm.ApplyRoundedCorners.
+- pnlMain BorderStyle None. Not: pnlMenu.Controls'a Button disi kontrol EKLEME (Form1'de foreach (Button ...) cast var).
+
 ### v0.5.2 - Ana ekran duzenleme
 
 - DahsBoardForm.SetResultBar(text, ResultKind{Idle,Go,NoGo,NotFound}): InvokeRequired ise BeginInvoke. Update/ResetResultBar ve

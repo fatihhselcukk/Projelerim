@@ -28,6 +28,7 @@ Program acildi, yeni acilis ekrani gercek acilista goruldu.
 
 ## Son Degisiklikler
 
+- 2026-12-02 - v0.5.3 yuvarlak koseler (Rounded.cs, 8/6/4 px).
 - 2026-12-02 - v0.5.2 ana ekran: sonuc cubugu, sekmeler, referans detaylari.
 - 2026-12-02 - v0.5.1 durum paneli: kart + nokta + durum yazisi (Bagli/Aktif/Hazir).
 - 2026-12-02 - v0.5.0 sayac cubugu 999999 + ayni font, durum paneli Haberlesme, exe bilgileri Akim Vision.
