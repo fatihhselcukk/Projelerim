@@ -5,6 +5,11 @@ dosyasina tasi.
 
 ## 2026-12-02
 
+### v0.5.4 - Anahtar kutulari kaldirildi
+
+- Kucuk kontrollerde Region yuvarlatma tirtikli gorunuyor (kullanici begenmedi): toggle dugmeleri Flat + BorderSize 0 + zemin rengi.
+  Kural: ~30 px alti kutularda Region ile yuvarlatma yapma; ya kutuyu kaldir ya keskin birak. ComboBox yuvarlatilmaz.
+
 ### v0.5.3 - Yuvarlak koseler
 
 - Rounded.cs: Apply(control, radius, border func, corners, width) -> BorderStyle None, Region (SizeChanged'de yenilenir),

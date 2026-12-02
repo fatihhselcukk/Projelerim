@@ -28,6 +28,7 @@ Program acildi, yeni acilis ekrani gercek acilista goruldu.
 
 ## Son Degisiklikler
 
+- 2026-12-02 - v0.5.4 anahtar kutulari kaldirildi; kucuk kutularda yuvarlatma yok.
 - 2026-12-02 - v0.5.3 yuvarlak koseler (Rounded.cs, 8/6/4 px).
 - 2026-12-02 - v0.5.2 ana ekran: sonuc cubugu, sekmeler, referans detaylari.
 - 2026-12-02 - v0.5.1 durum paneli: kart + nokta + durum yazisi (Bagli/Aktif/Hazir).
