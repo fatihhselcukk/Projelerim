@@ -28,10 +28,10 @@ SiLite_Kaynak/
     lib/                         <- referans DLL'ler
     Resources/                   <- resimler
     Properties/
-    bin/x64/Debug/               <- cikti + calisma dosyalari (git disi)
+    bin/x64/Debug/               <- cikti + calisma dosyalari (git'te)
 ```
 
-## Calisma Zamani Dosyalari (exe yaninda, git disi)
+## Calisma Zamani Dosyalari (exe yaninda, bin\x64\Debug, git'te)
 
 Config.cfg, Devices.dev (cihaz listesi), ProfinetDatabase.dtb (PLC sinyal tablosu),
 Calib/, Database/ (pattern resimleri), Models/, License/, yerel DLL'ler

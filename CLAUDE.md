@@ -3,7 +3,22 @@
 Bu dosya, AI ajaninin projeye az token harcayarak girmesi ve calisma stilini
 korumasi icin ana protokoldur.
 
+## Ortak çalışma (birden çok kişi)
+
+Bu projede birden çok kişi çalışır. **Ortak pano: [`ORTAK_CALISMA.md`](ORTAK_CALISMA.md)** — ekip, kim ne yapıyor, mesajlar ve kim ne güncelledi orada.
+
+- Oturum başında `git pull` yapılır ve `ORTAK_CALISMA.md` okunur (özellikle **Şu an kim ne yapıyor** ve **Mesajlar**). Size yazılmış açık mesaj varsa kullanıcıya bildirilir.
+- **Yeni kullanıcı** (`gh auth status` / `git config user.name` ekip tablosunda yoksa): ekip tablosuna satır eklenir, `.ai/users/<GitHub-adı>.md` mevcut şablonla açılır ve kullanıcıya kendi dalını (`wip/<github-adı>`) açması söylenir.
+- İşe başlarken **Şu an kim ne yapıyor** tablosuna satır eklenir; başkasının çalıştığı dosyalara dokunmadan önce kullanıcıya sorulur.
+- Anlamlı iş bitince **Güncellemeler** listesinin en üstüne tek satır eklenir (**Değişen:** alanına değişen dosyalar/klasörler ve commit kısa kimliği yazılır — zorunlu), tablodaki satır silinir, `commit` + `push` yapılır. Aynı iş `.ai/users/<GitHub-adı>.md` **Güncellemeler** listesine de tek satır yazılır.
+- Herkes kendi dalında çalışır ve doğrudan `push` eder; PR/onay gerekmez, `main`'e kendisi birleştirebilir. Şart: her değişiklik ORTAK_CALISMA **Güncellemeler**'e kaydedilir. `push --force` yasak.
+- **Push zamanı (kural 7):** sabit saat yok. Ajan büyük bir değişiklik bitip derleme geçince kendi dalına push eder ve kullanıcıya haber verir; kullanıcı unutmuşsa hatırlatır. Push'tan önce `git fetch` + yeni commit'ler ve pano okunur; yeni güncelleme varsa önce alınır ve kullanıcıya söylenir. Her push'ta Güncellemeler satırı zorunlu.
+- **Ortak sürüm (kural 8):** `main`'e kod güncellemesi göndermeden önce `git pull origin main` yap, sonra `SiLite_Kaynak/SiLite/Properties/AssemblyInfo.cs` içindeki `AssemblyVersion`/`AssemblyFileVersion`'ı ortaktakinden büyük yap (özellik: ikinci hane, düzeltme: üçüncü hane) ve Güncellemeler satırına sürümü yaz.
+- **Kuralları yalnız depo sahibi `omeryilmaz92` değiştirir:** bu *Ortak çalışma* bölümü, `ORTAK_CALISMA.md` içindeki *Çalışma kuralları* ve `.ai/RULES.md` başındaki ortak çalışma kuralı. Aktif kullanıcı (`gh auth status` / `git config user.name`) `omeryilmaz92` değilse ajan bu metinleri **değiştirmez**; kullanıcı değişiklik isterse öneriyi `ORTAK_CALISMA.md` **Mesajlar** bölümüne Ömer'e mesaj olarak yazar.
+
 ## Oturum Baslangici
+
+0. `git pull` + [`ORTAK_CALISMA.md`](ORTAK_CALISMA.md) (yukaridaki ortak calisma kurallari).
 
 ### Compact sonrasi
 

@@ -27,6 +27,8 @@ calisma kurallarini tutar. Kaynak kod burada degildir.
 
 | Dosya | Icerik | Ne zaman okunur |
 |-------|--------|-----------------|
+| [`../ORTAK_CALISMA.md`](../ORTAK_CALISMA.md) | **Ekip panosu:** ekip, kim ne yapiyor, mesajlar, kim ne guncelledi | Her oturum basinda (once bu) |
+| `users/<GitHub-adi>.md` | Kisiye ozel guncelleme kaydi | Kendi isini yazarken |
 | `memory/SESSION_BRIEF.md` | Aktif durum, siradaki is, son build/test | Her oturum basinda |
 | `RULES.md` | Mimari kurallar, aktif plan, checklist | Gorev planlarken |
 | `memory/PROJECT_MEMORY.md` | Teknik referans, veri akisi, dizin haritasi | Ihtiyac aninda |

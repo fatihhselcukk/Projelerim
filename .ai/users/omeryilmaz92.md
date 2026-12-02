@@ -1,0 +1,17 @@
+# Kullanıcı: omeryilmaz92 (Ömer)
+
+| Alan | Değer |
+|---|---|
+| GitHub hesabı | `omeryilmaz92` — depo sahibi (`omeryilmaz92/Akim_Vision_Kamera_Program-`) |
+| Git yazar adı (commit) | `omeryilmaz92` |
+| Çalıştığı dal | `main` |
+| Rol / sorumluluk alanı | Genel geliştirme, kamera/PLC entegrasyonu |
+
+Commit geçmişini görmek için (repo kökünden): `git log --all --author=omeryilmaz92 --format="%ad %h %s" --date=short`
+
+## Güncellemeler
+
+En yeni en üstte. Her satır: tarih — ne yapıldı — doğrulama/kanıt — açık kalan.
+
+- **2026-12-02** — Derleme çıktısı (`bin/`, `obj/`) depoya eklendi; ekip panosu `ORTAK_CALISMA.md` açıldı (Milgor kuralları uyarlandı), `CLAUDE.md`, `.ai/RULES.md`, `.ai/INDEX.md` bağlandı. — belge — yok.
+- **2026-12-02** — Depo açıldı: SiLite kaynak kodu + AI hafıza sistemi (`b2b9f5a`). — belge — yok.
