@@ -148,71 +148,157 @@ namespace SiLite
 		}
 
 		/// <summary>
-		/// Sağ üst durum paneli: eşit aralıklı satırlar, sağa hizalı etiketler, yuvarlak köşeli ışıklar.
-		/// "Profinet Async" -> "Haberleşme" (ileride Profinet dışı haberleşme de olacak).
-		/// "Home Yap" kullanılmıyor, gizlendi (pnlProfinetMakeHome kodda duruyor).
+		/// Sağ üst durum paneli: eski etiket + ışık kutucukları gizlenir, panel üstüne çizilir.
+		/// Satır: renkli nokta, ad, sağda durum yazısı. Işık panelleri (BackColor) durum kaynağı olarak kalır.
+		/// "Profinet Async" -> "Haberleşme" (ileride Profinet dışı haberleşme de olacak); "Home Yap" kaldırıldı.
 		/// </summary>
 		private void StyleStatusPanel()
 		{
-			label4.Visible = false;
-			pnlProfinetMakeHome.Visible = false;
-
-			label2.Text = "Haberleşme";
-			label5.Text = "Cihaz Hazır";
-
-			var rows = new[]
+			statusRows = new[]
 			{
-				new { Label = label2, Led = (Control)pnlProfinetAsync,
-					Tip = "Haberleşme: cihazla (PLC) veri alışverişi oldukça yanıp söner. Sönük kalıyorsa bağlantı yok." },
-				new { Label = label3, Led = (Control)pnlProfinetStartMeas,
-					Tip = "Ölçüme Başla: cihazdan ölçüm başlat sinyali geldiğinde yanar." },
-				new { Label = label5, Led = (Control)pnlProfinetDeviceReady,
-					Tip = "Cihaz Hazır: cihaz (PLC) hazır sinyali verdiğinde yanar." },
-				new { Label = label6, Led = (Control)pnlDlServerReady,
-					Tip = "DL Server: derin öğrenme (anomali) sunucusu hazır olduğunda yeşil. Çift tıklayınca deneme sonucu gösterir." },
+				new StatusRow { Name = "Haberleşme", Led = pnlProfinetAsync, Kind = 0,
+					Tip = "Haberleşme: cihazla (PLC) veri alışverişi. Son 2 sn içinde veri geldiyse Bağlı." },
+				new StatusRow { Name = "Ölçüme Başla", Led = pnlProfinetStartMeas, Kind = 1,
+					Tip = "Ölçüme Başla: cihazdan ölçüm başlat sinyali geldiğinde Aktif." },
+				new StatusRow { Name = "Cihaz Hazır", Led = pnlProfinetDeviceReady, Kind = 1,
+					Tip = "Cihaz Hazır: cihaz (PLC) hazır sinyali verdiğinde Aktif." },
+				new StatusRow { Name = "DL Server", Led = pnlDlServerReady, Kind = 2,
+					Tip = "DL Server: derin öğrenme (anomali) sunucusu. Çift tıklayınca deneme sonucu gösterir." },
 			};
-
-			Font font = new Font("Segoe UI", 12f, FontStyle.Regular, GraphicsUnit.Point);
-			ToolTip tip = new ToolTip(components);
-			const int labelRight = 150, ledW = 34, ledH = 16, rowH = 30;
-			int top = (panel1.ClientSize.Height - rows.Length * rowH) / 2;
-			int left = (panel1.ClientSize.Width - (labelRight + 8 + ledW)) / 2;
-			for (int i = 0; i < rows.Length; i++)
+			foreach (Control c in new Control[] { label2, label3, label4, label5, label6,
+				pnlProfinetAsync, pnlProfinetStartMeas, pnlProfinetMakeHome, pnlProfinetDeviceReady, pnlDlServerReady })
 			{
-				var r = rows[i];
-				int cy = top + i * rowH + rowH / 2;
-				r.Label.AutoSize = false;
-				r.Label.Font = font;
-				r.Label.ForeColor = Color.FromArgb(220, 224, 230);
-				r.Label.TextAlign = ContentAlignment.MiddleRight;
-				r.Label.SetBounds(left, cy - 12, labelRight, 24);
-				r.Led.SetBounds(left + labelRight + 8, cy - ledH / 2, ledW, ledH);
-				// Sönükken zeminle karışmasın: ince çerçeve
-				r.Led.Paint += (s, e) =>
-				{
-					Control c = (Control)s;
-					e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-					using (var p = new System.Drawing.Drawing2D.GraphicsPath())
-					using (var pen = new Pen(Color.FromArgb(90, 100, 115), 1.5f))
-					{
-						float d = c.Height - 2;
-						p.AddArc(1, 1, d, d, 90, 180);
-						p.AddArc(c.Width - d - 1, 1, d, d, 270, 180);
-						p.CloseFigure();
-						e.Graphics.DrawPath(pen, p);
-					}
-				};
-				using (var path = new System.Drawing.Drawing2D.GraphicsPath())
-				{
-					int d = ledH;
-					path.AddArc(0, 0, d, d, 90, 180);
-					path.AddArc(ledW - d, 0, d, d, 270, 180);
-					path.CloseFigure();
-					r.Led.Region = new Region(path);
-				}
-				tip.SetToolTip(r.Label, r.Tip);
-				tip.SetToolTip(r.Led, r.Tip);
+				IntPtr h = c.Handle; // gizli olsa da Invoke çalışsın
+				c.Visible = false;
 			}
+			foreach (StatusRow r in statusRows)
+			{
+				StatusRow row = r;
+				row.Led.BackColorChanged += (s, e) =>
+				{
+					if (row.Kind == 0 && IsLit(row.Led.BackColor)) row.LastLit = System.DateTime.Now;
+					panel1.Invalidate();
+				};
+			}
+			typeof(Panel).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+				.SetValue(panel1, true, null);
+			panel1.Paint += panel1_PaintStatus;
+
+			ToolTip tip = new ToolTip(components);
+			int lastRow = -2;
+			panel1.MouseMove += (s, e) =>
+			{
+				int i = StatusRowAt(e.Location);
+				if (i == lastRow) return;
+				lastRow = i;
+				tip.SetToolTip(panel1, i >= 0 ? statusRows[i].Tip : null);
+			};
+			panel1.DoubleClick += (s, e) =>
+			{
+				if (StatusRowAt(panel1.PointToClient(Cursor.Position)) == 3) pnlDlServerReady_DoubleClick(s, e);
+			};
+			// "Bağlı" süresi dolunca yazı güncellensin
+			System.Windows.Forms.Timer t = new System.Windows.Forms.Timer(components) { Interval = 500 };
+			t.Tick += (s, e) => panel1.Invalidate();
+			t.Start();
+		}
+
+		private class StatusRow
+		{
+			public string Name, Tip;
+			public Control Led;
+			public int Kind; // 0 = haberleşme (nabız), 1 = sinyal, 2 = sunucu
+			public System.DateTime LastLit = System.DateTime.MinValue;
+		}
+
+		private StatusRow[] statusRows;
+		private const int StatusTop = 30, StatusRowH = 25, StatusGap = 2;
+
+		private int StatusRowAt(Point p)
+		{
+			if (p.Y < StatusTop) return -1;
+			int i = (p.Y - StatusTop) / (StatusRowH + StatusGap);
+			return i < statusRows.Length ? i : -1;
+		}
+
+		private static bool IsLit(Color c)
+		{
+			return (c.G > 150 && c.G > c.R) || (c.R > 200 && c.G < 120);
+		}
+
+		private void panel1_PaintStatus(object sender, PaintEventArgs e)
+		{
+			Graphics g = e.Graphics;
+			g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+			g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+			int w = panel1.ClientSize.Width;
+			Color bg = panel1.BackColor;
+			Color rowBg = Color.FromArgb(Math.Min(255, bg.R + 9), Math.Min(255, bg.G + 10), Math.Min(255, bg.B + 12));
+			Color text = Color.FromArgb(222, 226, 232);
+			Color muted = Theme.MutedText;
+			Color green = Color.FromArgb(70, 205, 125);
+			Color red = Color.FromArgb(235, 90, 90);
+
+			using (Font head = new Font("Segoe UI", 8.25f, FontStyle.Bold))
+			using (Font name = new Font("Segoe UI", 10.5f))
+			using (Font state = new Font("Segoe UI", 9f, FontStyle.Bold))
+			{
+				TextRenderer.DrawText(g, "DURUM", head, new Point(12, 9), muted);
+				using (Pen line = new Pen(rowBg))
+					g.DrawLine(line, 60, 17, w - 12, 17);
+
+				for (int i = 0; i < statusRows.Length; i++)
+				{
+					StatusRow r = statusRows[i];
+					Color c = r.Led.BackColor;
+					bool lit = IsLit(c);
+					string word; Color col;
+					if (r.Kind == 0)
+					{
+						bool ok = lit || (System.DateTime.Now - r.LastLit).TotalSeconds < 2;
+						word = ok ? "Bağlı" : "Yok"; col = ok ? green : muted;
+					}
+					else if (r.Kind == 2)
+					{
+						bool ok = c.G > 150 && c.G > c.R;
+						word = ok ? "Hazır" : "Kapalı"; col = ok ? green : red;
+					}
+					else
+					{
+						word = lit ? "Aktif" : "Bekliyor"; col = lit ? green : muted;
+					}
+
+					Rectangle rr = new Rectangle(8, StatusTop + i * (StatusRowH + StatusGap), w - 16, StatusRowH);
+					using (var path = RoundRect(rr, 6))
+					using (var b = new SolidBrush(rowBg))
+						g.FillPath(b, path);
+
+					int cx = rr.X + 14, cy = rr.Y + rr.Height / 2;
+					bool on = col != muted;
+					if (on)
+						using (var glow = new SolidBrush(Color.FromArgb(55, col)))
+							g.FillEllipse(glow, cx - 8, cy - 8, 16, 16);
+					using (var dot = new SolidBrush(on ? col : Color.FromArgb(80, 88, 100)))
+						g.FillEllipse(dot, cx - 4.5f, cy - 4.5f, 9, 9);
+
+					TextRenderer.DrawText(g, r.Name, name, new Rectangle(rr.X + 28, rr.Y, rr.Width - 100, rr.Height), text,
+						TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.NoPadding);
+					TextRenderer.DrawText(g, word, state, new Rectangle(rr.Right - 80, rr.Y, 72, rr.Height), col,
+						TextFormatFlags.VerticalCenter | TextFormatFlags.Right | TextFormatFlags.NoPadding);
+				}
+			}
+		}
+
+		private static System.Drawing.Drawing2D.GraphicsPath RoundRect(Rectangle r, int radius)
+		{
+			int d = radius * 2;
+			var p = new System.Drawing.Drawing2D.GraphicsPath();
+			p.AddArc(r.X, r.Y, d, d, 180, 90);
+			p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+			p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+			p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+			p.CloseFigure();
+			return p;
 		}
 
 		private void Form1_Load(object sender, EventArgs e)
