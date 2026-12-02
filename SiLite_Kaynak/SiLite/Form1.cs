@@ -103,6 +103,28 @@ namespace SiLite
 			brandHeader.Bounds = pBoxLogo.Bounds;
 			Controls.Add(brandHeader);
 			brandHeader.BringToFront();
+			// Pencerenin başlık çubuğu yok: sol üst panelden ve boş zeminden tutup sürüklenebilsin
+			brandHeader.MouseDown += DragWindow_MouseDown;
+			MouseDown += DragWindow_MouseDown;
+			pnlInfo.MouseDown += DragWindow_MouseDown;
+			panel1.MouseDown += DragWindow_MouseDown;
+		}
+
+		[DllImport("user32.dll")]
+		private static extern bool ReleaseCapture();
+
+		[DllImport("user32.dll")]
+		private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+
+		private void DragWindow_MouseDown(object sender, MouseEventArgs e)
+		{
+			if (e.Button != MouseButtons.Left || WindowState == FormWindowState.Maximized)
+			{
+				return;
+			}
+			// Windows'a "başlık çubuğundan tutuldu" mesajı: sürükleme Windows'un kendi mekanizmasıyla
+			ReleaseCapture();
+			SendMessage(Handle, 0xA1 /* WM_NCLBUTTONDOWN */, (IntPtr)2 /* HTCAPTION */, IntPtr.Zero);
 		}
 
 		private BrandHeader brandHeader;

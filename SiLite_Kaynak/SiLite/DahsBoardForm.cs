@@ -130,10 +130,9 @@ namespace SiLite
 			btnResetCounters.FlatAppearance.MouseOverBackColor = Theme.RaisedHigh;
 			btnResetCounters.BackColor = Color.FromArgb(25, 25, 25);
 			btnResetCounters.ForeColor = SystemColors.ButtonFace;
-			btnResetCounters.Font = new Font("Segoe UI Symbol", 18f, FontStyle.Bold);
-			btnResetCounters.Padding = new Padding(0);
-			btnResetCounters.Text = "↺";
-			btnResetCounters.TextAlign = ContentAlignment.MiddleCenter;
+			// Simge yazı karakteriyle değil çizimle: her zaman tam ortada
+			btnResetCounters.Text = "";
+			btnResetCounters.Paint += btnResetCounters_Paint;
 			btnResetCounters.Location = new Point(1190, 17);
 			btnResetCounters.Size = new Size(34, 34);
 			btnResetCounters.TabStop = false;
@@ -142,6 +141,35 @@ namespace SiLite
 			new ToolTip(components).SetToolTip(btnResetCounters, "Sayaçları sıfırla (Toplam / Go / No Go)");
 			pnlCycleInfo.Controls.Add(btnResetCounters);
 			btnResetCounters.BringToFront();
+		}
+
+		/// <summary>Düğmenin ortasına saat yönünün tersine dairesel ok (sıfırla) çizer.</summary>
+		private void btnResetCounters_Paint(object sender, PaintEventArgs e)
+		{
+			Button button = (Button)sender;
+			Graphics g = e.Graphics;
+			g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+			const float r = 8f;
+			// Ok ucu sağa taştığı için daire 2 px sola: simge görsel olarak ortada durur
+			float cx = button.ClientSize.Width / 2f - 2f;
+			float cy = button.ClientSize.Height / 2f;
+			Color color = button.Enabled ? SystemColors.ButtonFace : Color.Gray;
+			using (Pen pen = new Pen(color, 2.2f))
+			using (SolidBrush brush = new SolidBrush(color))
+			{
+				// Yay: sağ üstte 60 derecelik boşluk; -60°'den saat yönünün tersine 0°'ye (sağ orta) gider
+				g.DrawArc(pen, cx - r, cy - r, r * 2f, r * 2f, -60f, -300f);
+				// Ok ucu yayın bittiği sağ ortada, yukarı (boşluğa) bakar
+				float ex = cx + r;
+				float ey = cy;
+				PointF[] head = new PointF[3]
+				{
+					new PointF(ex, ey - 5f),
+					new PointF(ex - 4.5f, ey + 1.5f),
+					new PointF(ex + 4.5f, ey + 1.5f)
+				};
+				g.FillPolygon(brush, head);
+			}
 		}
 
 		private void btnResetCounters_Click(object sender, EventArgs e)
