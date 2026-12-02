@@ -13,6 +13,8 @@ Commit geçmişini görmek için (repo kökünden): `git log --all --author=omer
 
 En yeni en üstte. Her satır: tarih — ne yapıldı — doğrulama/kanıt — açık kalan.
 
+- **2026-12-02** — v0.3.0: sol üst marka + CPU/GPU/RAM/KAYNAK göstergesi, sayaç sıfırlama düğmesi, pasif araç düğmeleri soluk, yeni açılış logosu. — build 0 hata, ekran görüntüsü — soluk düğmeler ekranda denenmedi; kaynak sızıntısı üretimde izlenecek.
+
 - **2026-12-02** — v0.2.0: AKM Vision tarzı yeni açılış ekranı ("Akım Vision"), yükleme adımları çubukta görünür; Milgor `milgor` remote'u bağlandı. — build 0 hata, gerçek açılış ekran görüntüsü — açılışta ~20 sn PLC bağlantı beklemesi.
 
 - **2026-12-02** — Kural netleştirildi: çalışmak için onay yok (tek şart Güncellemeler kaydı); kuralları yalnız depo sahibi değiştirir. Derleme 0 hata / 178 uyarı, program açıldı. — derleme — açılışta sürecin kapanma sebebi bilinmiyor.

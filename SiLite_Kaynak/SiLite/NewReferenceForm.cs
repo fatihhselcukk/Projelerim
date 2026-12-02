@@ -321,6 +321,8 @@ namespace SiLite
 		{
 			InitializeComponent();
 			newReferenceForm = this;
+			// Pasif araç düğmeleri soluk görünsün (aktif olunca eski haline döner)
+			DisabledLook.ApplyTree(this);
 			RefreshScaleFromCurrentSource();
 			pBoxProfile.MouseWheel += PBoxProfile_MouseWheel;
 			pBoxProfile.MouseDown += PBoxProfile_MouseDown;
