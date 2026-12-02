@@ -1,0 +1,40 @@
+#!/bin/sh
+# pi-cam NEOPIXEL_CMD koprusu (SiLite destek, 2026-12-01)
+# ws281x_pwm surucusu olmadigi icin LED halkasini Pi 5'in ws2812-pio
+# surucusu (/dev/leds0) uzerinden surer.
+# Kullanim: pi-cam-led R G B   -> tum LED'ler ayni renk (0-255)
+# PI_CAM_LED_ORDER piksel bayt sirasini belirler (varsayilan RGBW).
+
+DEV="${PI_CAM_LED_DEV:-/dev/leds0}"
+COUNT="${NEOPIXEL_LED_COUNT:-16}"
+ORDER="${PI_CAM_LED_ORDER:-RGBW}"
+
+clamp() {
+    v="${1:-0}"
+    case "$v" in ''|*[!0-9]*) v=0 ;; esac
+    [ "$v" -gt 255 ] && v=255
+    echo "$v"
+}
+
+R=$(clamp "$1"); G=$(clamp "$2"); B=$(clamp "$3"); W=0
+
+px=""
+for ch in $(echo "$ORDER" | sed 's/./& /g'); do
+    case "$ch" in
+        R) v=$R ;; G) v=$G ;; B) v=$B ;; W) v=$W ;; *) v=0 ;;
+    esac
+    px="$px\\$(printf '%03o' "$v")"
+done
+
+data=""
+i=0
+while [ "$i" -lt "$COUNT" ]; do
+    data="$data$px"
+    i=$((i + 1))
+done
+
+if [ ! -w "$DEV" ]; then
+    echo "pi-cam-led: $DEV bulunamadi veya yazilamiyor" >&2
+    exit 1
+fi
+printf "$data" > "$DEV"

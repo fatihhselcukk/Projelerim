@@ -1,0 +1,36 @@
+namespace SiLite
+{
+	public enum profinetMissions
+	{
+		parca_hazir,
+		device_ready,
+		olcumler_tamamlandi,
+		olcum_ok,
+		olcum_nok,
+		projector,
+		laser,
+		ring_light,
+		nok_kasa,
+		dogrulama,
+		alarm,
+		master_alarm,
+		sonraki_adim,
+		adim_hazir,
+		interrupt,
+		shift_x,
+		shift_y,
+		shift_z,
+		shift_rz,
+		shift_tx,
+		shift_ty,
+		shift_rx,
+		shift_ry,
+		shift_ok,
+		part_not_found,
+		machine_cycle,
+		teach_mode,
+		receipt_index,
+		rz_angle_offset,
+		dogrulama_yapildi
+	}
+}
