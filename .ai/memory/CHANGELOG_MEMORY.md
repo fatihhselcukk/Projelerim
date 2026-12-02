@@ -5,6 +5,10 @@ dosyasina tasi.
 
 ## 2026-12-02
 
+### v0.3.2 - Baslik alt yazisi
+
+- BrandHeader: "OLCUM SISTEMLERI" yerine "Endustriyel goruntu isleme / ve olcum sistemleri" (acilis ekraniyla ayni metin), surum etiketi 2. satirin saginda.
+
 ### v0.3.1 - Alt cubuk CPU/RAM kaldirildi
 
 - Form1_Load: updateFreeRam BackgroundWorker baslatilmiyor; `HideOldCpuRamIndicators` 8 kontrolu gizler,

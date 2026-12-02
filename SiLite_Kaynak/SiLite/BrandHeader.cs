@@ -256,15 +256,19 @@ namespace SiLite
 			{
 				g.DrawString("Akım Vision", titleFont, titleBrush, textX - 3, 8f);
 			}
-			using (Font subFont = new Font("Segoe UI", 7f, FontStyle.Bold))
-			using (SolidBrush subBrush = new SolidBrush(Theme.BrandBlue))
+			float line2Right;
+			using (Font subFont = new Font("Segoe UI", 7.5f))
+			using (SolidBrush subBrush = new SolidBrush(Theme.MutedText))
 			{
-				g.DrawString("ÖLÇÜM SİSTEMLERİ", subFont, subBrush, textX - 1, 35f);
+				g.DrawString("Endüstriyel görüntü işleme", subFont, subBrush, textX - 1, 34f);
+				g.DrawString("ve ölçüm sistemleri", subFont, subBrush, textX - 1, 47f);
+				line2Right = textX - 1 + g.MeasureString("ve ölçüm sistemleri", subFont).Width;
 			}
 			using (Font verFont = new Font("Segoe UI", 7.5f))
 			{
 				SizeF vs = g.MeasureString(version, verFont);
-				RectangleF pill = new RectangleF(textX, 49f, vs.Width + 6f, 14f);
+				// Sürüm etiketi ikinci alt yazı satırının sağında
+				RectangleF pill = new RectangleF(line2Right + 4f, 47f, vs.Width + 6f, 14f);
 				using (GraphicsPath pillPath = RoundedRect(Rectangle.Round(pill), 6))
 				using (SolidBrush pillBrush = new SolidBrush(Theme.Raised))
 				using (SolidBrush verBrush = new SolidBrush(Theme.MutedText))
