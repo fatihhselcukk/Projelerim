@@ -203,6 +203,31 @@ namespace SiLite
 			t.Start();
 		}
 
+		/// <summary>Üst bölüm ve alt bilgi çubuğu: yuvarlak köşeler (Rounded.cs ölçüleri).</summary>
+		private void ApplyRoundedCorners()
+		{
+			Func<Control, Color?> card = Rounded.Fixed(Theme.Raised);
+			Rounded.Apply(pnlMenu, Rounded.Card, card);
+			Rounded.Apply(panel1, Rounded.Card, card);
+			Rounded.Apply(pnlInfo, Rounded.Card, card);
+			Rounded.Apply(lblRunInfo, Rounded.Small);
+			pnlMain.BorderStyle = BorderStyle.None;
+			foreach (Control c in pnlMenu.Controls)
+			{
+				Button b = c as Button;
+				if (b == null) continue;
+				b.FlatAppearance.BorderSize = 0;
+				// Seçili menü düğmesi FlatStyle.Flat, diğerleri Popup (mevcut kod böyle işaretliyor)
+				Rounded.Apply(b, Rounded.Card, x => ((Button)x).FlatStyle == FlatStyle.Flat ? Theme.Accent : Theme.Raised,
+					Rounded.Corners.All, 2f);
+			}
+			foreach (Button b in new[] { btnExitApplication, btnInterruptCycle, btnRun })
+			{
+				b.FlatAppearance.BorderSize = 0;
+				Rounded.Apply(b, Rounded.Button);
+			}
+		}
+
 		private class StatusRow
 		{
 			public string Name, Tip;
@@ -314,6 +339,7 @@ namespace SiLite
 			// onları güncelleyen updateFreeRam döngüsü artık başlatılmıyor.
 			HideOldCpuRamIndicators();
 			StyleStatusPanel();
+			ApplyRoundedCorners();
 			FormInitialize.Report(88, "İletişim başlatılıyor (PLC arka planda bağlanır)…");
 			Communication.CreateAsSingleton();
 			Task.Run(() =>

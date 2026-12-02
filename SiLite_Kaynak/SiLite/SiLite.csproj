@@ -168,6 +168,7 @@
     <Compile Include="HikCamera.cs" />
     <Compile Include="Theme.cs" />
     <Compile Include="BrandHeader.cs" />
+    <Compile Include="Rounded.cs" />
     <Compile Include="DisabledLook.cs" />
   </ItemGroup>
   <ItemGroup>
