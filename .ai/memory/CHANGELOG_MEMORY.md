@@ -5,6 +5,15 @@ dosyasina tasi.
 
 ## 2026-12-02
 
+### v0.5.0 - Sayac cubugu, durum paneli, exe bilgileri
+
+- DahsBoardForm.LayoutCycleInfo: degerler Segoe UI 15.75, basliklar 14.25; genislikler TextRenderer ile olculur,
+  Toplam/Go/NoGo "999999" sigar; grup bosluklari pnlCycleInfo genisligine dagitilir (eski yerlesim tasiyordu).
+- Form1.StyleStatusPanel: label2 "Haberlesme", label5 "Cihaz Hazir", label4+pnlProfinetMakeHome gizli;
+  LED paneller Region ile hap sekli + Paint'te cerceve; tooltip aciklamalari.
+- AssemblyInfo: Title/Product/Trademark "Akim Vision", Company "Akim Metal".
+- KARAR: AssemblyName/namespace SiLite kalir - Config.cfg ikili (SiLite tur adlari iceriyor); SQL GSV_* ve SSH gsv dis sistem.
+
 ### v0.4.0 - Tema paletleri, PLC arka planda, uygulama simgesi
 
 - Theme.cs: renkler artik property; `Palettes` (lacivert, grafit, grafit-mavi, komur), static ctor exe yanindaki

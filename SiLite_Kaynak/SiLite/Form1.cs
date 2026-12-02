@@ -147,6 +147,74 @@ namespace SiLite
 			lblRunInfo.Width = pnlInfo.ClientSize.Width - lblRunInfo.Left - 12;
 		}
 
+		/// <summary>
+		/// Sağ üst durum paneli: eşit aralıklı satırlar, sağa hizalı etiketler, yuvarlak köşeli ışıklar.
+		/// "Profinet Async" -> "Haberleşme" (ileride Profinet dışı haberleşme de olacak).
+		/// "Home Yap" kullanılmıyor, gizlendi (pnlProfinetMakeHome kodda duruyor).
+		/// </summary>
+		private void StyleStatusPanel()
+		{
+			label4.Visible = false;
+			pnlProfinetMakeHome.Visible = false;
+
+			label2.Text = "Haberleşme";
+			label5.Text = "Cihaz Hazır";
+
+			var rows = new[]
+			{
+				new { Label = label2, Led = (Control)pnlProfinetAsync,
+					Tip = "Haberleşme: cihazla (PLC) veri alışverişi oldukça yanıp söner. Sönük kalıyorsa bağlantı yok." },
+				new { Label = label3, Led = (Control)pnlProfinetStartMeas,
+					Tip = "Ölçüme Başla: cihazdan ölçüm başlat sinyali geldiğinde yanar." },
+				new { Label = label5, Led = (Control)pnlProfinetDeviceReady,
+					Tip = "Cihaz Hazır: cihaz (PLC) hazır sinyali verdiğinde yanar." },
+				new { Label = label6, Led = (Control)pnlDlServerReady,
+					Tip = "DL Server: derin öğrenme (anomali) sunucusu hazır olduğunda yeşil. Çift tıklayınca deneme sonucu gösterir." },
+			};
+
+			Font font = new Font("Segoe UI", 12f, FontStyle.Regular, GraphicsUnit.Point);
+			ToolTip tip = new ToolTip(components);
+			const int labelRight = 150, ledW = 34, ledH = 16, rowH = 30;
+			int top = (panel1.ClientSize.Height - rows.Length * rowH) / 2;
+			int left = (panel1.ClientSize.Width - (labelRight + 8 + ledW)) / 2;
+			for (int i = 0; i < rows.Length; i++)
+			{
+				var r = rows[i];
+				int cy = top + i * rowH + rowH / 2;
+				r.Label.AutoSize = false;
+				r.Label.Font = font;
+				r.Label.ForeColor = Color.FromArgb(220, 224, 230);
+				r.Label.TextAlign = ContentAlignment.MiddleRight;
+				r.Label.SetBounds(left, cy - 12, labelRight, 24);
+				r.Led.SetBounds(left + labelRight + 8, cy - ledH / 2, ledW, ledH);
+				// Sönükken zeminle karışmasın: ince çerçeve
+				r.Led.Paint += (s, e) =>
+				{
+					Control c = (Control)s;
+					e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+					using (var p = new System.Drawing.Drawing2D.GraphicsPath())
+					using (var pen = new Pen(Color.FromArgb(90, 100, 115), 1.5f))
+					{
+						float d = c.Height - 2;
+						p.AddArc(1, 1, d, d, 90, 180);
+						p.AddArc(c.Width - d - 1, 1, d, d, 270, 180);
+						p.CloseFigure();
+						e.Graphics.DrawPath(pen, p);
+					}
+				};
+				using (var path = new System.Drawing.Drawing2D.GraphicsPath())
+				{
+					int d = ledH;
+					path.AddArc(0, 0, d, d, 90, 180);
+					path.AddArc(ledW - d, 0, d, d, 270, 180);
+					path.CloseFigure();
+					r.Led.Region = new Region(path);
+				}
+				tip.SetToolTip(r.Label, r.Tip);
+				tip.SetToolTip(r.Led, r.Tip);
+			}
+		}
+
 		private void Form1_Load(object sender, EventArgs e)
 		{
 			FormInitialize.Report(70, "Kontrol ekranı ve kameralar hazırlanıyor…");
@@ -159,6 +227,7 @@ namespace SiLite
 			// Eski alt çubuk CPU/RAM göstergeleri kaldırıldı (sol üstteki BrandHeader gösteriyor);
 			// onları güncelleyen updateFreeRam döngüsü artık başlatılmıyor.
 			HideOldCpuRamIndicators();
+			StyleStatusPanel();
 			FormInitialize.Report(88, "İletişim başlatılıyor (PLC arka planda bağlanır)…");
 			Communication.CreateAsSingleton();
 			Task.Run(() =>

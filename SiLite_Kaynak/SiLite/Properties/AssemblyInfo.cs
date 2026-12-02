@@ -6,14 +6,14 @@ using System.Runtime.Versioning;
 using System.Security;
 using System.Security.Permissions;
 
-[assembly: AssemblyTitle("Smart Inspect Lite")]
-[assembly: AssemblyDescription("Camera Control & Measurement Software")]
+[assembly: AssemblyTitle("Akım Vision")]
+[assembly: AssemblyDescription("Akım Vision - Endüstriyel görüntü işleme ve ölçüm sistemleri")]
 [assembly: AssemblyConfiguration("")]
-[assembly: AssemblyCompany("Rivion AI and Imaging Tech.")]
-[assembly: AssemblyProduct("Camera Software")]
-[assembly: AssemblyCopyright("Copyright ©  2026")]
-[assembly: AssemblyTrademark("Rivion")]
+[assembly: AssemblyCompany("Akım Metal")]
+[assembly: AssemblyProduct("Akım Vision")]
+[assembly: AssemblyCopyright("Copyright © 2026 Akım Metal")]
+[assembly: AssemblyTrademark("Akım Vision")]
 [assembly: ComVisible(false)]
 [assembly: Guid("de3dfd44-33ae-4acd-b089-aa918d4f87c0")]
-[assembly: AssemblyFileVersion("0.4.0.0")]
-[assembly: AssemblyVersion("0.4.0.0")]
+[assembly: AssemblyFileVersion("0.5.0.0")]
+[assembly: AssemblyVersion("0.5.0.0")]

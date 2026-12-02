@@ -13,6 +13,8 @@ Commit geçmişini görmek için (repo kökünden): `git log --all --author=omer
 
 En yeni en üstte. Her satır: tarih — ne yapıldı — doğrulama/kanıt — açık kalan.
 
+- **2026-12-02** — v0.5.0: sayaç çubuğu yazı tipleri eşit + 999999; durum paneli Haberleşme/Cihaz Hazır, Home Yap gizli; exe bilgileri Akım Vision. — build 0 hata, ekran görüntüsü — exe adı/namespace bilerek SiLite (Config.cfg uyumu).
+
 - **2026-12-02** — v0.4.0: grafit-mavi tema (seçildi), PLC arka planda (açılış ~1-3 sn), Akım uygulama simgesi, açılış köşeleri yumuşak. — build 0 hata, ekran görüntüleri — PLC bağlıyken denenmedi.
 
 - **2026-12-02** — v0.3.3: sürüm sağ üstte, başlık ortalı, sıfırlama simgesi düzeldi, pencere sürüklenebilir. — build 0 hata, ekran görüntüsü — sürükleme elle denenecek.
