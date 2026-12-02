@@ -28,7 +28,13 @@ namespace SiLite
 		private const int CriticalLevel = 8500;
 
 		private static readonly Color TitleColor = Color.FromArgb(232, 234, 238);
-		private static readonly Color BarBack = Color.FromArgb(10, 24, 39);
+		private static Color BarBack
+		{
+			get
+			{
+				return Theme.Well;
+			}
+		}
 		private static readonly Color BarStart = Color.FromArgb(29, 111, 184);
 		private static readonly Color BarEnd = Color.FromArgb(63, 169, 245);
 		private static readonly Color WarnColor = Color.FromArgb(232, 160, 40);

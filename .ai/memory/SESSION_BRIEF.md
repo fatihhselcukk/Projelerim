@@ -15,7 +15,7 @@ Kod: `SiLite_Kaynak/SiLite/`. Gecmis degisiklikler: `SiLite_Kaynak/DEGISIKLIKLER
 - [ ] "dogrulama" PLC sinyali icin gecerli adres (ProfinetDatabase.dtb).
 - [ ] PLC'de olmayan 7 sinyal: tanimla ya da SiLite'ta kapat.
 - [ ] Ekranda dene: satir dizilimi, HikCam150, Data Matrix Define, dogrulama akisi, LED renkleri.
-- [ ] Acilista ~20 sn PLC baglanti beklemesi (Communication.CreateAsSingleton) - kisaltilabilir mi?
+- [x] Acilista ~20 sn PLC beklemesi giderildi (v0.4.0, arka plan baglanti). PLC bagliyken dene.
 - [ ] Milgor'dan alinacak eklentiler belirlenecek (`git remote` adi `milgor`, salt okunur).
 - [ ] Uretimde KAYNAK (USER nesnesi) olcumden olcume artiyor mu izle; artiyorsa sizintiyi bul.
 - [x] Yeni Referans ekraninda soluk (pasif) dugmeler ekranda goruldu.
@@ -28,6 +28,7 @@ Program acildi, yeni acilis ekrani gercek acilista goruldu.
 
 ## Son Degisiklikler
 
+- 2026-12-02 - v0.4.0 grafit-mavi tema (tema.txt ile secilebilir), PLC arka planda, Akim simgesi.
 - 2026-12-02 - v0.3.0 sol ust marka + CPU/GPU/RAM/KAYNAK, sayac sifirlama, pasif dugmeler soluk.
 - 2026-12-02 - v0.2.0 AKM Vision tarzi acilis ekrani, yukleme adimlari cubukta.
 - 2026-12-02 - Git deposu, AI hafiza, ORTAK_CALISMA panosu.

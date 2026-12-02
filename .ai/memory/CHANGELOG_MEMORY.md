@@ -5,6 +5,17 @@ dosyasina tasi.
 
 ## 2026-12-02
 
+### v0.4.0 - Tema paletleri, PLC arka planda, uygulama simgesi
+
+- Theme.cs: renkler artik property; `Palettes` (lacivert, grafit, grafit-mavi, komur), static ctor exe yanindaki
+  tema.txt'yi okur, varsayilan grafit-mavi. RoyalBlue -> `Theme.Accent`. BrandBlue sabitleri duruyor.
+- Communication ctor: InitProfiNet Task.Run ile; Thread.Sleep(1000) yalniz seri port acilinca.
+  InitProfiNet Interlocked kilitli (Form1 yeniden baglanma dongusuyle cakismasin), govde InitProfiNetCore.
+- AkimVision.ico (16-256, PNG girdili) + csproj ApplicationIcon; Form1.Icon = ExtractAssociatedIcon.
+- FormInitialize: DWMWA_WINDOW_CORNER_PREFERENCE=ROUND + DWMWA_BORDER_COLOR; basarisizsa eski Region.
+- docs/tasarim/: tema ve acilis ekrani goruntuleri + README.
+- Olcum: ana pencere ~1 sn'de (onceden ~23 sn, PLC zaman asimi).
+
 ### v0.3.3 - Baslik hizasi, sifirlama simgesi, pencere surukleme
 
 - BrandHeader: surum etiketi sag ust, baslik + alt yazi logonun sagindaki sutunda ortali; Cursor = SizeAll.
