@@ -8,6 +8,7 @@ Her iş öncesi `git pull`, her iş sonrası buraya bir satır + `git push`.
 | GitHub | Kişi | Çalıştığı dal | Sorumluluk alanı |
 |---|---|---|---|
 | `omeryilmaz92` | Ömer (depo sahibi) | `main` | Genel geliştirme, kamera/PLC entegrasyonu |
+| `Mfyildiz98` | Furkan | `wip/Mfyildiz98` | Proje Geliştirme |
 
 Kişisel ayrıntılı kayıtlar: [`.ai/users/`](.ai/users/).
 
@@ -44,6 +45,8 @@ En yeni en üstte. Biçim: `**tarih — kimden → kime:** mesaj`. Cevap verince
 ## Güncellemeler
 
 En yeni en üstte. Biçim: `**tarih — kişi — dal** — ne yapıldı — **Değişen:** dosyalar/klasörler (commit kısa kimliği) — doğrulama — açık kalan` (`main`'e girdiyse yeni sürüm: `v0.2.0`). **Değişen** alanı zorunlu: değişikliğin yapıldığı dosyalar (çoksa klasör) yazılır; satıra bakan doğrudan o yere gider. Bir dosyanın tüm geçmişi: `git log --oneline -- <dosya>`.
+
+- **2026-12-03 — Mfyildiz98 — wip/Mfyildiz98** — Furkan ekibe katıldı: ekip tablosuna satır eklendi, kişisel kayıt dosyası ve `wip/Mfyildiz98` dalı açıldı. Kod değişmedi, sürüm aynı (0.6.0). — **Değişen:** `ORTAK_CALISMA.md` (Ekip, Güncellemeler), `.ai/users/Mfyildiz98.md` (yeni) — belge — yok.
 
 - **2026-12-03 — omeryilmaz92 — main** — **v0.6.0** Reference Details'e **Shift_Z** satırı eklendi (sıra X, Y, Z, RZ). Değer, PLC'ye zaten gönderilen `zValue` (robot listesinde `tZ`); X/Y/RZ'nin yazıldığı üç yerde Z de yazılıyor. — **Değişen:** `SiLite_Kaynak/SiLite/DahsBoardForm.cs` (`lblShiftZ`, `AddShiftZLabel`), `DataExport.cs`, `Properties/AssemblyInfo.cs` — build 0 hata, ekran görüntüsü; gerçek ölçümle Z değeri görülmedi.
 
