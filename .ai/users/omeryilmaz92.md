@@ -13,6 +13,8 @@ Commit geçmişini görmek için (repo kökünden): `git log --all --author=omer
 
 En yeni en üstte. Her satır: tarih — ne yapıldı — doğrulama/kanıt — açık kalan.
 
+- **2026-12-03** — v0.5.5: Save As -> kaydet simgesi, simge sırasına taşındı; Kaydet/Düzenle/Sil seçim yokken soluk. — build 0 hata, ekran görüntüsü — yok.
+
 - **2026-12-02** — v0.5.4: anahtarların çevresindeki kutu kaldırıldı; foto + listeler keskin. — build 0 hata, ekran görüntüsü — yok.
 
 - **2026-12-02** — v0.5.3: tüm paneller/düğmeler yuvarlak köşe (Rounded.cs; 8/6/4 px). — build 0 hata, ekran görüntüsü — ComboBox kenarı köşeli.

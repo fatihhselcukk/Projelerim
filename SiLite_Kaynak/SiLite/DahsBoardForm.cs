@@ -168,7 +168,8 @@ namespace SiLite
 					r.Item3.Top = cy - r.Item3.Height / 2;
 			}
 			lblShiftX.Text = "Shift_X :";
-			foreach (Button b in new[] { btnGetHDR, btnLaserAdjust, btnSaveAsReference })
+			MoveSaveAsToIconRow();
+			foreach (Button b in new[] { btnGetHDR, btnLaserAdjust })
 			{
 				b.UseVisualStyleBackColor = false;
 				b.FlatStyle = FlatStyle.Flat;
@@ -202,7 +203,7 @@ namespace SiLite
 			Rounded.Apply(btnResetCounters, Rounded.Small, card);
 			Rounded.Apply(btnShowTolerances, Rounded.Button, null, Rounded.Corners.Left);
 			Rounded.Apply(btnShowSteps, Rounded.Button, null, Rounded.Corners.Right);
-			foreach (Button b in new[] { btnGetHDR, btnLaserAdjust, btnSaveAsReference })
+			foreach (Button b in new[] { btnGetHDR, btnLaserAdjust })
 			{
 				b.FlatAppearance.BorderSize = 0;
 				Rounded.Apply(b, Rounded.Small, Rounded.Fixed(Theme.RaisedHigh));
@@ -218,6 +219,43 @@ namespace SiLite
 				b.UseVisualStyleBackColor = false;
 				b.Cursor = Cursors.Hand;
 			}
+		}
+
+		/// <summary>
+		/// "Save As" (referansı kopyala) yazılı düğme yerine kaydet simgesi; Yenile / Düzenle / Kaydet / Sil sırasıyla
+		/// referans listesinin sağına. Liste bir düğme genişliği kısalır.
+		/// </summary>
+		private void MoveSaveAsToIconRow()
+		{
+			const int step = 35;
+			cbSelectReference.Width -= step;
+			btnRefreshReference.Left -= step;
+			btnEditReference.Left -= step;
+			btnSaveAsReference.Text = "";
+			// Simgenin açık mavi dolgusu şeffaf: diğer simgeler gibi düğme zemini görünsün
+			Bitmap icon = new Bitmap(Resources.icons8_Save_100px);
+			for (int y = 0; y < icon.Height; y++)
+				for (int x = 0; x < icon.Width; x++)
+				{
+					Color c = icon.GetPixel(x, y);
+					if (c.A > 0 && Math.Abs(c.R - 0xDF) < 14 && Math.Abs(c.G - 0xF0) < 14 && Math.Abs(c.B - 0xFE) < 14)
+						icon.SetPixel(x, y, Color.Transparent);
+				}
+			btnSaveAsReference.BackgroundImage = icon;
+			btnSaveAsReference.BackgroundImageLayout = ImageLayout.Zoom;
+			btnSaveAsReference.FlatStyle = btnEditReference.FlatStyle;
+			btnSaveAsReference.UseVisualStyleBackColor = btnEditReference.UseVisualStyleBackColor;
+			btnSaveAsReference.SetBounds(btnEditReference.Left + step, btnEditReference.Top, btnEditReference.Width, btnEditReference.Height);
+			btnSaveAsReference.Cursor = Cursors.Hand;
+			// Referans seçili değilken (veya yetki yokken) soluk: Kaydet, Düzenle, Sil. Yenile hep aktif.
+			DisabledLook.Attach(btnSaveAsReference);
+			DisabledLook.Attach(btnEditReference);
+			DisabledLook.Attach(btnDelReference);
+			ToolTip tip = new ToolTip(components);
+			tip.SetToolTip(btnSaveAsReference, "Farklı kaydet: seçili referansı yeni bir adla kopyalar");
+			tip.SetToolTip(btnRefreshReference, "Referans listesini yenile");
+			tip.SetToolTip(btnEditReference, "Seçili referansı düzenle");
+			tip.SetToolTip(btnDelReference, "Seçili referansı sil");
 		}
 
 		/// <summary>Sonuç / adım sekmeleri: seçili olan vurgu renginde, diğeri sönük.</summary>

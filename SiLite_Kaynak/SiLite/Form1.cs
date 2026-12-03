@@ -1101,7 +1101,7 @@ namespace SiLite
 				if (DahsBoardForm.dashBoardForm != null && DahsBoardForm.dashBoardForm.cbSelectReference.SelectedItem != null)
 				{
 					DahsBoardForm.dashBoardForm.btnDelReference.Enabled = false;
-					DahsBoardForm.dashBoardForm.btnEditReference.Enabled = false;
+					DahsBoardForm.dashBoardForm.btnEditReference.Enabled = false; DahsBoardForm.dashBoardForm.btnSaveAsReference.Enabled = false;
 				}
 				break;
 			case 1:
@@ -1112,7 +1112,7 @@ namespace SiLite
 				if (DahsBoardForm.dashBoardForm != null && DahsBoardForm.dashBoardForm.cbSelectReference.SelectedItem != null)
 				{
 					DahsBoardForm.dashBoardForm.btnDelReference.Enabled = true;
-					DahsBoardForm.dashBoardForm.btnEditReference.Enabled = true;
+					DahsBoardForm.dashBoardForm.btnEditReference.Enabled = true; DahsBoardForm.dashBoardForm.btnSaveAsReference.Enabled = true;
 				}
 				break;
 			case 2:
@@ -1123,7 +1123,7 @@ namespace SiLite
 				if (DahsBoardForm.dashBoardForm != null && DahsBoardForm.dashBoardForm.cbSelectReference.SelectedItem != null)
 				{
 					DahsBoardForm.dashBoardForm.btnDelReference.Enabled = true;
-					DahsBoardForm.dashBoardForm.btnEditReference.Enabled = true;
+					DahsBoardForm.dashBoardForm.btnEditReference.Enabled = true; DahsBoardForm.dashBoardForm.btnSaveAsReference.Enabled = true;
 				}
 				break;
 			}
