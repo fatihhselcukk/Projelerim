@@ -5,6 +5,13 @@ dosyasina tasi.
 
 ## 2026-12-02
 
+### v0.5.5 (2026-12-03) - Referans kopyalama simgesi
+
+- btnSaveAsReference (mevcut kopyalama: DeepCloneReference + CopyReferenceDataFiles) Text bos, icons8_Save_100px
+  (DFF0FE dolgu calisma aninda seffaf), Edit'in yanina; cbSelectReference -35 px, Refresh/Edit -35 px.
+- DisabledLook.Attach: SaveAs, Edit, Del. Form1 yetki switch'inde SaveAs da Edit/Del ile birlikte.
+- Not: BackColor atamak UseVisualStyleBackColor'u false yapar (zemin koyulasti) -> atama yapma.
+
 ### v0.5.4 - Anahtar kutulari kaldirildi
 
 - Kucuk kontrollerde Region yuvarlatma tirtikli gorunuyor (kullanici begenmedi): toggle dugmeleri Flat + BorderSize 0 + zemin rengi.
