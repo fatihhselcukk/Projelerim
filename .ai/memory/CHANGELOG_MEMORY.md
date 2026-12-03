@@ -5,6 +5,11 @@ dosyasina tasi.
 
 ## 2026-12-02
 
+### v0.6.0 (2026-12-03) - Shift_Z
+
+- DahsBoardForm: public lblShiftZ (kodla eklenir, AddShiftZLabel), X/Y/Z/RZ 25 px aralik, sag kenar hizali.
+- DataExport: lblShiftRZ yazilan 3 yerde once lblShiftZ = zValue (robot listesi yolunda list3[0].tZ).
+
 ### v0.5.5 (2026-12-03) - Referans kopyalama simgesi
 
 - btnSaveAsReference (mevcut kopyalama: DeepCloneReference + CopyReferenceDataFiles) Text bos, icons8_Save_100px

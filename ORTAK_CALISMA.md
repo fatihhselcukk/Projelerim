@@ -45,6 +45,8 @@ En yeni en üstte. Biçim: `**tarih — kimden → kime:** mesaj`. Cevap verince
 
 En yeni en üstte. Biçim: `**tarih — kişi — dal** — ne yapıldı — **Değişen:** dosyalar/klasörler (commit kısa kimliği) — doğrulama — açık kalan` (`main`'e girdiyse yeni sürüm: `v0.2.0`). **Değişen** alanı zorunlu: değişikliğin yapıldığı dosyalar (çoksa klasör) yazılır; satıra bakan doğrudan o yere gider. Bir dosyanın tüm geçmişi: `git log --oneline -- <dosya>`.
 
+- **2026-12-03 — omeryilmaz92 — main** — **v0.6.0** Reference Details'e **Shift_Z** satırı eklendi (sıra X, Y, Z, RZ). Değer, PLC'ye zaten gönderilen `zValue` (robot listesinde `tZ`); X/Y/RZ'nin yazıldığı üç yerde Z de yazılıyor. — **Değişen:** `SiLite_Kaynak/SiLite/DahsBoardForm.cs` (`lblShiftZ`, `AddShiftZLabel`), `DataExport.cs`, `Properties/AssemblyInfo.cs` — build 0 hata, ekran görüntüsü; gerçek ölçümle Z değeri görülmedi.
+
 - **2026-12-03 — omeryilmaz92 — main** — Ayarlar gönderildi: programın kullandığı `SiLite_Kaynak/SiLite/bin/x64/Debug/Config.cfg` (bu PC'deki son hâli). Kod değişmedi, sürüm aynı (0.5.5). — **Değişen:** `SiLite_Kaynak/SiLite/bin/x64/Debug/Config.cfg` — belge.
 
 - **2026-12-03 — omeryilmaz92 — main** — **v0.5.5** Referans kopyalama: yazılı "Save As" düğmesi kaydet simgesine çevrildi (açık mavi dolgusu şeffaf) ve Yenile / Düzenle / Kaydet / Sil sırasıyla listenin yanına taşındı (liste 35 px kısaldı). Kaydet, Düzenle ve Sil reçete seçili değilken (veya operatör yetkisinde) soluk ve pasif; Yenile hep aktif. Yetki değişince Kaydet de Düzenle/Sil ile birlikte açılıp kapanıyor. Simgelere açıklama (tooltip) eklendi. — **Değişen:** `SiLite_Kaynak/SiLite/DahsBoardForm.cs` (`MoveSaveAsToIconRow`), `Form1.cs` (yetki durumları), `Properties/AssemblyInfo.cs` — build 0 hata, ekran görüntüsü.

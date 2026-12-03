@@ -194,6 +194,7 @@ namespace SiLite
 						}
 						DahsBoardForm.dashBoardForm.lblShiftX.Text = "Shift X : " + num;
 						DahsBoardForm.dashBoardForm.lblShiftY.Text = "Shift Y : " + num2;
+						if (DahsBoardForm.dashBoardForm.lblShiftZ != null) DahsBoardForm.dashBoardForm.lblShiftZ.Text = "Shift Z : " + zValue;
 						DahsBoardForm.dashBoardForm.lblShiftRZ.Text = "Shift RZ : " + num3;
 						Form1.isPLCDataSending = false;
 						mPoints = null;
@@ -362,6 +363,7 @@ namespace SiLite
 					}
 					DahsBoardForm.dashBoardForm.lblShiftX.Text = "Shift X : " + list3[0].tX;
 					DahsBoardForm.dashBoardForm.lblShiftY.Text = "Shift Y : " + list3[0].tY;
+					if (DahsBoardForm.dashBoardForm.lblShiftZ != null) DahsBoardForm.dashBoardForm.lblShiftZ.Text = "Shift Z : " + list3[0].tZ;
 					DahsBoardForm.dashBoardForm.lblShiftRZ.Text = "Shift RZ : " + list3[0].rZ;
 					Form1.isPLCDataSending = true;
 					Communication.isProfinetReadyToSend();
@@ -472,6 +474,7 @@ namespace SiLite
 					}
 					DahsBoardForm.dashBoardForm.lblShiftX.Text = "Shift X : " + num10;
 					DahsBoardForm.dashBoardForm.lblShiftY.Text = "Shift Y : " + num11;
+					if (DahsBoardForm.dashBoardForm.lblShiftZ != null) DahsBoardForm.dashBoardForm.lblShiftZ.Text = "Shift Z : " + zValue;
 					DahsBoardForm.dashBoardForm.lblShiftRZ.Text = "Shift RZ : " + num12;
 					Form1.isPLCDataSending = false;
 					mPoints = null;

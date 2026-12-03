@@ -168,6 +168,7 @@ namespace SiLite
 					r.Item3.Top = cy - r.Item3.Height / 2;
 			}
 			lblShiftX.Text = "Shift_X :";
+			AddShiftZLabel();
 			MoveSaveAsToIconRow();
 			foreach (Button b in new[] { btnGetHDR, btnLaserAdjust })
 			{
@@ -256,6 +257,31 @@ namespace SiLite
 			tip.SetToolTip(btnRefreshReference, "Referans listesini yenile");
 			tip.SetToolTip(btnEditReference, "Seçili referansı düzenle");
 			tip.SetToolTip(btnDelReference, "Seçili referansı sil");
+		}
+
+		public Label lblShiftZ;
+
+		/// <summary>Shift_Z satırı (zValue, PLC'ye zaten gönderiliyordu). Sıra X, Y, Z, RZ; 25 px aralık, sağ kenarlar hizalı.</summary>
+		private void AddShiftZLabel()
+		{
+			lblShiftZ = new Label
+			{
+				Name = "lblShiftZ",
+				AutoSize = true,
+				Font = lblShiftY.Font,
+				ForeColor = lblShiftY.ForeColor,
+				BackColor = lblShiftY.BackColor,
+				TextAlign = lblShiftY.TextAlign,
+				Text = "Shift_Z :"
+			};
+			gBoxRefDetails.Controls.Add(lblShiftZ);
+			int right = lblShiftY.Right;
+			Label[] rows = { lblShiftX, lblShiftY, lblShiftZ, lblShiftRZ };
+			for (int i = 0; i < rows.Length; i++)
+			{
+				rows[i].Top = 152 + i * 25;
+				rows[i].Left = right - rows[i].PreferredWidth;
+			}
 		}
 
 		/// <summary>Sonuç / adım sekmeleri: seçili olan vurgu renginde, diğeri sönük.</summary>
