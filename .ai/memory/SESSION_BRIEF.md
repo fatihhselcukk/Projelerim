@@ -28,6 +28,7 @@ Program acildi, yeni acilis ekrani gercek acilista goruldu.
 
 ## Son Degisiklikler
 
+- 2026-12-04 - v0.7.4 HDR Fusion Coverage 50 -> 0.5.
 - 2026-12-04 - v0.7.3 HDR kare karismasi/cokme giderildi, varsayilan 5 poz 0.0025-0.04 s, sure Run Info'da.
 - 2026-12-04 - v0.7.2 HDR Trig MIL yoksa OpenCV Mertens; acilista Live kapali; Live acikken Trig pasif.
 - 2026-12-04 - v0.7.1 USB kamera Trig/Live duzeltildi.

@@ -5,6 +5,10 @@ dosyasina tasi.
 
 ## 2026-12-02
 
+### v0.7.4 (2026-12-04) - HDR Fusion Coverage
+
+- hdrFusionCoverage 0..1 oran (UI varsayilanlari 0.05/0.5); Config.cs varsayilani ve Config.cfg 0.5. Sadece MIL yolu kullanir.
+
 ### v0.7.3 (2026-12-04) - HDR kare sirasi, varsayilan ayar, sure, cokme
 
 - DMM 37UX: ExposureTime 1 kare gecikmeli uygulanir. GetHdrImageCore pozlamayi bir kare onden yazar, ilk kareyi atar;
