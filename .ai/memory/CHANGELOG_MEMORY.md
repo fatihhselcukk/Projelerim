@@ -5,6 +5,12 @@ dosyasina tasi.
 
 ## 2026-12-02
 
+### v0.7.5 (2026-12-04) - Sensor ayarlari: kamera dali, Device Properties, Auto Exposure
+
+- SettingSensorForm.cBoxCameras_SelectedIndexChanged: Config.conf.cameraInfos dali eklendi (alanlar + btnCam1DevProperties).
+- btnCam1DevProperties_Click: ShowPropertyDialog sonrasi Camera.ReadCameraExposure -> camInfo.exposureTime + SaveConfigurations.
+- Camera.Init: VCDID_Exposure/VCDElement_Auto switch = false.
+
 ### v0.7.4 (2026-12-04) - HDR Fusion Coverage
 
 - hdrFusionCoverage 0..1 oran (UI varsayilanlari 0.05/0.5); Config.cs varsayilani ve Config.cfg 0.5. Sadece MIL yolu kullanir.

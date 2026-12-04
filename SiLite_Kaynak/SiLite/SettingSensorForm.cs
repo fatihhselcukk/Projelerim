@@ -335,7 +335,20 @@ namespace SiLite
 				int num2 = StartMeasurement.listCameras.FindIndex((Camera x) => x.camInfo.serial == camInfo.serial);
 				if (num2 != -1 && StartMeasurement.listCameras[num2].isCameraOnline)
 				{
-					StartMeasurement.listCameras[num2].OpenDeviceProperties();
+					Camera cam = StartMeasurement.listCameras[num2];
+					cam.OpenDeviceProperties();
+					// Pencerede değiştirilen pozlama programa da geçsin (yoksa HDR/Trig eski pozlamaya döner)
+					double exp = cam.ReadCameraExposure();
+					if (!double.IsNaN(exp) && exp > 0.0 && Math.Abs(exp - cam.camInfo.exposureTime) > 1e-9)
+					{
+						cam.camInfo.exposureTime = exp;
+						tbCamExpTime.Text = exp.ToString();
+						Config.SaveConfigurations();
+					}
+				}
+				else
+				{
+					UpdateErrorInfo.ShowOnRunInfo("Kamera bağlı değil, Device Properties açılamadı.", clearBeforeText: true, isFault: true);
 				}
 			}
 			else
@@ -365,6 +378,34 @@ namespace SiLite
 			{
 				tbCameraName.ReadOnly = false;
 				tbCamSerialNumber.ReadOnly = false;
+				// Normal kamera (TIS USB / DirectShow): bilgileri doldur, Device Properties'i aç
+				CamInfo ci = (Config.conf.cameraInfos != null) ? Config.conf.cameraInfos.Find((CamInfo x) => x.name == (string)cBoxCameras.SelectedItem) : null;
+				if (ci != null)
+				{
+					label4.Text = "Serial Number:";
+					tbCameraName.Text = ci.name;
+					tbCamSerialNumber.Text = ci.serial;
+					tbCamExpTime.Text = ci.exposureTime.ToString();
+					tbCamFPS.Text = ci.fps.ToString();
+					tbCamWidth.Text = ci.width.ToString();
+					tbCamHeight.Text = ci.height.ToString();
+					tbStereoPairYShift.Text = ci.stereoYShiftValue.ToString();
+					cbDirectShow.Checked = ci.directShowCam;
+					cbFlipVertical.Checked = ci.flipVertical;
+					cbFlipHorizontal.Checked = ci.flipHorizontal;
+					Camera cam = (StartMeasurement.listCameras != null) ? StartMeasurement.listCameras.Find((Camera x) => x.camInfo != null && x.camInfo.name == ci.name) : null;
+					bool online = cam != null && cam.isCameraOnline;
+					btnCam1DevProperties.Enabled = online && !ci.directShowCam;
+					btnApplyChanges.Enabled = true;
+					btnDelCamera.Enabled = true;
+					btnFirmwareUpdate.Enabled = false;
+					btnRestartPiCam.Enabled = false;
+					cbHdrEnable.Enabled = false;
+					tbHdrBrightness.Enabled = false;
+					tbHdrContrast.Enabled = false;
+					return;
+				}
+				btnCam1DevProperties.Enabled = false;
 				if (Devices.dev.listScanners != null)
 				{
 					int num = Devices.dev.listScanners.FindIndex((Scanner3D x) => x.Name == (string)cBoxCameras.SelectedItem);
