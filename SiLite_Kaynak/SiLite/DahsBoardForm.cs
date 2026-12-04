@@ -468,6 +468,17 @@ namespace SiLite
 		private void SetCameraSize()
 		{
 			cbCameras.Items.Clear();
+			// USB (The Imaging Source) kameralar
+			foreach (Camera cam in StartMeasurement.listCameras)
+			{
+				cbCameras.Items.Add(cam.camInfo.name);
+			}
+			// Bağlı ilk USB kamerayı seç (seçim değişince SelectedCamera atanır)
+			Camera online = StartMeasurement.listCameras.Find(x => x.isCameraOnline);
+			if (online != null && StartMeasurement.SelectedCamera == null)
+			{
+				cbCameras.SelectedItem = online.camInfo.name;
+			}
 			if (Devices.dev.listScanners != null)
 			{
 				for (int i = 0; i < Devices.dev.listScanners.Count; i++)
