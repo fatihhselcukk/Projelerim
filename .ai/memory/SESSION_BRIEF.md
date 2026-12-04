@@ -28,6 +28,7 @@ Program acildi, yeni acilis ekrani gercek acilista goruldu.
 
 ## Son Degisiklikler
 
+- 2026-12-04 - v0.7.1 USB kamera Trig/Live duzeltildi.
 - 2026-12-04 - v0.7.0 TIS USB kamera acilista baslatiliyor (Cam1 calisti, 25 FPS).
 - 2026-12-03 - v0.6.0 Shift_Z satiri (zValue).
 - 2026-12-03 - v0.5.5 referans kopyalama simgesi (Save As), secim yokken soluk.

@@ -537,6 +537,28 @@ namespace SiLite
 			}
 		}
 
+		/// <summary>
+		/// Tetik modunu aç/kapat. DMM 37UX gibi kameralar canlı akış sürerken Trigger Mode yazılmasına izin vermiyor
+		/// ("A set operation on a VCDProperty object failed"): akış durdurulur, mod yazılır, akış yeniden başlatılır.
+		/// </summary>
+		private void SetTriggerSwitch(bool on)
+		{
+			bool wasLive = icCamera.LiveVideoRunning;
+			if (wasLive) icCamera.LiveStop();
+			try
+			{
+				TriggerMode = (VCDSwitchProperty)icCamera.VCDPropertyItems.FindInterface(VCDIDs.VCDID_TriggerMode, VCDIDs.VCDElement_Value, VCDIDs.VCDInterface_Switch);
+				SoftwareTrigger = (VCDButtonProperty)icCamera.VCDPropertyItems.FindInterface(VCDIDs.VCDID_TriggerMode, VCDIDs.VCDElement_SoftwareTrigger, VCDIDs.VCDInterface_Button);
+				if (TriggerMode != null) TriggerMode.Switch = on;
+				else icCamera.DeviceTrigger = on;
+				deviceTriggerEnable = on;
+			}
+			finally
+			{
+				if (wasLive) icCamera.LiveStart();
+			}
+		}
+
 		public void DeviceTriggerEnable()
 		{
 			try
@@ -545,10 +567,7 @@ namespace SiLite
 				{
 					icCamera.Invoke((MethodInvoker)(() =>
 					{
-						TriggerMode = (VCDSwitchProperty)icCamera.VCDPropertyItems.FindInterface(VCDIDs.VCDID_TriggerMode, VCDIDs.VCDElement_Value, VCDIDs.VCDInterface_Switch);
-						SoftwareTrigger = (VCDButtonProperty)icCamera.VCDPropertyItems.FindInterface(VCDIDs.VCDID_TriggerMode, VCDIDs.VCDElement_SoftwareTrigger, VCDIDs.VCDInterface_Button);
-						TriggerMode.Switch = true;
-						deviceTriggerEnable = true;
+						SetTriggerSwitch(true);
 					}));
 				}
 			}
@@ -566,10 +585,7 @@ namespace SiLite
 				{
 					icCamera.Invoke((MethodInvoker)(() =>
 					{
-						TriggerMode = (VCDSwitchProperty)icCamera.VCDPropertyItems.FindInterface(VCDIDs.VCDID_TriggerMode, VCDIDs.VCDElement_Value, VCDIDs.VCDInterface_Switch);
-						SoftwareTrigger = (VCDButtonProperty)icCamera.VCDPropertyItems.FindInterface(VCDIDs.VCDID_TriggerMode, VCDIDs.VCDElement_SoftwareTrigger, VCDIDs.VCDInterface_Button);
-						TriggerMode.Switch = false;
-						deviceTriggerEnable = false;
+						SetTriggerSwitch(false);
 					}));
 				}
 			}
