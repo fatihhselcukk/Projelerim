@@ -28,6 +28,7 @@ Program acildi, yeni acilis ekrani gercek acilista goruldu.
 
 ## Son Degisiklikler
 
+- 2026-12-04 - Inceleme raporu docs/INCELEME_2026-12-04.md (34 bulgu); is listesi panoda. Ilk karar: MIL (4-1).
 - 2026-12-04 - v0.7.5 Sensor ayarlari Cam1 + Device Properties, Auto Exposure kapali.
 - 2026-12-04 - v0.7.4 HDR Fusion Coverage 50 -> 0.5.
 - 2026-12-04 - v0.7.3 HDR kare karismasi/cokme giderildi, varsayilan 5 poz 0.0025-0.04 s, sure Run Info'da.
