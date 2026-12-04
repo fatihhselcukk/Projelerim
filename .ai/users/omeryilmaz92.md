@@ -13,6 +13,7 @@ Commit geçmişini görmek için (repo kökünden): `git log --all --author=omer
 
 En yeni en üstte. Her satır: tarih — ne yapıldı — doğrulama/kanıt — açık kalan.
 
+- **2026-12-04** — v0.7.4: HDR Fusion Coverage 50 → 0.5 (0–1 oran). — Config.cfg okundu — yok.
 - **2026-12-04** — v0.7.3: HDR kare karışması (1 kare pozlama gecikmesi + paralel Trig) giderildi, varsayılan 5 poz 0.0025–0.04 s, süre Run Info'da, getImage çökme yarışı giderildi. — gerçek kamera, stres testi — yok.
 - **2026-12-04** — v0.7.2: HDR Trig MIL yoksa OpenCV ile birleştiriyor; açılışta Live kapalı; Live açıkken Trig pasif. — gerçek kamera, otomatik tıklama testi — MIL'li makinede denenmedi.
 - **2026-12-04** — v0.7.1: USB kamera Trig/Live düzeltildi (canlıdayken tetik modu yazılamıyordu). — gerçek kamera, otomatik tıklama testi — yok.

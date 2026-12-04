@@ -177,7 +177,8 @@ namespace SiLite
 
 		public bool whenMeasFinishedShowImage;
 
-		public double hdrFusionCoverage = 50.0;
+		// 0..1 arası oran (yalnız MIL HDR birleştirmesi kullanır; OpenCV yolu kullanmaz)
+		public double hdrFusionCoverage = 0.5;
 
 		public bool dlServerEnabled;
 
