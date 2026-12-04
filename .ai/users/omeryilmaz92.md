@@ -13,6 +13,7 @@ Commit geçmişini görmek için (repo kökünden): `git log --all --author=omer
 
 En yeni en üstte. Her satır: tarih — ne yapıldı — doğrulama/kanıt — açık kalan.
 
+- **2026-12-04** — Config.cfg güncel çalışma ayarlarıyla gönderildi (7b40afb). — değerler doğrulandı — yok.
 - **2026-12-04** — v0.7.6 Kamera açılışta Gain 0 dB, otomatik gain kapalı (a44b8b1). — derleme geçti, program açıldı — yok.
 
 - **2026-12-04** — Baştan sona inceleme + canlı deneme: 34 bulgu (`docs/INCELEME_2026-12-04.md`), pano "Yapılabilecek işler". — canlı UI testi + kod okuma — PLC bağlı ve kamera takılı uzun test yapılmadı.
