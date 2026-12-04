@@ -251,6 +251,31 @@ namespace SiLite
 					catch
 					{
 					}
+					// Gain her açılışta 0 dB, otomatik gain kapalı
+					try
+					{
+						VCDSwitchProperty gainAuto = (VCDSwitchProperty)icCamera.VCDPropertyItems.FindInterface(VCDGUIDs.VCDID_Gain, VCDGUIDs.VCDElement_Auto, VCDGUIDs.VCDInterface_Switch);
+						if (gainAuto != null)
+						{
+							gainAuto.Switch = false;
+						}
+						VCDAbsoluteValueProperty gainAbs = (VCDAbsoluteValueProperty)icCamera.VCDPropertyItems.FindInterface(VCDGUIDs.VCDID_Gain, VCDGUIDs.VCDElement_Value, VCDGUIDs.VCDInterface_AbsoluteValue);
+						if (gainAbs != null)
+						{
+							gainAbs.Value = Math.Max(0.0, gainAbs.RangeMin);
+						}
+						else
+						{
+							VCDRangeProperty gainRange = (VCDRangeProperty)icCamera.VCDPropertyItems.FindInterface(VCDGUIDs.VCDID_Gain, VCDGUIDs.VCDElement_Value, VCDGUIDs.VCDInterface_Range);
+							if (gainRange != null)
+							{
+								gainRange.Value = gainRange.RangeMin;
+							}
+						}
+					}
+					catch
+					{
+					}
 					((VCDAbsoluteValueProperty)icCamera.VCDPropertyItems.FindInterface(VCDGUIDs.VCDID_Exposure.ToString() + ":" + VCDGUIDs.VCDElement_Value.ToString() + ":" + VCDGUIDs.VCDInterface_AbsoluteValue.ToString())).Value = camInfo.exposureTime;
 					icCamera.DeviceTrigger = deviceTrigger;
 					icCamera.VideoFormat = format;
