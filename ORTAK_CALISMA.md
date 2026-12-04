@@ -97,7 +97,7 @@ Sıra önerisi yukarıdan aşağıya.
 - [ ] **3-2 / 3-3 (Düşük)** Index "Değiştir" boş; silinen reçete dashboard'da kalıyor.
 
 **Denenecekler**
-- [ ] Kamera takılıyken 1 saatlik çevrim testi (bellek, 2-3).
+- [ ] Kamera takılıyken 1 saatlik çevrim testi (bellek, 2-3). Kısa test yapıldı: 30 HDR'de tepe ~1 GB, sonra ~320 MB'a dönüyor; sızıntı görülmedi.
 - [ ] PLC bağlıyken uçtan uca akış ve bağlantı kopması.
 - [ ] MIL kararından sonra ölçüm ve kalibrasyon.
 
