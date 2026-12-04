@@ -142,11 +142,12 @@ namespace SiLite
 
 		public bool hdrImageEnable;
 
-		public int hdrImageSize;
+		// Varsayılan HDR: 5 poz, 0.0025 s -> 0.04 s (her adım 2 kat; normal pozlama 0.01 s ortada)
+		public int hdrImageSize = 5;
 
-		public double hdrLowExposure;
+		public double hdrLowExposure = 0.0025;
 
-		public double hdrHighExposure;
+		public double hdrHighExposure = 0.04;
 
 		public float expTimeProjector;
 
@@ -176,7 +177,7 @@ namespace SiLite
 
 		public bool whenMeasFinishedShowImage;
 
-		public double hdrFusionCoverage;
+		public double hdrFusionCoverage = 50.0;
 
 		public bool dlServerEnabled;
 
