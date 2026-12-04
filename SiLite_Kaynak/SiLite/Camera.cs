@@ -239,6 +239,18 @@ namespace SiLite
 				}
 				if (icCamera.Device != "")
 				{
+					// Otomatik pozlama açıksa kamera program/HDR pozlamalarını ezer: kapat
+					try
+					{
+						VCDSwitchProperty expAuto = (VCDSwitchProperty)icCamera.VCDPropertyItems.FindInterface(VCDGUIDs.VCDID_Exposure, VCDGUIDs.VCDElement_Auto, VCDGUIDs.VCDInterface_Switch);
+						if (expAuto != null)
+						{
+							expAuto.Switch = false;
+						}
+					}
+					catch
+					{
+					}
 					((VCDAbsoluteValueProperty)icCamera.VCDPropertyItems.FindInterface(VCDGUIDs.VCDID_Exposure.ToString() + ":" + VCDGUIDs.VCDElement_Value.ToString() + ":" + VCDGUIDs.VCDInterface_AbsoluteValue.ToString())).Value = camInfo.exposureTime;
 					icCamera.DeviceTrigger = deviceTrigger;
 					icCamera.VideoFormat = format;
@@ -344,6 +356,20 @@ namespace SiLite
 			if (icCamera != null)
 			{
 				icCamera.ShowPropertyDialog();
+			}
+		}
+
+		/// <summary>Kameradaki güncel pozlama (s); okunamazsa NaN.</summary>
+		public double ReadCameraExposure()
+		{
+			try
+			{
+				VCDAbsoluteValueProperty p = (VCDAbsoluteValueProperty)icCamera.VCDPropertyItems.FindInterface(VCDIDs.VCDID_Exposure + ":" + VCDIDs.VCDElement_Value + ":" + VCDIDs.VCDInterface_AbsoluteValue);
+				return (p != null) ? p.Value : double.NaN;
+			}
+			catch
+			{
+				return double.NaN;
 			}
 		}
 
