@@ -5,6 +5,15 @@ dosyasina tasi.
 
 ## 2026-12-02
 
+### v0.7.2 (2026-12-04) - HDR Trig (OpenCV), Live varsayilan kapali
+
+- Camera.GetHdrImage: StartMeasurement.MilSystem == M_NULL ise FuseHdrOpenCv (OpenCvSharp MergeMertens,
+  gri 8 bit -> 32F -> x255 8 bit). MIL hic baslatilmiyor (MilAllocate cagrilmiyor) ve bu PC'de kurulu degil.
+- FormInitialize.InitTisCameras: deviceTrigger: true (acilista Cam Live kapali).
+- DahsBoardForm: Live acikken Trig pasif (UpdateLiveToggleIcon), basilirsa run info uyarisi; Trig gorevi try/catch,
+  bitince pBoxCameraImage.Invalidate.
+- Dosyalar: Camera.cs, DahsBoardForm.cs, FormInitialize.cs, AssemblyInfo.cs, Config.cfg. Build 0 hata; gercek kamera testi.
+
 ### v0.7.1 (2026-12-04) - TIS Trig/Live
 
 - Camera.SetTriggerSwitch: LiveVideoRunning ise LiveStop -> TriggerMode.Switch -> LiveStart (DMM 37UX canli akista VCD set hatasi).

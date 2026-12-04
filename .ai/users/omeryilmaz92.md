@@ -13,6 +13,7 @@ Commit geçmişini görmek için (repo kökünden): `git log --all --author=omer
 
 En yeni en üstte. Her satır: tarih — ne yapıldı — doğrulama/kanıt — açık kalan.
 
+- **2026-12-04** — v0.7.2: HDR Trig MIL yoksa OpenCV ile birleştiriyor; açılışta Live kapalı; Live açıkken Trig pasif. — gerçek kamera, otomatik tıklama testi — MIL'li makinede denenmedi.
 - **2026-12-04** — v0.7.1: USB kamera Trig/Live düzeltildi (canlıdayken tetik modu yazılamıyordu). — gerçek kamera, otomatik tıklama testi — yok.
 
 - **2026-12-04** — v0.7.0: USB kamera (TIS) açılışta başlatılıyor; Cam1 (DMM 37UX178-ML) bağlandı. — gerçek kamera, 25 FPS canlı görüntü — ölçüm/kalibrasyonla henüz denenmedi.

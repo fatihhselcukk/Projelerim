@@ -2355,6 +2355,8 @@ namespace SiLite
 			if (cam == null) return;
 			bool live = cam.isCameraOnline && !cam.deviceTriggerEnable;
 			btnCamLiveToggle.BackgroundImage = live ? Resources.icons8_Toggle_On_100px : Resources.icons8_Toggle_Off_100px;
+			// Live açıkken Trig atılmaz (DirectShow kameraların tetik modu yok, onlarda Trig hep açık)
+			btnGetHDR.Enabled = !(live && !cam.camInfo.directShowCam);
 		}
 
 		private void btnSoftTrigTest_Click(object sender, EventArgs e)
@@ -2378,32 +2380,41 @@ namespace SiLite
 		{
 			if (StartMeasurement.SelectedCamera != null && StartMeasurement.SelectedCamera.isCameraOnline)
 			{
-				// Canlı moddayken Trig: önce tetik moduna geç (canlı durur), sonra tek kare çek
+				// Live açıkken Trig atılmaz: önce Cam Live kapatılmalı
 				Camera cam = StartMeasurement.SelectedCamera;
-				if (!cam.deviceTriggerEnable && !cam.camInfo.directShowCam && !Config.conf.hdrImageEnable)
+				if (!cam.deviceTriggerEnable && !cam.camInfo.directShowCam)
 				{
-					cam.DeviceTriggerEnable();
+					UpdateErrorInfo.ShowOnRunInfo("Live açıkken Trig atılamaz. Önce Cam Live'ı kapatın.", clearBeforeText: true, isFault: true);
 					UpdateLiveToggleIcon();
+					return;
 				}
 				Task.Run(() =>
 				{
-					if (StartMeasurement.isLaserEnable)
+					try
 					{
-						StartMeasurement.SelectedCamera.PushDeviceTrigger();
+						if (StartMeasurement.isLaserEnable)
+						{
+							StartMeasurement.SelectedCamera.PushDeviceTrigger();
+						}
+						else if (StartMeasurement.SelectedCamera.camInfo.directShowCam)
+						{
+							StartMeasurement.SelectedCamera.TriggerDirectShow();
+						}
+						else if (Config.conf.hdrImageEnable)
+						{
+							StartMeasurement.SelectedCamera.GetHdrImage();
+						}
+						else
+						{
+							StartMeasurement.SelectedCamera.PushDeviceTrigger();
+						}
 					}
-					else if (StartMeasurement.SelectedCamera.camInfo.directShowCam)
+					catch (Exception ex)
 					{
-						StartMeasurement.SelectedCamera.TriggerDirectShow();
-					}
-					else if (Config.conf.hdrImageEnable)
-					{
-						StartMeasurement.SelectedCamera.GetHdrImage();
-					}
-					else
-					{
-						StartMeasurement.SelectedCamera.PushDeviceTrigger();
+						UpdateErrorInfo.ShowOnRunInfo("Trig hatası: " + ex.Message, clearBeforeText: true, isFault: true);
 					}
 					refreshDashBoardImage = true; // çekilen kare ekrana gelsin
+					try { pBoxCameraImage.BeginInvoke((MethodInvoker)(() => pBoxCameraImage.Invalidate())); } catch { }
 				});
 			}
 			else if (StartMeasurement.SelectedScanner != null)
