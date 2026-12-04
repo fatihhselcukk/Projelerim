@@ -5,6 +5,15 @@ dosyasina tasi.
 
 ## 2026-12-02
 
+### v0.7.0 (2026-12-04) - TIS USB kamera baslatma
+
+- Kok neden: Camera.Init ve listCameras.Add kodda hic cagrilmiyordu (ILSpy ciktisinda da yok). Config.conf.cameraInfos doluyordu.
+- FormInitialize.InitTisCameras (internal static): directShowCam olmayan her CamInfo icin Camera + Init(format "Y800 (WxH)", flipVertical)
+  -> listCameras. Form1_Load basinda cagrilir (UpdateErrorInfo Form1.lblRunInfo istedigi icin FormInitialize_Shown'da DEGIL).
+- Camera.Init: icCamera.CreateControl() + LiveDisplay=false (forma eklenmeyen ICImagingControl).
+- DahsBoardForm.SetCameraSize: listCameras isimleri en basta; SelectedCamera yoksa ilk online kamera secilir.
+- Dogrulandi: DMM 37UX178-ML seri 47320454, 3072x2048 Y800, 25 FPS.
+
 ### v0.6.0 (2026-12-03) - Shift_Z
 
 - DahsBoardForm: public lblShiftZ (kodla eklenir, AddShiftZLabel), X/Y/Z/RZ 25 px aralik, sag kenar hizali.

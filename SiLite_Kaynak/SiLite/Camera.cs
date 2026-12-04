@@ -209,6 +209,9 @@ namespace SiLite
 			{
 				string[] array = new string[20];
 				icCamera = new ICImagingControl();
+				// Forma eklenmeden çalışsın: pencere tutamacı oluştur, canlı görüntü kontrolün kendisinde çizilmesin
+				icCamera.CreateControl();
+				icCamera.LiveDisplay = false;
 				for (int i = 0; i < icCamera.Devices.Length; i++)
 				{
 					icCamera.Devices[i].GetSerialNumber(out array[i]);

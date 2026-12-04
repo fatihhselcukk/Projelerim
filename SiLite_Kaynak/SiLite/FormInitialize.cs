@@ -107,6 +107,32 @@ namespace SiLite
 			Refresh();
 		}
 
+		/// <summary>
+		/// Ayarlarda kayıtlı (Config.conf.cameraInfos) The Imaging Source USB kameralarını başlatır ve
+		/// StartMeasurement.listCameras'a ekler. Orijinal kodda Camera.Init hiç çağrılmıyordu: kamera
+		/// ayarlardan eklenebiliyor ama açılışta bağlanmıyordu. Takılı olmayan kamera listeye çevrimdışı girer.
+		/// </summary>
+		internal static void InitTisCameras()
+		{
+			if (Config.conf.cameraInfos == null) return;
+			foreach (CamInfo ci in Config.conf.cameraInfos)
+			{
+				if (ci == null || ci.directShowCam) continue;
+				if (StartMeasurement.listCameras.Exists(x => x.camInfo.serial == ci.serial)) continue;
+				Camera cam = new Camera(ci);
+				try
+				{
+					string format = string.Format("Y800 ({0}x{1})", ci.width, ci.height);
+					cam.Init(isCropping: false, deviceTrigger: false, flipVertical: ci.flipVertical, format: format);
+				}
+				catch (Exception ex)
+				{
+					UpdateErrorInfo.ShowOnRunInfo(ci.name + " başlatılamadı: " + ex.Message, clearBeforeText: false, isFault: true);
+				}
+				StartMeasurement.listCameras.Add(cam);
+			}
+		}
+
 		private void FormInitialize_Shown(object sender, EventArgs e)
 		{
 			Step(3, "Ayarlar okunuyor…");

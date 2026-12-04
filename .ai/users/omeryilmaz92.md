@@ -13,6 +13,8 @@ Commit geçmişini görmek için (repo kökünden): `git log --all --author=omer
 
 En yeni en üstte. Her satır: tarih — ne yapıldı — doğrulama/kanıt — açık kalan.
 
+- **2026-12-04** — v0.7.0: USB kamera (TIS) açılışta başlatılıyor; Cam1 (DMM 37UX178-ML) bağlandı. — gerçek kamera, 25 FPS canlı görüntü — ölçüm/kalibrasyonla henüz denenmedi.
+
 - **2026-12-03** — v0.6.0: Shift_Z satırı eklendi (zValue / tZ). — build 0 hata, ekran görüntüsü — ölçümde Z değeri görülmedi.
 
 - **2026-12-03** — v0.5.5: Save As -> kaydet simgesi, simge sırasına taşındı; Kaydet/Düzenle/Sil seçim yokken soluk. — build 0 hata, ekran görüntüsü — yok.

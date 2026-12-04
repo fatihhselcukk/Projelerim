@@ -328,6 +328,9 @@ namespace SiLite
 
 		private void Form1_Load(object sender, EventArgs e)
 		{
+			FormInitialize.Report(68, "Kameralar bağlanıyor…");
+			// Run Info hazır olduktan sonra, kontrol ekranı kamera listesini doldurmadan önce
+			FormInitialize.InitTisCameras();
 			FormInitialize.Report(70, "Kontrol ekranı ve kameralar hazırlanıyor…");
 			dashBoardForm = new DahsBoardForm();
 			dashBoardForm.TopLevel = false;
