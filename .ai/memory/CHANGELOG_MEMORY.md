@@ -5,6 +5,13 @@ dosyasina tasi.
 
 ## 2026-12-02
 
+### 2026-12-04 - Inceleme raporu (kod degisikligi yok)
+
+- docs/INCELEME_2026-12-04.md: 34 bulgu, 7 faz. Kritik: MIL hic baslatilmiyor (MilAllocate cagrilmiyor);
+  PLC bagli degilken RunAll sonuc kismi plc.Write'ta (StartMeasurement:728) dusuyor; acilista PLC yoksa
+  CheckProfinetAsync return edip bir daha baglanmiyor.
+- ORTAK_CALISMA.md'ye "Yapilabilecek isler" bolumu eklendi.
+
 ### v0.7.5 (2026-12-04) - Sensor ayarlari: kamera dali, Device Properties, Auto Exposure
 
 - SettingSensorForm.cBoxCameras_SelectedIndexChanged: Config.conf.cameraInfos dali eklendi (alanlar + btnCam1DevProperties).

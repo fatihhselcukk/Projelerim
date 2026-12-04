@@ -42,9 +42,70 @@ Kişisel ayrıntılı kayıtlar: [`.ai/users/`](.ai/users/).
 
 En yeni en üstte. Biçim: `**tarih — kimden → kime:** mesaj`. Cevap verince altına girintili yaz; konu kapanınca `✔` koy.
 
+## Yapılabilecek işler
+
+Kaynak: [`docs/INCELEME_2026-12-04.md`](docs/INCELEME_2026-12-04.md). Her maddenin ayrıntısı, kod yeri ve öneri orada; numara rapordaki bulgu numarasıdır.
+
+**İş almak:**
+- Maddenin sonuna `— alan: <ad>` yaz.
+- **Şu an kim ne yapıyor** tablosuna satır ekle.
+
+**İş bitince:**
+- `[x]` yap.
+- Güncellemeler'e satır yaz.
+
+Sıra önerisi yukarıdan aşağıya.
+
+**0. Karar**
+- [ ] **4-1 (Kritik)** MIL hiç başlatılmıyor (`MilAllocate` çağrılmıyor). Kenar bulma, model, blob, OCR ve kalibrasyon çalışmıyor. Karar: üretim PC'lerine MIL runtime + açılışta başlatma mı, yoksa OpenCV'ye geçiş mi? Karar `DECISIONS.md`'ye yazılsın.
+
+**1. Hat güvenliği**
+- [ ] **4-2 (Kritik)** PLC'ye yazmadan önce bağlantı kontrolü (17 yer). Bağlı değilken ölçüm sonucu hiç işlenmiyor.
+- [ ] **6-1 (Kritik)** PLC yeniden bağlanma: açılışta PLC yoksa bir daha bağlanmıyor. Ayarlar > Bağlan okuma döngüsünü başlatmıyor ve ekranı donduruyor.
+- [ ] **6-2 (Yüksek)** Kapanış: onay sorulsun, PLC'de `device_ready` = 0 ve sinyaller sıfırlansın, `plc.Close()`, kamera durdurulsun.
+- [ ] **4-3 (Yüksek)** Aynı anda iki ölçüm başlamasın (▶ çift basma ve PLC "parça hazır" kenar algılama).
+- [ ] **4-4 (Yüksek)** Durdur çalışsın (`FindGeometry` `interruptReset`'i sıfırlamasın).
+- [ ] **1-2 (Yüksek)** İkinci kopya açılınca çalışan programı öldürmesin.
+- [ ] **7-3 (Yüksek)** Kalibrasyon Alt+F4 ile kapanınca ana pencere geri gelsin.
+
+**2. Veri güvenliği**
+- [ ] **7-1 (Yüksek)** Sayı girişlerinde ondalık ayırıcı (virgül/nokta): tek `ParseNumber` yardımcısı.
+- [ ] **7-4 (Orta)** Config.cfg güvenli yazım (geçici dosya + `.bak`).
+- [ ] **5-1 (Yüksek)** Run Info temizleme çalışmıyor, liste sınırsız büyüyor.
+- [ ] **1-3 (Yüksek)** Genel hata yakalayıcı + `logs/` günlük dosyası.
+- [ ] **5-2 (Yüksek)** XML sonuç dosyası bozulunca o günün kayıtları silinmesin.
+- [ ] **1-4 (Yüksek)** Çalışma klasörü = program klasörü (göreli yollar).
+
+**3. Doğru davranış**
+- [ ] **6-3 (Yüksek)** PLC okuma tip dönüşümleri (real, word, float).
+- [ ] **4-8 (Orta)** Doğrulama akışı kullanıcı ayarlarını (NOK'ta sonlandır, NOK imajı) ezmesin.
+- [ ] **4-5 (Orta)** Blob Finder adımı ölçümde çalışmıyor (koşul ters).
+- [ ] **4-6 (Orta)** Reçetedeki cihaz bağlı değilse ölçüm başlamasın (şu an ~21 sn bekliyor).
+- [ ] **1-1 (Yüksek)** Kamera yokken açılış mesaj kutusunda durmasın.
+- [ ] **3-1 (Orta)** Yeni Referans "imaj kaydet" USB kamerada kaydetmeden "başarılı" diyor.
+- [ ] **2-1 (Orta)** USB kamera söküp takılınca yeniden bağlansın.
+- [ ] **2-2 / 4-7 (Orta)** `Measure.ExecuteRoi`: null kontrolü sırası, MIL marker/buffer serbest bırakma.
+- [ ] **5-3 / 5-4 (Orta)** XML sonuç kaydı: her ölçümde tüm dosya yeniden yazılıyor; kültür ve eleman adı.
+- [ ] **6-4 / 6-5 (Orta)** PLC hata seli; Digital IO "Adresler" listesi boş görünüyor.
+- [ ] **4-9 (Orta)** NOK büyük ekranı modal: çevrimi bekletmesi isteniyor mu?
+
+**4. Yetki ve görünüm**
+- [ ] **7-2 (Yüksek)** Varsayılan admin; şifresiz gizli admin girişi; WCF ile yetki değiştirme.
+- [ ] **7-5 (Düşük)** Ayar ve kalibrasyon ekranlarında birim, etiket ve eski tema düzeltmeleri.
+- [ ] **7-6 (Düşük)** Görünen ama boş 25 düğme işleyicisi: gizle ya da yaz.
+- [ ] **1-5 / 3-4 (Orta/Düşük)** Bağlı olmayan cihazlar listede işaretlensin; test reçeteleri (`x`, `ss`) temizlensin.
+- [ ] **3-2 / 3-3 (Düşük)** Index "Değiştir" boş; silinen reçete dashboard'da kalıyor.
+
+**Denenecekler**
+- [ ] Kamera takılıyken 1 saatlik çevrim testi (bellek, 2-3).
+- [ ] PLC bağlıyken uçtan uca akış ve bağlantı kopması.
+- [ ] MIL kararından sonra ölçüm ve kalibrasyon.
+
 ## Güncellemeler
 
 En yeni en üstte. Biçim: `**tarih — kişi — dal** — ne yapıldı — **Değişen:** dosyalar/klasörler (commit kısa kimliği) — doğrulama — açık kalan` (`main`'e girdiyse yeni sürüm: `v0.2.0`). **Değişen** alanı zorunlu: değişikliğin yapıldığı dosyalar (çoksa klasör) yazılır; satıra bakan doğrudan o yere gider. Bir dosyanın tüm geçmişi: `git log --oneline -- <dosya>`.
+
+- **2026-12-04 — omeryilmaz92 — main** — Programın baştan sona incelemesi ve canlı denemesi (kod değişikliği yok, sürüm değişmedi). 34 bulgu faz faz raporlandı: 3 Kritik, 13 Yüksek, 15 Orta, 5 Düşük. Panoya **Yapılabilecek işler** bölümü eklendi. — **Değişen:** `docs/INCELEME_2026-12-04.md` (yeni), `ORTAK_CALISMA.md` (yeni bölüm), `.ai/RULES.md`, `.ai/memory/` — canlı: açılış, tüm menüler, ayar sekmeleri, kalibrasyon, Trig/HDR, ölçüm başlat/durdur (PLC hatası izi alındı); kod: açılış, kamera, ölçüm, PLC, kayıt, yetki.
 
 - **2026-12-04 — omeryilmaz92 — main** — **v0.7.5** Ayarlar > Sensör: (1) Aygıtlar'dan normal kamera (Cam1) seçilince alanlar boş kalıyordu ("UnNamedCamera") ve Device Properties pasifti — kamera dalı hiç yoktu; artık ad/seri/pozlama/FPS/boyut/flip dolduruluyor, kamera bağlıysa Device Properties açık. (2) Device Properties TIS kamera ayar penceresini (IC Capture'daki) açıyor; kapatınca orada değişen pozlama programa ve Config'e yazılıyor. (3) Kamera açılışında Auto Exposure kapatılıyor (açıktı; HDR/ölçüm pozlamalarını eziyordu). — **Değişen:** `SiLite_Kaynak/SiLite/SettingSensorForm.cs` (`cBoxCameras_SelectedIndexChanged`, `btnCam1DevProperties_Click`), `Camera.cs` (`Init`, `ReadCameraExposure`), `Properties/AssemblyInfo.cs` (e31a415) — build 0 hata; otomatik testte Cam1 seçildi, pencere açıldı, Exposure Auto kapalı görüldü.
 

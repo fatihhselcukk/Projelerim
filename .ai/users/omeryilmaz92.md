@@ -13,6 +13,7 @@ Commit geçmişini görmek için (repo kökünden): `git log --all --author=omer
 
 En yeni en üstte. Her satır: tarih — ne yapıldı — doğrulama/kanıt — açık kalan.
 
+- **2026-12-04** — Baştan sona inceleme + canlı deneme: 34 bulgu (`docs/INCELEME_2026-12-04.md`), pano "Yapılabilecek işler". — canlı UI testi + kod okuma — PLC bağlı ve kamera takılı uzun test yapılmadı.
 - **2026-12-04** — v0.7.5: Sensör ayarlarında Cam1 bilgileri + Device Properties (TIS ayar penceresi), Auto Exposure kapatıldı. — otomatik UI testi — yok.
 - **2026-12-04** — v0.7.4: HDR Fusion Coverage 50 → 0.5 (0–1 oran). — Config.cfg okundu — yok.
 - **2026-12-04** — v0.7.3: HDR kare karışması (1 kare pozlama gecikmesi + paralel Trig) giderildi, varsayılan 5 poz 0.0025–0.04 s, süre Run Info'da, getImage çökme yarışı giderildi. — gerçek kamera, stres testi — yok.
