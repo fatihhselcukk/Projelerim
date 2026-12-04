@@ -5,6 +5,11 @@ dosyasina tasi.
 
 ## 2026-12-02
 
+### 2026-12-04 - v0.7.6 Gain 0 dB
+
+- Camera.cs Init: Gain Auto kapali, Gain degeri 0 dB (Range ise min). Kamera sokup takilinca gain degismesin.
+- Build 0 hata, program acildi. Commit a44b8b1.
+
 ### 2026-12-04 - Inceleme raporu (kod degisikligi yok)
 
 - docs/INCELEME_2026-12-04.md: 34 bulgu, 7 faz. Kritik: MIL hic baslatilmiyor (MilAllocate cagrilmiyor);
