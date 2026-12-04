@@ -1321,6 +1321,8 @@ namespace SiLite
 		{
 		}
 
+		private int lastLiveFrame = -1;
+
 		private void tmrPBRefresher_Tick(object sender, EventArgs e)
 		{
 			if (!StartMeasurement.isNewReferenceAdding)
@@ -1334,6 +1336,17 @@ namespace SiLite
 							pBoxCameraImage.Refresh();
 						}));
 						oldImagePtr = StartMeasurement.SelectedPiCam.getImagePtr;
+					}
+				}
+				else if (StartMeasurement.SelectedCamera != null && StartMeasurement.SelectedCamera.isCameraOnline
+					&& !StartMeasurement.SelectedCamera.deviceTriggerEnable)
+				{
+					// USB kamera canlı modda: yeni kare geldikçe ekranı yenile
+					int frame = StartMeasurement.SelectedCamera.frameCounter;
+					if (frame != lastLiveFrame)
+					{
+						lastLiveFrame = frame;
+						pBoxCameraImage.Invalidate();
 					}
 				}
 				else if (refreshDashBoardImage)
@@ -2326,17 +2339,22 @@ namespace SiLite
 			}
 			else if (StartMeasurement.SelectedCamera != null && StartMeasurement.SelectedCamera.isCameraOnline)
 			{
+				// Tetik modu açık = canlı kapalı
 				if (StartMeasurement.SelectedCamera.deviceTriggerEnable)
-				{
-					btnCamLiveToggle.BackgroundImage = Resources.icons8_Toggle_On_100px;
 					StartMeasurement.SelectedCamera.DeviceTriggerDisable();
-				}
 				else
-				{
-					btnCamLiveToggle.BackgroundImage = Resources.icons8_Toggle_Off_100px;
 					StartMeasurement.SelectedCamera.DeviceTriggerEnable();
-				}
+				UpdateLiveToggleIcon();
 			}
+		}
+
+		/// <summary>Cam Live anahtarı kameranın gerçek durumunu gösterir: tetik modu kapalıysa canlı (açık).</summary>
+		private void UpdateLiveToggleIcon()
+		{
+			Camera cam = StartMeasurement.SelectedCamera;
+			if (cam == null) return;
+			bool live = cam.isCameraOnline && !cam.deviceTriggerEnable;
+			btnCamLiveToggle.BackgroundImage = live ? Resources.icons8_Toggle_On_100px : Resources.icons8_Toggle_Off_100px;
 		}
 
 		private void btnSoftTrigTest_Click(object sender, EventArgs e)
@@ -2360,6 +2378,13 @@ namespace SiLite
 		{
 			if (StartMeasurement.SelectedCamera != null && StartMeasurement.SelectedCamera.isCameraOnline)
 			{
+				// Canlı moddayken Trig: önce tetik moduna geç (canlı durur), sonra tek kare çek
+				Camera cam = StartMeasurement.SelectedCamera;
+				if (!cam.deviceTriggerEnable && !cam.camInfo.directShowCam && !Config.conf.hdrImageEnable)
+				{
+					cam.DeviceTriggerEnable();
+					UpdateLiveToggleIcon();
+				}
 				Task.Run(() =>
 				{
 					if (StartMeasurement.isLaserEnable)
@@ -2378,6 +2403,7 @@ namespace SiLite
 					{
 						StartMeasurement.SelectedCamera.PushDeviceTrigger();
 					}
+					refreshDashBoardImage = true; // çekilen kare ekrana gelsin
 				});
 			}
 			else if (StartMeasurement.SelectedScanner != null)
@@ -2512,6 +2538,7 @@ namespace SiLite
 							StartMeasurement.SelectedCamera = StartMeasurement.listCameras[num];
 							StartMeasurement.SelectedScanner = null;
 							StartMeasurement.SelectedPiCam = null;
+							UpdateLiveToggleIcon();
 							if (StartMeasurement.isLaserEnable)
 							{
 								StartMeasurement.SelectedCamera.camInfo.profilerEnable = true;

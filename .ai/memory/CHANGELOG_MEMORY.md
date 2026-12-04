@@ -5,6 +5,14 @@ dosyasina tasi.
 
 ## 2026-12-02
 
+### v0.7.1 (2026-12-04) - TIS Trig/Live
+
+- Camera.SetTriggerSwitch: LiveVideoRunning ise LiveStop -> TriggerMode.Switch -> LiveStart (DMM 37UX canli akista VCD set hatasi).
+- DahsBoardForm: UpdateLiveToggleIcon (live = online && !deviceTriggerEnable); Trig canlidaysa once DeviceTriggerEnable;
+  Trig sonrasi refreshDashBoardImage; tmrPBRefresher SelectedCamera canlida frameCounter degisince Invalidate.
+- Test yontemi: SiLite yonetici calistigi icin tiklama testi `Start-Process powershell -Verb RunAs` + UIA (AutomationId = hwnd)
+  + PostMessage BM_CLICK (SendMessage MessageBox'ta kilitlenir).
+
 ### v0.7.0 (2026-12-04) - TIS USB kamera baslatma
 
 - Kok neden: Camera.Init ve listCameras.Add kodda hic cagrilmiyordu (ILSpy ciktisinda da yok). Config.conf.cameraInfos doluyordu.
