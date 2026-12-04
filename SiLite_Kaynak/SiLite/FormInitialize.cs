@@ -123,7 +123,7 @@ namespace SiLite
 				try
 				{
 					string format = string.Format("Y800 ({0}x{1})", ci.width, ci.height);
-					cam.Init(isCropping: false, deviceTrigger: false, flipVertical: ci.flipVertical, format: format);
+					cam.Init(isCropping: false, deviceTrigger: true, flipVertical: ci.flipVertical, format: format);
 				}
 				catch (Exception ex)
 				{

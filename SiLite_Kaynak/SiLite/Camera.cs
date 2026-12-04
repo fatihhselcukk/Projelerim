@@ -712,6 +712,13 @@ namespace SiLite
 				num2 += num;
 			}
 			SetCameraExposure(camInfo.exposureTime);
+			if (StartMeasurement.MilSystem == MIL.M_NULL)
+			{
+				// MIL kurulu/baslatilmamis: HDR birlestirme OpenCV (Mertens exposure fusion) ile
+				hdrImage = FuseHdrOpenCv(array);
+				image = hdrImage.Clone();
+				return;
+			}
 			MIL_ID[] array2 = new MIL_ID[Config.conf.hdrImageSize];
 			MIL_ID BufIdPtr = MIL.M_NULL;
 			for (int j = 0; j < Config.conf.hdrImageSize; j++)
@@ -734,6 +741,47 @@ namespace SiLite
 			for (int k = 0; k < array2.Length; k++)
 			{
 				MIL.MbufFree(array2[k]);
+			}
+		}
+
+		private static Image<Gray, byte> FuseHdrOpenCv(Image<Gray, byte>[] frames)
+		{
+			System.Collections.Generic.List<OpenCvSharp.Mat> mats = new System.Collections.Generic.List<OpenCvSharp.Mat>();
+			try
+			{
+				foreach (Image<Gray, byte> f in frames)
+				{
+					MIplImage ipl = f.MIplImage;
+					using (OpenCvSharp.Mat wrap = OpenCvSharp.Mat.FromPixelData(f.Height, f.Width, OpenCvSharp.MatType.CV_8UC1, ipl.ImageData, ipl.WidthStep))
+					{
+						mats.Add(wrap.Clone());
+					}
+				}
+				int w = frames[0].Width;
+				int h = frames[0].Height;
+				using (OpenCvSharp.MergeMertens merge = OpenCvSharp.MergeMertens.Create())
+				using (OpenCvSharp.Mat fused = new OpenCvSharp.Mat())
+				using (OpenCvSharp.Mat fused8 = new OpenCvSharp.Mat())
+				{
+					merge.Process(mats, fused);
+					fused.ConvertTo(fused8, OpenCvSharp.MatType.CV_8UC1, 255.0);
+					Image<Gray, byte> result = new Image<Gray, byte>(w, h);
+					MIplImage dst = result.MIplImage;
+					byte[] row = new byte[w];
+					for (int y = 0; y < h; y++)
+					{
+						System.Runtime.InteropServices.Marshal.Copy(fused8.Ptr(y), row, 0, w);
+						System.Runtime.InteropServices.Marshal.Copy(row, 0, dst.ImageData + y * dst.WidthStep, w);
+					}
+					return result;
+				}
+			}
+			finally
+			{
+				foreach (OpenCvSharp.Mat m in mats)
+				{
+					m.Dispose();
+				}
 			}
 		}
 
