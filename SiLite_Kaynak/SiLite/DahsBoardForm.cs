@@ -1538,9 +1538,16 @@ namespace SiLite
 						val = StartMeasurement.SelectedPiCam.width;
 					}
 					float num = (float)pBoxCameraImage.Width / (float)Math.Max(1, val);
-					if (StartMeasurement.SelectedCamera != null && StartMeasurement.SelectedCamera.getImage != null)
+					Image<Gray, byte> camFrame = (StartMeasurement.SelectedCamera != null) ? StartMeasurement.SelectedCamera.getImage : null;
+					if (camFrame != null)
 					{
-						e.Graphics.DrawImage(StartMeasurement.SelectedCamera.getImage.Resize(pBoxCameraImage.Width, pBoxCameraImage.Height, Inter.Linear).Bitmap, 0, 0);
+						// Kopyayı ve küçültülmüş görüntüyü çizim bitene kadar elde tut (GC erken serbest bırakmasın)
+						using (camFrame)
+						using (Image<Gray, byte> scaled = camFrame.Resize(pBoxCameraImage.Width, pBoxCameraImage.Height, Inter.Linear))
+						using (Bitmap bmp = scaled.ToBitmap())
+						{
+							e.Graphics.DrawImage(bmp, 0, 0);
+						}
 					}
 					else if (StartMeasurement.SelectedPiCam != null && StartMeasurement.SelectedPiCam.getImage != null)
 					{

@@ -5,6 +5,14 @@ dosyasina tasi.
 
 ## 2026-12-02
 
+### v0.7.3 (2026-12-04) - HDR kare sirasi, varsayilan ayar, sure, cokme
+
+- DMM 37UX: ExposureTime 1 kare gecikmeli uygulanir. GetHdrImageCore pozlamayi bir kare onden yazar, ilk kareyi atar;
+  GrabTriggeredFrame totalFrames sayaciyla kendi karesini bekler. hdrBusy (Interlocked) ile paralel HDR engellenir.
+- Pozlamalar geometrik (lo*(hi/lo)^t). Config varsayilan: hdrImageSize 5, 0.0025-0.04 s, fusion 50; Config.cfg da guncellendi.
+- Run Info: "HDR: n poz, toplam X ms (cekim + birlestirme)". Olcum: ~520 ms cekim + ~340 ms birlestirme.
+- getImage/getHdrImage: alan bir kez okunup Clone + GC.KeepAlive (cvextern AV cokmesi); paint kopyayi using ile tutar.
+
 ### v0.7.2 (2026-12-04) - HDR Trig (OpenCV), Live varsayilan kapali
 
 - Camera.GetHdrImage: StartMeasurement.MilSystem == M_NULL ise FuseHdrOpenCv (OpenCvSharp MergeMertens,

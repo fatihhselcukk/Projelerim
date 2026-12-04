@@ -92,11 +92,16 @@ namespace SiLite
 		{
 			get
 			{
-				if (image != null)
+				// Alanı bir kez oku ve kopyala: başka iş parçacığı image'ı değiştirirse eski görüntü
+				// kopyalama sürerken GC tarafından serbest bırakılıp cvextern'de çökme olmasın.
+				Image<Gray, byte> img = image;
+				if (img == null)
 				{
-					return new Image<Gray, byte>(getImageMat.Bitmap);
+					return null;
 				}
-				return null;
+				Image<Gray, byte> copy = img.Clone();
+				GC.KeepAlive(img);
+				return copy;
 			}
 		}
 
@@ -104,11 +109,14 @@ namespace SiLite
 		{
 			get
 			{
-				if (hdrImage != null)
+				Image<Gray, byte> img = hdrImage;
+				if (img == null)
 				{
-					return new Image<Gray, byte>(hdrImage.Mat.Bitmap);
+					return null;
 				}
-				return null;
+				Image<Gray, byte> copy = img.Clone();
+				GC.KeepAlive(img);
+				return copy;
 			}
 		}
 
@@ -695,29 +703,94 @@ namespace SiLite
 				UpdateErrorInfo.ShowOnRunInfo("HDR Image sadece Device Trigger Modunda alınabilir !", clearBeforeText: true, isFault: true);
 				return;
 			}
-			Image<Gray, byte>[] array = new Image<Gray, byte>[Config.conf.hdrImageSize];
-			double num = (Config.conf.hdrHighExposure - Config.conf.hdrLowExposure) / (double)(Config.conf.hdrImageSize - 1);
-			double num2 = Config.conf.hdrLowExposure;
-			for (int i = 0; i < Config.conf.hdrImageSize; i++)
+			// Aynı anda ikinci HDR çekimi başlarsa kareler birbirine karışıyor: sürerken yeni Trig yok sayılır
+			if (Interlocked.Exchange(ref hdrBusy, 1) == 1)
 			{
-				SetCameraExposure(num2);
-				imageGrabbed.Reset();
-				SoftwareTrigger.Push();
-				if (!imageGrabbed.WaitOne(1000))
+				UpdateErrorInfo.ShowOnRunInfo("HDR çekimi sürüyor, bitmesini bekleyin.", clearBeforeText: true, isFault: false);
+				return;
+			}
+			try
+			{
+				System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
+				hdrCaptureMs = 0;
+				if (GetHdrImageCore(hdrFC))
+				{
+					long total = sw.ElapsedMilliseconds;
+					UpdateErrorInfo.ShowOnRunInfo(string.Format("HDR: {0} poz, toplam {1} ms (çekim {2} ms + birleştirme {3} ms)",
+						Config.conf.hdrImageSize, total, hdrCaptureMs, total - hdrCaptureMs), clearBeforeText: true, isFault: false);
+				}
+			}
+			finally
+			{
+				Interlocked.Exchange(ref hdrBusy, 0);
+			}
+		}
+
+		private int hdrBusy;
+
+		private long hdrCaptureMs;
+
+		/// <summary>Tetikle ve bu tetiğe ait yeni karenin gelmesini bekle (eski/geç kareler sayılmaz).</summary>
+		private bool GrabTriggeredFrame(int timeoutMs)
+		{
+			int before = totalFrames;
+			imageGrabbed.Reset();
+			SoftwareTrigger.Push();
+			System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
+			while (Volatile.Read(ref totalFrames) == before)
+			{
+				int left = timeoutMs - (int)sw.ElapsedMilliseconds;
+				if (left <= 0 || !imageGrabbed.WaitOne(left))
 				{
 					UpdateErrorInfo.ShowOnRunInfo("Image Grabbed Timeout !", clearBeforeText: true, isFault: true);
-					return;
+					return false;
 				}
-				array[i] = new Image<Gray, byte>(getImageMat.Bitmap);
-				num2 += num;
+				imageGrabbed.Reset();
 			}
-			SetCameraExposure(camInfo.exposureTime);
+			return true;
+		}
+
+		private bool GetHdrImageCore(double hdrFC)
+		{
+			System.Diagnostics.Stopwatch hdrSw = System.Diagnostics.Stopwatch.StartNew();
+			Image<Gray, byte>[] array = new Image<Gray, byte>[Config.conf.hdrImageSize];
+			{
+				int n = Config.conf.hdrImageSize;
+				double[] exposures = new double[n];
+				double lo = Config.conf.hdrLowExposure;
+				double hi = Config.conf.hdrHighExposure;
+				for (int i = 0; i < n; i++)
+				{
+					double t = (double)i / Math.Max(1, n - 1);
+					// Pozlamalar geometrik (her adım aynı oranda): HDR için ışık aralığını eşit böler.
+					// Alt sınır 0 ise eski doğrusal dağılım kullanılır.
+					exposures[i] = (lo > 0.0 && hi > lo) ? lo * Math.Pow(hi / lo, t) : lo + (hi - lo) * t;
+				}
+				int timeout = 1000 + (int)(Math.Max(Config.conf.hdrHighExposure, camInfo.exposureTime) * 1000.0);
+				// DMM 37UX'te yeni pozlama bir sonraki tetikten sonraki kareye uygulanıyor (1 kare gecikme).
+				// Bu yüzden pozlama hep bir kare önden yazılır; ilk kare (eski pozlama) atılır.
+				SetCameraExposure(exposures[0]);
+				if (!GrabTriggeredFrame(timeout))
+				{
+					return false;
+				}
+				for (int i = 0; i < n; i++)
+				{
+					SetCameraExposure((i + 1 < n) ? exposures[i + 1] : camInfo.exposureTime);
+					if (!GrabTriggeredFrame(timeout))
+					{
+						return false;
+					}
+					array[i] = image.Clone();
+				}
+				hdrCaptureMs = hdrSw.ElapsedMilliseconds;
+			}
 			if (StartMeasurement.MilSystem == MIL.M_NULL)
 			{
 				// MIL kurulu/baslatilmamis: HDR birlestirme OpenCV (Mertens exposure fusion) ile
 				hdrImage = FuseHdrOpenCv(array);
 				image = hdrImage.Clone();
-				return;
+				return true;
 			}
 			MIL_ID[] array2 = new MIL_ID[Config.conf.hdrImageSize];
 			MIL_ID BufIdPtr = MIL.M_NULL;
@@ -742,6 +815,7 @@ namespace SiLite
 			{
 				MIL.MbufFree(array2[k]);
 			}
+			return true;
 		}
 
 		private static Image<Gray, byte> FuseHdrOpenCv(Image<Gray, byte>[] frames)
@@ -823,8 +897,12 @@ namespace SiLite
 				StartMeasurement.startMeasurement.ExecuteLaserProfiler(this.image.Bitmap);
 			}
 			frameCounter++;
+			Interlocked.Increment(ref totalFrames);
 			imageGrabbed.Set();
 		}
+
+		/// <summary>Kameradan gelen toplam kare (FPS sayacı gibi sıfırlanmaz); HDR tetik-kare eşleştirmesi için.</summary>
+		private int totalFrames;
 
 		private Image<Gray, byte> WarpImage(Image<Gray, byte> img)
 		{
