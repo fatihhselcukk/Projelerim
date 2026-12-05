@@ -13,6 +13,7 @@ Commit geçmişini görmek için (repo kökünden): `git log --all --author=omer
 
 En yeni en üstte. Her satır: tarih — ne yapıldı — doğrulama/kanıt — açık kalan.
 
+- **2026-12-05** — v0.9.0 Yeni Referans USB kamera görüntüsü, İmajı Kaydet USB, Execute gizli; 3-6 kenar bulma listede (0bf8378). — görüntü ekranda görüldü — ROI gerçek fareyle denenecek.
 - **2026-12-05** — v0.8.1 ROI Ekle Tanıma'da da; Sonuç Ekle (Tanıma); Komut Ekle (Akış / Çıktı) (10e78cb). — ROI kopyası ekranda denendi — yok.
 - **2026-12-05** — v0.8.0 Yeni Referans araçları 5 sekmede, simge altında adlar (b3a6091). — derleme geçti, sekmeler ekranda görüldü — araçların tek tek denenmesi.
 - **2026-12-04** — Config.cfg güncel çalışma ayarlarıyla gönderildi (7b40afb). — değerler doğrulandı — yok.

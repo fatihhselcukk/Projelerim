@@ -5,6 +5,13 @@ dosyasina tasi.
 
 ## 2026-12-02
 
+### 2026-12-05 - v0.9.0 Yeni Referans USB kamera
+
+- NewReferenceForm.cs: pBoxProfile_Paint_1'e SelectedCamera dali (getImage klon, Resize, using). btnSaveImage USB kamerayi kaydeder, goruntu yoksa uyarir. btnExecute gizli (kod duruyor), arac alani Execute'un yerine uzadi.
+- Form1.cs: New Reference acilisinda USB kamera icin imageScale/scale.
+- docs/INCELEME: 3-5 (giderildi), 3-6 (kenar bulma araci; Execute aracin altina eklenti). Pano listesi guncellendi.
+- Build 0 hata. Commit 0bf8378.
+
 ### 2026-12-05 - v0.8.1 Arac sekmesi duzeni
 
 - NewReferenceForm.cs: MirrorButton(btnRoi, btnRoi_Click) Tanima'da kopya (renk/Enabled yansir). btnMeasure 'Sonuc Ekle' Tanima'da, Enabled pnlMetrology'ye bagli. btnAddCMD 'Komut Ekle' Akis/Cikti'da.

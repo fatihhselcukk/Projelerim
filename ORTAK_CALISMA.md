@@ -58,6 +58,7 @@ Sıra önerisi yukarıdan aşağıya.
 
 **0. Karar**
 - [ ] **4-1 (Kritik)** MIL hiç başlatılmıyor (`MilAllocate` çağrılmıyor). Kenar bulma, model, blob, OCR ve kalibrasyon çalışmıyor. Karar: üretim PC'lerine MIL runtime + açılışta başlatma mı, yoksa OpenCV'ye geçiş mi? Karar `DECISIONS.md`'ye yazılsın.
+- [ ] **3-6 (Yüksek)** Kenar bulma aracı: ROI içinde kenar noktası bulma çalışmıyor (MIL'e bağlı; Regresyon, Maks./Min. Nokta pasif). 4-1 kararından sonra yazılsın. **Execute (Dene) düğmesi bu aracın altına eklenti olarak eklenecek**; şimdilik gizli (v0.9.0).
 
 **1. Hat güvenliği**
 - [ ] **4-2 (Kritik)** PLC'ye yazmadan önce bağlantı kontrolü (17 yer). Bağlı değilken ölçüm sonucu hiç işlenmiyor.
@@ -82,7 +83,8 @@ Sıra önerisi yukarıdan aşağıya.
 - [ ] **4-5 (Orta)** Blob Finder adımı ölçümde çalışmıyor (koşul ters).
 - [ ] **4-6 (Orta)** Reçetedeki cihaz bağlı değilse ölçüm başlamasın (şu an ~21 sn bekliyor).
 - [ ] **1-1 (Yüksek)** Kamera yokken açılış mesaj kutusunda durmasın.
-- [ ] **3-1 (Orta)** Yeni Referans "imaj kaydet" USB kamerada kaydetmeden "başarılı" diyor.
+- [x] **3-1 (Orta)** Yeni Referans "imaj kaydet" USB kamerada kaydetmeden "başarılı" diyor. (v0.9.0)
+- [x] **3-5 (Yüksek)** Yeni Referans ekranı USB kamera görüntüsünü göstermiyordu. (v0.9.0)
 - [ ] **2-1 (Orta)** USB kamera söküp takılınca yeniden bağlansın.
 - [ ] **2-2 / 4-7 (Orta)** `Measure.ExecuteRoi`: null kontrolü sırası, MIL marker/buffer serbest bırakma.
 - [ ] **5-3 / 5-4 (Orta)** XML sonuç kaydı: her ölçümde tüm dosya yeniden yazılıyor; kültür ve eleman adı.
@@ -105,6 +107,7 @@ Sıra önerisi yukarıdan aşağıya.
 
 En yeni en üstte. Biçim: `**tarih — kişi — dal** — ne yapıldı — **Değişen:** dosyalar/klasörler (commit kısa kimliği) — doğrulama — açık kalan` (`main`'e girdiyse yeni sürüm: `v0.2.0`). **Değişen** alanı zorunlu: değişikliğin yapıldığı dosyalar (çoksa klasör) yazılır; satıra bakan doğrudan o yere gider. Bir dosyanın tüm geçmişi: `git log --oneline -- <dosya>`.
 
+- **2026-12-05 — omeryilmaz92 — main** — Yeni Referans ekranı USB kamera (TIS) görüntüsünü gösteriyor (3-5); İmajı Kaydet USB kamerayı kaydediyor, görüntü yoksa uyarıyor (3-1); Execute gizlendi, kenar bulma aracıyla geri gelecek (3-6 listeye ve rapora eklendi) — **Değişen:** `SiLite_Kaynak/SiLite/NewReferenceForm.cs`, `Form1.cs`, `Properties/AssemblyInfo.cs`, `bin/`, `obj/`, `docs/INCELEME_2026-12-04.md` (0bf8378) — derleme geçti, Trig sonrası görüntü Yeni Referans'ta görüldü; ROI çizimi gerçek fareyle denenecek — v0.9.0
 - **2026-12-05 — omeryilmaz92 — main** — Araç sekmeleri düzenlendi: ROI Ekle Tanıma'da da (kopya, asıl düğmeyle eş çalışır); Ölçüm Ekle → **Sonuç Ekle**, Tanıma'ya taşındı; Lazer Pozisyon → **Komut Ekle**, Akış / Çıktı'ya taşındı — **Değişen:** `SiLite_Kaynak/SiLite/NewReferenceForm.cs`, `Properties/AssemblyInfo.cs`, `bin/`, `obj/` (10e78cb) — derleme geçti, sekmeler ve ROI kopyası ekranda denendi — v0.8.1
 - **2026-12-05 — omeryilmaz92 — main** — Yeni Referans araç çubuğu 5 sekmeye ayrıldı (Geometri, Tanıma, 3D / Lazer, Akış / Çıktı, Araçlar); her simgenin altında adı, ada tıklamak da aracı çalıştırır; son açılan sekme hatırlanır — **Değişen:** `SiLite_Kaynak/SiLite/NewReferenceForm.cs` (BuildToolTabs), `Properties/AssemblyInfo.cs`, `bin/`, `obj/` (b3a6091) — derleme geçti, 5 sekme ekranda görüldü — v0.8.0
 - **2026-12-04 — omeryilmaz92 — main** — Güncel çalışma ayarları gönderildi (HDR açık, 5 poz 0.0025–0.04 s, coverage 0.5; Cam1) — **Değişen:** `SiLite_Kaynak/SiLite/bin/x64/Debug/Config.cfg` (7b40afb) — değerler dosyadan okunarak doğrulandı — v0.7.6
