@@ -1017,6 +1017,13 @@ namespace SiLite
 					NewReferenceForm.imageScale = (float)newReferenceForm.pBoxProfile.Width / (float)StartMeasurement.SelectedPiCam.width;
 				}
 			}
+			else if (StartMeasurement.SelectedCamera != null && StartMeasurement.SelectedCamera.camInfo != null && newReferenceForm != null)
+			{
+				// USB kamera: Yeni Referans görüntü ölçeği
+				float s = (float)newReferenceForm.pBoxProfile.Width / (float)Math.Max(1, StartMeasurement.SelectedCamera.camInfo.width);
+				NewReferenceForm.imageScale = s;
+				newReferenceForm.scale = s;
+			}
 		}
 
 		public void goHome()
