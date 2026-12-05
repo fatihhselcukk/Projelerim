@@ -323,6 +323,7 @@ namespace SiLite
 			newReferenceForm = this;
 			// Pasif araç düğmeleri soluk görünsün (aktif olunca eski haline döner)
 			DisabledLook.ApplyTree(this);
+			BuildToolTabs();
 			RefreshScaleFromCurrentSource();
 			pBoxProfile.MouseWheel += PBoxProfile_MouseWheel;
 			pBoxProfile.MouseDown += PBoxProfile_MouseDown;
@@ -893,16 +894,233 @@ namespace SiLite
 
 		private void toolTipSetButtons()
 		{
-			toolTipButtons.SetToolTip(btnWait, "Bekleme Ekle");
-			toolTipButtons.SetToolTip(btnPntsToSegment, "Regresyon Oluştur");
-			toolTipButtons.SetToolTip(btnAddCMD, "Lazer Pozisyon Ekle");
-			toolTipButtons.SetToolTip(btnIntersection, "Kesişim Noktası Yapılandır");
-			toolTipButtons.SetToolTip(btnMeasure, "Ölçüm Ekle");
-			toolTipButtons.SetToolTip(btnMoveFeature, "Nesne Taşı");
-			toolTipButtons.SetToolTip(btnSwitchModel, "Canlı/Model Ekran");
-			toolTipButtons.SetToolTip(btnSwitchLaser, "Lazer Aç/Kapa");
-			toolTipButtons.SetToolTip(btnRoi, "Roi Ekle");
-			toolTipButtons.SetToolTip(btnSaveImage, "İmajı Kaydet");
+			// Araç ipuçları BuildToolTabs içinde, kutucuk adlarıyla birlikte veriliyor.
+		}
+
+		// ---- Araç sekmeleri: düğmeler anlamlı gruplara ayrılır, sekmeyle açılır ----
+
+		private static int lastToolTab;
+
+		private readonly List<Button> toolTabButtons = new List<Button>();
+
+		private readonly List<Panel> toolPages = new List<Panel>();
+
+		private int currentToolTab = -1;
+
+		private void BuildToolTabs()
+		{
+			// Eski üç sıranın kapladığı alan: üst panelin tepesinden Execute'un üstüne
+			int x = panel1.Left;
+			int top = pnlMetrology.Top;
+			int width = btnExecute.Width;
+			int bottom = btnExecute.Top - 6;
+			const int stripHeight = 32;
+
+			var groups = new List<KeyValuePair<string, Control[][]>>
+			{
+				Group("Geometri",
+					Tool(btnRoi, "ROI Ekle"),
+					Tool(btnCircleMarker, "Daire İşaretle"),
+					Tool(btnCreatePolygon, "Poligon Çiz"),
+					Tool(btnSegment, "Doğru"),
+					Tool(btnCreateCircle, "Çember"),
+					Tool(btnIntersection, "Kesişim"),
+					Tool(btnRegrMaxPoint, "Maks. Nokta"),
+					Tool(btnRegrMinPoint, "Min. Nokta"),
+					Tool(btnPntsToSegment, "Regresyon"),
+					Tool(btnMeasure, "Ölçüm Ekle")),
+				Group("Tanıma",
+					Tool(btnPatternMatcher, "Desen Eşleme"),
+					Tool(btnModelFinder, "Model Bul"),
+					Tool(btnAddBlob, "Blob"),
+					Tool(btnAddAnomaly, "Anomali"),
+					Tool(btnAddDataMatrix, "Data Matrix"),
+					Tool(btnAddOCR, "OCR")),
+				Group("3D / Lazer",
+					Tool(btnSwitchLaser, "Lazer Aç/Kapa"),
+					Tool(btnLaserAdjust, "Lazer Ayar"),
+					Tool(bntAddLaserProfiler, "Lazer Profil"),
+					Tool(btnChangeScanDir, "Tarama Yönü"),
+					Tool(btnAddCMD, "Lazer Pozisyon"),
+					Tool(btnAdd3dScan, "3D Tarama"),
+					Tool(btnCreatePlane, "Düzlem"),
+					Tool(btnAddStereoTriangulation, "Stereo Üçgenleme")),
+				Group("Akış / Çıktı",
+					Tool(btnGetImageAllCameras, "Tüm Kameralar"),
+					Tool(btnWait, "Bekleme"),
+					Tool(btnAddSaveImage, "Bitmap Kaydet"),
+					Tool(btnAddSendPosData, "Veri Gönder"),
+					Tool(btnPrintOut, "Yazdır")),
+				Group("Araçlar",
+					Tool(btnMoveFeature, "Adım Taşı"),
+					Tool(btnSaveImage, "İmajı Kaydet"),
+					Tool(btnSwitchModel, "Canlı/Model"))
+			};
+
+			// Yazısı simgenin üstüne binmesin, adı altta
+			btnAddSaveImage.Text = "";
+			label6.Visible = false;
+			panel1.Visible = false;
+
+			Panel strip = new Panel
+			{
+				Location = new Point(x, top),
+				Size = new Size(width, stripHeight),
+				BackColor = BackColor
+			};
+			Panel host = new Panel
+			{
+				Location = new Point(x, top + stripHeight + 4),
+				Size = new Size(width, bottom - (top + stripHeight + 4)),
+				Padding = new Padding(3),
+				BackColor = Theme.Surface
+			};
+			Rounded.Apply(host, Rounded.Card, Rounded.Fixed(Theme.RaisedHigh));
+
+			int gap = 4;
+			int tabWidth = (width - gap * (groups.Count - 1)) / groups.Count;
+			for (int i = 0; i < groups.Count; i++)
+			{
+				int index = i;
+				Button tab = new ToolTabButton
+				{
+					Text = groups[i].Key,
+					FlatStyle = FlatStyle.Flat,
+					Location = new Point(i * (tabWidth + gap), 0),
+					Size = new Size(i == groups.Count - 1 ? width - i * (tabWidth + gap) : tabWidth, stripHeight),
+					Font = new Font("Segoe UI", 10f, FontStyle.Bold),
+					Cursor = Cursors.Hand,
+					TabStop = false
+				};
+				tab.FlatAppearance.BorderSize = 0;
+				tab.FlatAppearance.MouseOverBackColor = Theme.RaisedHigh;
+				tab.FlatAppearance.MouseDownBackColor = Theme.RaisedHigh;
+				tab.Click += (s, e) => SelectToolTab(index);
+				tab.Paint += (s, e) =>
+				{
+					if (index == currentToolTab)
+					{
+						using (SolidBrush b = new SolidBrush(Theme.Accent))
+						{
+							e.Graphics.FillRectangle(b, 0, tab.Height - 3, tab.Width, 3);
+						}
+					}
+				};
+				Rounded.Apply(tab, Rounded.Button, null, Rounded.Corners.TopLeft | Rounded.Corners.TopRight);
+				strip.Controls.Add(tab);
+				toolTabButtons.Add(tab);
+
+				// Geometri sayfası pnlMetrology'nin kendisi: ana ekran onu Enabled ile açıp kapatıyor
+				Panel page = (i == 0) ? pnlMetrology : new Panel();
+				if (page.Parent != null)
+				{
+					page.Parent.Controls.Remove(page);
+				}
+				page.BorderStyle = BorderStyle.None;
+				page.BackColor = Theme.Surface;
+				page.Dock = DockStyle.Fill;
+				FlowLayoutPanel flow = new FlowLayoutPanel
+				{
+					Dock = DockStyle.Fill,
+					Padding = new Padding(6, 4, 4, 4),
+					BackColor = Theme.Surface,
+					WrapContents = true
+				};
+				foreach (Control[] tool in groups[i].Value)
+				{
+					flow.Controls.Add(MakeToolTile((Button)tool[0], ((Label)tool[1]).Text));
+				}
+				page.Controls.Add(flow);
+				page.Visible = false;
+				host.Controls.Add(page);
+				toolPages.Add(page);
+			}
+
+			Controls.Add(strip);
+			Controls.Add(host);
+			SelectToolTab(Math.Min(lastToolTab, groups.Count - 1));
+		}
+
+		/// <summary>Sekme düğmesi: odak ve "varsayılan düğme" çerçevesi çizmez.</summary>
+		private sealed class ToolTabButton : Button
+		{
+			protected override bool ShowFocusCues => false;
+
+			public override void NotifyDefault(bool value)
+			{
+				base.NotifyDefault(false);
+			}
+		}
+
+		private static KeyValuePair<string, Control[][]> Group(string name, params Control[][] tools)
+		{
+			return new KeyValuePair<string, Control[][]>(name, tools);
+		}
+
+		private static Control[] Tool(Button button, string caption)
+		{
+			return new Control[] { button, new Label { Text = caption } };
+		}
+
+		private Panel MakeToolTile(Button button, string caption)
+		{
+			const int tileWidth = 80, iconBox = 60;
+			Panel tile = new Panel
+			{
+				Size = new Size(tileWidth, 92),
+				Margin = new Padding(2),
+				BackColor = Theme.Surface
+			};
+			if (button.Parent != null)
+			{
+				button.Parent.Controls.Remove(button);
+			}
+			button.Anchor = AnchorStyles.None;
+			button.Location = new Point((tileWidth - button.Width) / 2, 2 + (iconBox - button.Height) / 2);
+			Label label = new Label
+			{
+				Text = caption,
+				AutoSize = false,
+				Location = new Point(0, iconBox + 5),
+				Size = new Size(tileWidth, 26),
+				TextAlign = ContentAlignment.TopCenter,
+				Font = new Font("Segoe UI", 8.25f),
+				BackColor = Theme.Surface
+			};
+			EventHandler refresh = (s, e) => label.ForeColor = button.Enabled ? Color.White : Theme.MutedText;
+			button.EnabledChanged += refresh;
+			refresh(null, EventArgs.Empty);
+			// Ad yazısına tıklamak da aracı çalıştırsın
+			label.Click += (s, e) =>
+			{
+				if (button.Enabled)
+				{
+					button.PerformClick();
+				}
+			};
+			toolTipButtons.SetToolTip(button, caption);
+			toolTipButtons.SetToolTip(label, caption);
+			tile.Controls.Add(button);
+			tile.Controls.Add(label);
+			return tile;
+		}
+
+		private void SelectToolTab(int index)
+		{
+			if (index < 0 || index >= toolPages.Count)
+			{
+				return;
+			}
+			currentToolTab = index;
+			lastToolTab = index;
+			for (int i = 0; i < toolPages.Count; i++)
+			{
+				bool selected = i == index;
+				toolPages[i].Visible = selected;
+				toolTabButtons[i].BackColor = selected ? Theme.Raised : Theme.Surface;
+				toolTabButtons[i].ForeColor = selected ? Color.White : Theme.MutedText;
+				toolTabButtons[i].Invalidate();
+			}
 		}
 
 		private void PBoxProfile_MouseWheel(object sender, MouseEventArgs e)
