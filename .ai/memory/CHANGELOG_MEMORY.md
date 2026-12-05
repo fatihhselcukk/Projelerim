@@ -5,6 +5,11 @@ dosyasina tasi.
 
 ## 2026-12-02
 
+### 2026-12-05 - v0.8.0 Yeni Referans arac sekmeleri
+
+- NewReferenceForm.cs: BuildToolTabs; 32 dugme 5 sekmede (Geometri=pnlMetrology, Tanima, 3D/Lazer, Akis/Cikti, Araclar). Kutucuk: simge + ad; ada tiklama PerformClick. lastToolTab statik. panel1 ve label6 gizli. ToolTabButton odak/varsayilan cercevesi cizmez.
+- Build 0 hata, ekran goruntusuyle dogrulandi. Commit b3a6091.
+
 ### 2026-12-04 - v0.7.6 Gain 0 dB
 
 - Camera.cs Init: Gain Auto kapali, Gain degeri 0 dB (Range ise min). Kamera sokup takilinca gain degismesin.
