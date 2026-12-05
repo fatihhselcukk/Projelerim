@@ -5,6 +5,14 @@ dosyasina tasi.
 
 ## 2026-12-02
 
+### 2026-12-05 - v0.10.0 Desen Esleme USB + Yeni Referans stili
+
+- Camera.CaptureImage() (Live: son kare, HDR acik: GetHdrImage, degilse GrabTriggeredFrame); GetHdrImage artik bool.
+- PatternMatcher.usbCamName [OptionalField]; PLC yazimi IsConnected korumali. StartMeasurement.FindUsbCamera + PatternSearchUsb (piCam null ise).
+- FormPatternProperty: listede USB kameralar, ShowPatternCamera, Trig./Define/OK/secim USB dallari.
+- NewReferenceForm: PolishNewReference (dashboard stili), sekmeler Accent/Raised, kutucuk 72x76 simge 46, arac alani 2 sira, pBoxProfile yuksekligi arttirildi (genislik ayni: alt siyah bant).
+- Build 0 hata. Commit 5c1cad0.
+
 ### 2026-12-05 - v0.9.0 Yeni Referans USB kamera
 
 - NewReferenceForm.cs: pBoxProfile_Paint_1'e SelectedCamera dali (getImage klon, Resize, using). btnSaveImage USB kamerayi kaydeder, goruntu yoksa uyarir. btnExecute gizli (kod duruyor), arac alani Execute'un yerine uzadi.

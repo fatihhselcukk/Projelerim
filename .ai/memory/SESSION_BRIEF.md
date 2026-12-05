@@ -28,6 +28,7 @@ Program acildi, yeni acilis ekrani gercek acilista goruldu.
 
 ## Son Degisiklikler
 
+- 2026-12-05 - v0.10.0 Desen Esleme USB kamera; Yeni Referans dashboard stili. SIRADAKI: Desen Esleme USB elle dene; arayuz grup 5 (pano); 3-6 kenar bulma MIL/OpenCV karari.
 - 2026-12-05 - v0.9.0 Yeni Referans USB kamera goruntusu; Execute gizli (3-6 kenar bulma araci bekliyor).
 - 2026-12-05 - v0.8.1 ROI Ekle Tanima'da da, Sonuc Ekle, Komut Ekle.
 - 2026-12-05 - v0.8.0 Yeni Referans araclari 5 sekmede (Geometri, Tanima, 3D/Lazer, Akis/Cikti, Araclar).

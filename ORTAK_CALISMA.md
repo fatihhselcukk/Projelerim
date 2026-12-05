@@ -98,6 +98,16 @@ Sıra önerisi yukarıdan aşağıya.
 - [ ] **1-5 / 3-4 (Orta/Düşük)** Bağlı olmayan cihazlar listede işaretlensin; test reçeteleri (`x`, `ss`) temizlensin.
 - [ ] **3-2 / 3-3 (Düşük)** Index "Değiştir" boş; silinen reçete dashboard'da kalıyor.
 
+**5. Arayüz: dashboard stiline uyum** *(2026-12-05 eklendi)*. Stil: seçili sekme vurgu mavisi, diğerleri sönük; düğmeler koyu gri (Raised), açık yazı, ince kenar; giriş kutuları koyu (Sunken); kartlar yuvarlak köşeli. Örnek kod: `DahsBoardForm.PolishDashboard`, `NewReferenceForm.PolishNewReference`.
+- [x] Yeni Referans ana ekranı (v0.10.0).
+- [ ] Yeni Referans: kaydırma / araya ekle düğmeleri (beyaz zeminli simgeler) ve program adımı kartları (`FormPattern`, `FormMeas` vb.).
+- [ ] Adım ayar pencereleri (`Form*Property`: Desen Eşleme, Blob, Data Matrix, OCR, Regresyon…): beyaz düğmeler, sistem açılır listeleri.
+- [ ] Ayarlar: Sensör, Ölçüm, Digital IO ve diğer sekmeler.
+- [ ] Kalibrasyon ekranı: beyaz kutular, MIL sabit adları (bkz. 7-5).
+- [ ] Doğrulama ekranı.
+- [ ] Run Info çubuğu: sarı zemin, koyu temaya uymuyor.
+- [ ] Yeni Referans görüntü kutusu: görüntü 3:2 ve genişliğe sığdırılıyor, kutu uzayınca altta siyah bant kalıyor. Daha büyük görüntü için sol panel (Referans Detayları) daraltılmalı; adım kartları 620 px genişliğinde ve -50 px'ten başlıyor, birlikte düzenlenmeli.
+
 **Denenecekler**
 - [ ] Kamera takılıyken 1 saatlik çevrim testi (bellek, 2-3). Kısa test yapıldı: 30 HDR'de tepe ~1 GB, sonra ~320 MB'a dönüyor; sızıntı görülmedi.
 - [ ] PLC bağlıyken uçtan uca akış ve bağlantı kopması.
@@ -107,6 +117,7 @@ Sıra önerisi yukarıdan aşağıya.
 
 En yeni en üstte. Biçim: `**tarih — kişi — dal** — ne yapıldı — **Değişen:** dosyalar/klasörler (commit kısa kimliği) — doğrulama — açık kalan` (`main`'e girdiyse yeni sürüm: `v0.2.0`). **Değişen** alanı zorunlu: değişikliğin yapıldığı dosyalar (çoksa klasör) yazılır; satıra bakan doğrudan o yere gider. Bir dosyanın tüm geçmişi: `git log --oneline -- <dosya>`.
 
+- **2026-12-05 — omeryilmaz92 — main** — Desen Eşleme USB kamerayla çalışır (kamera listesinde Cam1, Trig., Define Pattern, ölçümde arama; PLC bağlı değilken yazmaz); Yeni Referans dashboard stilinde, araç alanı 2 sıra kompakt, görüntü kutusu uzadı; arayüz eksikleri listeye (grup 5) yazıldı — **Değişen:** `Camera.cs` (CaptureImage, GetHdrImage bool), `PatternMatcher.cs` (usbCamName), `StartMeasurement.cs` (PatternSearchUsb), `FormPatternProperty.cs`, `NewReferenceForm.cs`, `bin/`, `obj/` (5c1cad0) — derleme geçti, ekran görüntüsüyle bakıldı; Desen Eşleme USB akışı elle denenmedi — v0.10.0
 - **2026-12-05 — omeryilmaz92 — main** — Yeni Referans ekranı USB kamera (TIS) görüntüsünü gösteriyor (3-5); İmajı Kaydet USB kamerayı kaydediyor, görüntü yoksa uyarıyor (3-1); Execute gizlendi, kenar bulma aracıyla geri gelecek (3-6 listeye ve rapora eklendi) — **Değişen:** `SiLite_Kaynak/SiLite/NewReferenceForm.cs`, `Form1.cs`, `Properties/AssemblyInfo.cs`, `bin/`, `obj/`, `docs/INCELEME_2026-12-04.md` (0bf8378) — derleme geçti, Trig sonrası görüntü Yeni Referans'ta görüldü; ROI çizimi gerçek fareyle denenecek — v0.9.0
 - **2026-12-05 — omeryilmaz92 — main** — Araç sekmeleri düzenlendi: ROI Ekle Tanıma'da da (kopya, asıl düğmeyle eş çalışır); Ölçüm Ekle → **Sonuç Ekle**, Tanıma'ya taşındı; Lazer Pozisyon → **Komut Ekle**, Akış / Çıktı'ya taşındı — **Değişen:** `SiLite_Kaynak/SiLite/NewReferenceForm.cs`, `Properties/AssemblyInfo.cs`, `bin/`, `obj/` (10e78cb) — derleme geçti, sekmeler ve ROI kopyası ekranda denendi — v0.8.1
 - **2026-12-05 — omeryilmaz92 — main** — Yeni Referans araç çubuğu 5 sekmeye ayrıldı (Geometri, Tanıma, 3D / Lazer, Akış / Çıktı, Araçlar); her simgenin altında adı, ada tıklamak da aracı çalıştırır; son açılan sekme hatırlanır — **Değişen:** `SiLite_Kaynak/SiLite/NewReferenceForm.cs` (BuildToolTabs), `Properties/AssemblyInfo.cs`, `bin/`, `obj/` (b3a6091) — derleme geçti, 5 sekme ekranda görüldü — v0.8.0
