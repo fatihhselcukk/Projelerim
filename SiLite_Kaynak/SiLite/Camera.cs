@@ -743,7 +743,8 @@ namespace SiLite
 			}
 		}
 
-		public void GetHdrImage(double hdrFC = 0.0)
+		/// <returns>HDR görüntü alındıysa true.</returns>
+		public bool GetHdrImage(double hdrFC = 0.0)
 		{
 			if (hdrFC == 0.0)
 			{
@@ -752,13 +753,13 @@ namespace SiLite
 			if (!deviceTriggerEnable)
 			{
 				UpdateErrorInfo.ShowOnRunInfo("HDR Image sadece Device Trigger Modunda alınabilir !", clearBeforeText: true, isFault: true);
-				return;
+				return false;
 			}
 			// Aynı anda ikinci HDR çekimi başlarsa kareler birbirine karışıyor: sürerken yeni Trig yok sayılır
 			if (Interlocked.Exchange(ref hdrBusy, 1) == 1)
 			{
 				UpdateErrorInfo.ShowOnRunInfo("HDR çekimi sürüyor, bitmesini bekleyin.", clearBeforeText: true, isFault: false);
-				return;
+				return false;
 			}
 			try
 			{
@@ -769,12 +770,40 @@ namespace SiLite
 					long total = sw.ElapsedMilliseconds;
 					UpdateErrorInfo.ShowOnRunInfo(string.Format("HDR: {0} poz, toplam {1} ms (çekim {2} ms + birleştirme {3} ms)",
 						Config.conf.hdrImageSize, total, hdrCaptureMs, total - hdrCaptureMs), clearBeforeText: true, isFault: false);
+					return true;
 				}
+				return false;
 			}
 			finally
 			{
 				Interlocked.Exchange(ref hdrBusy, 0);
 			}
+		}
+
+		/// <summary>
+		/// Yeni bir görüntü al ve gelmesini bekle (Desen Eşleme vb. için).
+		/// Live açıksa son canlı kare kullanılır; değilse Ayarlar'daki HDR açıksa HDR, kapalıysa tek tetik.
+		/// </summary>
+		public bool CaptureImage()
+		{
+			if (!isCameraOnline)
+			{
+				return false;
+			}
+			if (camInfo.directShowCam)
+			{
+				TriggerDirectShow();
+				return imageGrabbed.WaitOne(5000);
+			}
+			if (!deviceTriggerEnable)
+			{
+				return image != null;
+			}
+			if (Config.conf.hdrImageEnable)
+			{
+				return GetHdrImage();
+			}
+			return GrabTriggeredFrame(1000 + (int)(Math.Max(0.0, camInfo.exposureTime) * 1000.0));
 		}
 
 		private int hdrBusy;

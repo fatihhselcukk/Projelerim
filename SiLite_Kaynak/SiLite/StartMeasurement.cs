@@ -1295,6 +1295,10 @@ namespace SiLite
 				pm.searchedPatternLocation = default;
 				pm.searchedPatternAngle = 0.0;
 			}
+			if (pm.piCam == null)
+			{
+				return PatternSearchUsb(pm);
+			}
 			int num = Devices.dev.listPiCameras.FindIndex((PiCamera x) => x.Ip == pm.piCam.Ip);
 			if (num != -1)
 			{
@@ -1368,6 +1372,43 @@ namespace SiLite
 				}
 			}
 			return bestScore;
+		}
+
+		/// <summary>USB (TIS) kamerayı adıyla bulur; ad boşsa ya da bulunamazsa null.</summary>
+		public static Camera FindUsbCamera(string name)
+		{
+			if (string.IsNullOrEmpty(name) || listCameras == null)
+			{
+				return null;
+			}
+			return listCameras.FirstOrDefault((Camera x) => x.camInfo != null && x.camInfo.name == name);
+		}
+
+		/// <summary>Desen Eşleme, USB kamera ile: adımın kamerası (yoksa seçili kamera), istenirse yeni görüntü.</summary>
+		private double PatternSearchUsb(PatternMatcher pm)
+		{
+			Camera cam = string.IsNullOrEmpty(pm.usbCamName) ? SelectedCamera : FindUsbCamera(pm.usbCamName);
+			if (cam == null || !cam.isCameraOnline)
+			{
+				UpdateErrorInfo.ShowOnRunInfo("[PatternMatch:" + pm.name + "] Kamera bağlı değil" + (string.IsNullOrEmpty(pm.usbCamName) ? "" : " (" + pm.usbCamName + ")") + ", adım atlandı.", clearBeforeText: false, isFault: true);
+				return 0.0;
+			}
+			SelectedCamera = cam;
+			if (pm.getNewImage && !cam.CaptureImage())
+			{
+				UpdateErrorInfo.ShowOnRunInfo("[PatternMatch:" + pm.name + "] Kamera görüntü alamadı, adım atlandı.", clearBeforeText: false, isFault: true);
+				return 0.0;
+			}
+			Image<Gray, byte> image = cam.getImage;
+			if (image == null)
+			{
+				UpdateErrorInfo.ShowOnRunInfo("[PatternMatch:" + pm.name + "] Görüntü yok (önce Trig ya da Get New Image).", clearBeforeText: false, isFault: true);
+				return 0.0;
+			}
+			using (image)
+			{
+				return pm.RunPatternMatching(image);
+			}
 		}
 
 		private double DataMatrixSearch(DataMatrix dm)

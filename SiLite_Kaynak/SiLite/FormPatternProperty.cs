@@ -5,6 +5,8 @@ using System.Drawing;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using Emgu.CV;
+using Emgu.CV.Structure;
 using SiLite.Properties;
 
 namespace SiLite
@@ -47,7 +49,46 @@ namespace SiLite
 					cbSelectedCam.Items.Add(Devices.dev.listPiCameras[j].Name);
 				}
 			}
+			// USB (TIS) kameralar da seçilebilsin
+			if (StartMeasurement.listCameras != null)
+			{
+				foreach (Camera cam in StartMeasurement.listCameras)
+				{
+					if (cam.camInfo != null && !string.IsNullOrEmpty(cam.camInfo.name) && !cbSelectedCam.Items.Contains(cam.camInfo.name))
+					{
+						cbSelectedCam.Items.Add(cam.camInfo.name);
+					}
+				}
+			}
 			LoadScannerLights();
+		}
+
+		/// <summary>Listede seçili olan USB kamera (PiCam ya da tarayıcı seçiliyse null).</summary>
+		private Camera SelectedUsbCamera
+		{
+			get { return StartMeasurement.FindUsbCamera(cbSelectedCam.SelectedItem as string); }
+		}
+
+		/// <summary>Adımın kamerasını listede seçili gösterir (PiCam ya da USB).</summary>
+		private void ShowPatternCamera()
+		{
+			PatternMatcher pm = formPattern.patternMatcher;
+			if (pm.piCam != null)
+			{
+				cbSelectedCam.SelectedItem = pm.piCam.Name;
+				StartMeasurement.SelectedPiCam = pm.piCam;
+				return;
+			}
+			Camera usb = StartMeasurement.FindUsbCamera(pm.usbCamName);
+			if (usb == null && StartMeasurement.SelectedPiCam == null && StartMeasurement.SelectedCamera != null)
+			{
+				// Kamera seçilmemiş eski/yeni adım: o an seçili USB kamera önerilsin
+				usb = StartMeasurement.SelectedCamera;
+			}
+			if (usb != null && usb.camInfo != null)
+			{
+				cbSelectedCam.SelectedItem = usb.camInfo.name;
+			}
 		}
 
 		private void LoadScannerLights()
@@ -77,15 +118,7 @@ namespace SiLite
 				return;
 			}
 			tbAcceptenceLevel.Text = formPattern.patternMatcher.acceptenceLevel.ToString();
-			if (formPattern.patternMatcher.piCam != null)
-			{
-				cbSelectedCam.SelectedItem = formPattern.patternMatcher.piCam.Name;
-				PiCamera piCam = formPattern.patternMatcher.piCam;
-				if (piCam != null)
-				{
-					StartMeasurement.SelectedPiCam = piCam;
-				}
-			}
+			ShowPatternCamera();
 			if (formPattern.patternMatcher.getNewImage)
 			{
 				cbUseHdrImage.Checked = true;
@@ -220,12 +253,19 @@ namespace SiLite
 						if (num != -1)
 						{
 							formPattern.patternMatcher.piCam = Devices.dev.listPiCameras[num];
+							formPattern.patternMatcher.usbCamName = null;
 						}
 					}
 					catch (Exception ex2)
 					{
 						UpdateErrorInfo.ShowOnRunInfo(ex2.Message, clearBeforeText: false, isFault: false);
 					}
+				}
+				Camera usbCam = SelectedUsbCamera;
+				if (usbCam != null)
+				{
+					formPattern.patternMatcher.usbCamName = usbCam.camInfo.name;
+					formPattern.patternMatcher.piCam = null;
 				}
 				if (!string.IsNullOrEmpty(tbRefPattern.Text) && GraphicModel.graphicModel.listSelectedTypes.Count != 0 && GraphicModel.graphicModel.listSelectedTypes[0].GetType().Name == "PatternMatcher")
 				{
@@ -318,6 +358,27 @@ namespace SiLite
 				return;
 			}
 			double num = 0.0;
+			Camera usbCam = SelectedUsbCamera;
+			if (usbCam != null)
+			{
+				// USB kamera: son alınan görüntüden model tanımla
+				Image<Gray, byte> image = usbCam.getImage;
+				if (image == null)
+				{
+					MessageBox.Show("Görüntü yok. Önce Trig. ile görüntü alın.");
+					return;
+				}
+				using (image)
+				{
+					num = formPattern.patternMatcher.DefinePattern(image);
+				}
+				formPattern.patternMatcher.isPatternNeedUpdate = true;
+				formPattern.patternMatcher.usbCamName = usbCam.camInfo.name;
+				formPattern.patternMatcher.piCam = null;
+				tbModelResult.Text = num.ToString();
+				tbNfoundModel.Text = formPattern.patternMatcher.numberOfPatternFind.ToString();
+				return;
+			}
 			if (StartMeasurement.SelectedPiCam != null && StartMeasurement.SelectedPiCam != null)
 			{
 				if (cbModels.SelectedItem == null)
@@ -400,15 +461,7 @@ namespace SiLite
 			{
 				cbMultiSearch.Checked = false;
 			}
-			if (formPattern.patternMatcher.piCam != null)
-			{
-				cbSelectedCam.SelectedItem = formPattern.patternMatcher.piCam.Name;
-				PiCamera piCam = formPattern.patternMatcher.piCam;
-				if (piCam != null)
-				{
-					StartMeasurement.SelectedPiCam = piCam;
-				}
-			}
+			ShowPatternCamera();
 			if (formPattern.patternMatcher.roi != null)
 			{
 				tbRoiID.Text = formPattern.patternMatcher.roi.getRoiID;
@@ -501,6 +554,45 @@ namespace SiLite
 
 		private void btnGetImage_Click(object sender, EventArgs e)
 		{
+			Camera usbCam = SelectedUsbCamera;
+			if (usbCam != null)
+			{
+				if (!usbCam.isCameraOnline)
+				{
+					MessageBox.Show(usbCam.camInfo.name + " bağlı değil.");
+					return;
+				}
+				StartMeasurement.SelectedCamera = usbCam;
+				btnGetImage.Enabled = false;
+				Task.Run(() =>
+				{
+					bool ok = false;
+					try
+					{
+						ok = usbCam.CaptureImage();
+					}
+					catch (Exception ex)
+					{
+						UpdateErrorInfo.ShowOnRunInfo("Trig hatası: " + ex.Message, clearBeforeText: true, isFault: true);
+					}
+					try
+					{
+						BeginInvoke((MethodInvoker)(() =>
+						{
+							btnGetImage.Enabled = true;
+							if (!ok)
+							{
+								UpdateErrorInfo.ShowOnRunInfo("Görüntü alınamadı (" + usbCam.camInfo.name + ").", clearBeforeText: false, isFault: true);
+							}
+							NewReferenceForm.newReferenceForm?.pBoxProfile.Invalidate();
+						}));
+					}
+					catch
+					{
+					}
+				});
+				return;
+			}
 			if (StartMeasurement.SelectedScanner != null)
 			{
 				Task.Run(() =>
@@ -541,6 +633,25 @@ namespace SiLite
 		{
 			if (cbSelectedCam.SelectedItem != null && !StartMeasurement.isProcessStarted)
 			{
+				Camera usbCam = SelectedUsbCamera;
+				if (usbCam != null)
+				{
+					StartMeasurement.SelectedCamera = usbCam;
+					StartMeasurement.SelectedPiCam = null;
+					StartMeasurement.SelectedScanner = null;
+					if (formPattern.patternMatcher != null)
+					{
+						formPattern.patternMatcher.usbCamName = usbCam.camInfo.name;
+						formPattern.patternMatcher.piCam = null;
+					}
+					if (NewReferenceForm.newReferenceForm != null)
+					{
+						float s = (float)NewReferenceForm.newReferenceForm.pBoxProfile.Width / (float)Math.Max(1, usbCam.camInfo.width);
+						NewReferenceForm.imageScale = s;
+						NewReferenceForm.newReferenceForm.scale = s;
+					}
+					return;
+				}
 				if (Devices.dev.listScanners != null)
 				{
 					try

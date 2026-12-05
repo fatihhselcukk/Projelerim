@@ -324,6 +324,7 @@ namespace SiLite
 			// Pasif araç düğmeleri soluk görünsün (aktif olunca eski haline döner)
 			DisabledLook.ApplyTree(this);
 			BuildToolTabs();
+			PolishNewReference();
 			RefreshScaleFromCurrentSource();
 			pBoxProfile.MouseWheel += PBoxProfile_MouseWheel;
 			pBoxProfile.MouseDown += PBoxProfile_MouseDown;
@@ -897,6 +898,40 @@ namespace SiLite
 			// Araç ipuçları BuildToolTabs içinde, kutucuk adlarıyla birlikte veriliyor.
 		}
 
+		/// <summary>
+		/// Dashboard ile aynı görünüm: koyu düğmeler (Raised + ince kenar), koyu giriş kutuları,
+		/// yuvarlak köşeli kartlar ve başlıklı kart çerçevesi.
+		/// </summary>
+		private void PolishNewReference()
+		{
+			Color text = Color.FromArgb(222, 226, 232);
+			foreach (Button b in new[] { btnRename, btnChangeIndex, btnReset, btnSelectRefPhoto, btnSaveReference, btnChadeCoordPlane })
+			{
+				b.UseVisualStyleBackColor = false;
+				b.FlatStyle = FlatStyle.Flat;
+				b.BackColor = Theme.Raised;
+				b.ForeColor = text;
+				b.FlatAppearance.BorderColor = Theme.RaisedHigh;
+				b.FlatAppearance.MouseOverBackColor = Theme.RaisedHigh;
+				b.FlatAppearance.MouseDownBackColor = Theme.RaisedHigh;
+				b.Font = new Font("Segoe UI", b == btnSaveReference ? 12f : (b == btnChadeCoordPlane ? 12f : 9.75f), FontStyle.Regular, GraphicsUnit.Point);
+				b.Cursor = Cursors.Hand;
+				Rounded.Apply(b, Rounded.Button, Rounded.Fixed(Theme.RaisedHigh));
+			}
+			foreach (TextBox t in new[] { tbReferenceName, tbRefID, tbIndexNumber })
+			{
+				t.BorderStyle = BorderStyle.FixedSingle;
+				t.BackColor = Theme.Sunken;
+				t.ForeColor = text;
+			}
+			cbIsChild.ForeColor = text;
+			Func<Control, Color?> card = Rounded.Fixed(Theme.Raised);
+			Rounded.Apply(pBoxProfile, Rounded.Card, card);
+			Rounded.Apply(pnlProg, Rounded.Card, card);
+			Rounded.Apply(pBoxModelImage, Rounded.Small, card);
+			Rounded.ApplyGroupBox(groupBox1, () => Theme.Raised);
+		}
+
 		// ---- Araç sekmeleri: düğmeler anlamlı gruplara ayrılır, sekmeyle açılır ----
 
 		private static int lastToolTab;
@@ -909,14 +944,17 @@ namespace SiLite
 
 		private void BuildToolTabs()
 		{
-			// Eski üç sıra ve Execute'un kapladığı alan
+			// Araç alanı: Execute'un altına kadar, tam iki sıra kutucuk yüksekliğinde.
+			// Üstte kalan yer görüntü kutusuna verilir.
 			int x = panel1.Left;
-			int top = pnlMetrology.Top;
 			int width = btnExecute.Width;
 			// Execute şimdilik gizli: kenar bulma aracı eklenince o aracın altına gelecek
 			btnExecute.Visible = false;
 			int bottom = btnExecute.Bottom;
-			const int stripHeight = 32;
+			const int stripHeight = 30;
+			const int hostHeight = 3 + 4 + 2 * (ToolTileHeight + 4) + 4 + 3;
+			int top = bottom - hostHeight - 4 - stripHeight;
+			pBoxProfile.Height = top - 6 - pBoxProfile.Top;
 
 			var groups = new List<KeyValuePair<string, Control[][]>>
 			{
@@ -995,7 +1033,7 @@ namespace SiLite
 					FlatStyle = FlatStyle.Flat,
 					Location = new Point(i * (tabWidth + gap), 0),
 					Size = new Size(i == groups.Count - 1 ? width - i * (tabWidth + gap) : tabWidth, stripHeight),
-					Font = new Font("Segoe UI", 10f, FontStyle.Bold),
+					Font = new Font("Segoe UI", 10.5f, FontStyle.Regular, GraphicsUnit.Point),
 					Cursor = Cursors.Hand,
 					TabStop = false
 				};
@@ -1003,16 +1041,6 @@ namespace SiLite
 				tab.FlatAppearance.MouseOverBackColor = Theme.RaisedHigh;
 				tab.FlatAppearance.MouseDownBackColor = Theme.RaisedHigh;
 				tab.Click += (s, e) => SelectToolTab(index);
-				tab.Paint += (s, e) =>
-				{
-					if (index == currentToolTab)
-					{
-						using (SolidBrush b = new SolidBrush(Theme.Accent))
-						{
-							e.Graphics.FillRectangle(b, 0, tab.Height - 3, tab.Width, 3);
-						}
-					}
-				};
 				Rounded.Apply(tab, Rounded.Button, null, Rounded.Corners.TopLeft | Rounded.Corners.TopRight);
 				strip.Controls.Add(tab);
 				toolTabButtons.Add(tab);
@@ -1108,12 +1136,14 @@ namespace SiLite
 			return new Control[] { button, new Label { Text = caption } };
 		}
 
+		/// <summary>Kutucuk ölçüleri: 46 px simge + iki satıra kadar ad.</summary>
+		private const int ToolTileWidth = 72, ToolTileHeight = 76, ToolIconBox = 46;
+
 		private Panel MakeToolTile(Button button, string caption)
 		{
-			const int tileWidth = 80, iconBox = 60;
 			Panel tile = new Panel
 			{
-				Size = new Size(tileWidth, 92),
+				Size = new Size(ToolTileWidth, ToolTileHeight),
 				Margin = new Padding(2),
 				BackColor = Theme.Surface
 			};
@@ -1121,16 +1151,21 @@ namespace SiLite
 			{
 				button.Parent.Controls.Remove(button);
 			}
+			// Büyük (60 px) simgeler kutucuğa sığsın; küçük anahtar düğmeleri olduğu gibi kalır
+			if (button.Width > ToolIconBox || button.Height > ToolIconBox)
+			{
+				button.Size = new Size(ToolIconBox, ToolIconBox);
+			}
 			button.Anchor = AnchorStyles.None;
-			button.Location = new Point((tileWidth - button.Width) / 2, 2 + (iconBox - button.Height) / 2);
+			button.Location = new Point((ToolTileWidth - button.Width) / 2, 2 + (ToolIconBox - button.Height) / 2);
 			Label label = new Label
 			{
 				Text = caption,
 				AutoSize = false,
-				Location = new Point(0, iconBox + 5),
-				Size = new Size(tileWidth, 26),
+				Location = new Point(0, ToolIconBox + 4),
+				Size = new Size(ToolTileWidth, ToolTileHeight - ToolIconBox - 4),
 				TextAlign = ContentAlignment.TopCenter,
-				Font = new Font("Segoe UI", 8.25f),
+				Font = new Font("Segoe UI", 8f),
 				BackColor = Theme.Surface
 			};
 			EventHandler refresh = (s, e) => label.ForeColor = button.Enabled ? Color.White : Theme.MutedText;
@@ -1163,9 +1198,13 @@ namespace SiLite
 			{
 				bool selected = i == index;
 				toolPages[i].Visible = selected;
-				toolTabButtons[i].BackColor = selected ? Theme.Raised : Theme.Surface;
-				toolTabButtons[i].ForeColor = selected ? Color.White : Theme.MutedText;
-				toolTabButtons[i].Invalidate();
+				// Dashboard'daki Ölçüm Sonuçları / Program Adımları sekmeleriyle aynı
+				Button tab = toolTabButtons[i];
+				tab.BackColor = selected ? Theme.Accent : Theme.Raised;
+				tab.ForeColor = selected ? Color.White : Theme.MutedText;
+				tab.FlatAppearance.MouseOverBackColor = selected ? Theme.Accent : Theme.RaisedHigh;
+				tab.FlatAppearance.MouseDownBackColor = tab.FlatAppearance.MouseOverBackColor;
+				tab.Invalidate();
 			}
 		}
 
