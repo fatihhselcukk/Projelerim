@@ -28,6 +28,7 @@ Program acildi, yeni acilis ekrani gercek acilista goruldu.
 
 ## Son Degisiklikler
 
+- 2026-12-05 - v0.8.1 ROI Ekle Tanima'da da, Sonuc Ekle, Komut Ekle.
 - 2026-12-05 - v0.8.0 Yeni Referans araclari 5 sekmede (Geometri, Tanima, 3D/Lazer, Akis/Cikti, Araclar).
 - 2026-12-04 - v0.7.6 Kamera acilista Gain 0 dB, otomatik gain kapali.
 - 2026-12-04 - Inceleme raporu docs/INCELEME_2026-12-04.md (34 bulgu); is listesi panoda. Ilk karar: MIL (4-1).

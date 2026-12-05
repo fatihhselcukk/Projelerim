@@ -5,6 +5,11 @@ dosyasina tasi.
 
 ## 2026-12-02
 
+### 2026-12-05 - v0.8.1 Arac sekmesi duzeni
+
+- NewReferenceForm.cs: MirrorButton(btnRoi, btnRoi_Click) Tanima'da kopya (renk/Enabled yansir). btnMeasure 'Sonuc Ekle' Tanima'da, Enabled pnlMetrology'ye bagli. btnAddCMD 'Komut Ekle' Akis/Cikti'da.
+- Build 0 hata, ekranda denendi. Commit 10e78cb.
+
 ### 2026-12-05 - v0.8.0 Yeni Referans arac sekmeleri
 
 - NewReferenceForm.cs: BuildToolTabs; 32 dugme 5 sekmede (Geometri=pnlMetrology, Tanima, 3D/Lazer, Akis/Cikti, Araclar). Kutucuk: simge + ad; ada tiklama PerformClick. lastToolTab statik. panel1 ve label6 gizli. ToolTabButton odak/varsayilan cercevesi cizmez.
