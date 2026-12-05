@@ -927,27 +927,28 @@ namespace SiLite
 					Tool(btnIntersection, "Kesişim"),
 					Tool(btnRegrMaxPoint, "Maks. Nokta"),
 					Tool(btnRegrMinPoint, "Min. Nokta"),
-					Tool(btnPntsToSegment, "Regresyon"),
-					Tool(btnMeasure, "Ölçüm Ekle")),
+					Tool(btnPntsToSegment, "Regresyon")),
 				Group("Tanıma",
+					Tool(MirrorButton(btnRoi, btnRoi_Click), "ROI Ekle"),
 					Tool(btnPatternMatcher, "Desen Eşleme"),
 					Tool(btnModelFinder, "Model Bul"),
 					Tool(btnAddBlob, "Blob"),
 					Tool(btnAddAnomaly, "Anomali"),
 					Tool(btnAddDataMatrix, "Data Matrix"),
-					Tool(btnAddOCR, "OCR")),
+					Tool(btnAddOCR, "OCR"),
+					Tool(btnMeasure, "Sonuç Ekle")),
 				Group("3D / Lazer",
 					Tool(btnSwitchLaser, "Lazer Aç/Kapa"),
 					Tool(btnLaserAdjust, "Lazer Ayar"),
 					Tool(bntAddLaserProfiler, "Lazer Profil"),
 					Tool(btnChangeScanDir, "Tarama Yönü"),
-					Tool(btnAddCMD, "Lazer Pozisyon"),
 					Tool(btnAdd3dScan, "3D Tarama"),
 					Tool(btnCreatePlane, "Düzlem"),
 					Tool(btnAddStereoTriangulation, "Stereo Üçgenleme")),
 				Group("Akış / Çıktı",
 					Tool(btnGetImageAllCameras, "Tüm Kameralar"),
 					Tool(btnWait, "Bekleme"),
+					Tool(btnAddCMD, "Komut Ekle"),
 					Tool(btnAddSaveImage, "Bitmap Kaydet"),
 					Tool(btnAddSendPosData, "Veri Gönder"),
 					Tool(btnPrintOut, "Yazdır")),
@@ -956,6 +957,10 @@ namespace SiLite
 					Tool(btnSaveImage, "İmajı Kaydet"),
 					Tool(btnSwitchModel, "Canlı/Model"))
 			};
+
+			// Sonuç Ekle Geometri'den (pnlMetrology) çıktı: ana ekranın kilidi ona da uysun
+			pnlMetrology.EnabledChanged += (s, e) => btnMeasure.Enabled = pnlMetrology.Enabled;
+			btnMeasure.Enabled = pnlMetrology.Enabled;
 
 			// Yazısı simgenin üstüne binmesin, adı altta
 			btnAddSaveImage.Text = "";
@@ -1050,6 +1055,45 @@ namespace SiLite
 			{
 				base.NotifyDefault(false);
 			}
+		}
+
+		/// <summary>
+		/// Bir aracın ikinci sekmedeki kopyası: aynı görünüm, tıklayınca asıl düğmenin işlevi çalışır;
+		/// asıl düğmenin rengi (seçili/sarı) ve açık/kapalı durumu kopyaya da yansır.
+		/// </summary>
+		private Button MirrorButton(Button source, EventHandler onClick)
+		{
+			Button copy = new Button
+			{
+				Size = source.Size,
+				FlatStyle = source.FlatStyle,
+				BackgroundImage = source.BackgroundImage,
+				BackgroundImageLayout = source.BackgroundImageLayout,
+				Cursor = source.Cursor,
+				TabStop = false
+			};
+			copy.FlatAppearance.BorderSize = source.FlatAppearance.BorderSize;
+			copy.FlatAppearance.BorderColor = source.FlatAppearance.BorderColor;
+			copy.FlatAppearance.MouseOverBackColor = source.FlatAppearance.MouseOverBackColor;
+			copy.FlatAppearance.MouseDownBackColor = source.FlatAppearance.MouseDownBackColor;
+			if (!source.UseVisualStyleBackColor)
+			{
+				copy.BackColor = source.BackColor;
+			}
+			// Asıl düğme başka sekmede gizli olabilir; PerformClick gizli düğmede çalışmaz,
+			// bu yüzden asıl düğmenin işleyicisi doğrudan çağrılır (gönderen = asıl düğme).
+			copy.Click += (s, e) =>
+			{
+				if (source.Enabled)
+				{
+					onClick(source, e);
+				}
+			};
+			source.BackColorChanged += (s, e) => copy.BackColor = source.BackColor;
+			source.EnabledChanged += (s, e) => copy.Enabled = source.Enabled;
+			copy.Enabled = source.Enabled;
+			DisabledLook.Attach(copy);
+			return copy;
 		}
 
 		private static KeyValuePair<string, Control[][]> Group(string name, params Control[][] tools)
