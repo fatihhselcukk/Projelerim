@@ -48,6 +48,10 @@ namespace SiLite
 
 		public PiCamera piCam;
 
+		/// <summary>USB (TIS) kamera adı (Config.cameraInfos). piCam yoksa görüntü bu kameradan alınır.</summary>
+		[System.Runtime.Serialization.OptionalField]
+		public string usbCamName;
+
 		public bool getNewImage;
 
 		public bool multiple_search;
@@ -114,7 +118,7 @@ namespace SiLite
 				return 0.0;
 			}
 			numberOfPatternFind = 1;
-			if (searchMode && piCam != null)
+			if (searchMode && (piCam != null || !string.IsNullOrEmpty(usbCamName)))
 			{
 				NewReferenceForm.pat_def_search_x = matchLoc.X;
 				NewReferenceForm.pat_def_search_y = matchLoc.Y;
@@ -181,12 +185,23 @@ namespace SiLite
 				return num;
 			}
 			ProfinetObject profinetObject = ProfinetObjectDatabase.db.listProfinetObjects.FirstOrDefault((ProfinetObject x) => x.mission == profinetMissions.part_not_found);
-			if (profinetObject != null)
+			// PLC bağlı değilse yazma (yoksa S7.Net hata verir ve ölçüm yarıda kalır, bkz. bulgu 4-2)
+			if (profinetObject != null && Communication.plc != null && Communication.plc.IsConnected)
 			{
-				Form1.isPLCDataSending = true;
-				Communication.isProfinetReadyToSend();
-				Communication.plc.Write(profinetObject.address, true);
-				Form1.isPLCDataSending = false;
+				try
+				{
+					Form1.isPLCDataSending = true;
+					Communication.isProfinetReadyToSend();
+					Communication.plc.Write(profinetObject.address, true);
+				}
+				catch (Exception ex)
+				{
+					UpdateErrorInfo.ShowOnRunInfo("[PatternMatch:" + name + "] PLC yazılamadı: " + ex.Message, clearBeforeText: false, isFault: true);
+				}
+				finally
+				{
+					Form1.isPLCDataSending = false;
+				}
 			}
 			numberOfPatternFind = 0;
 			result = 0.0;
