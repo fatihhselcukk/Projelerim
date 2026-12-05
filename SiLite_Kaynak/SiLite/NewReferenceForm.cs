@@ -909,11 +909,13 @@ namespace SiLite
 
 		private void BuildToolTabs()
 		{
-			// Eski üç sıranın kapladığı alan: üst panelin tepesinden Execute'un üstüne
+			// Eski üç sıra ve Execute'un kapladığı alan
 			int x = panel1.Left;
 			int top = pnlMetrology.Top;
 			int width = btnExecute.Width;
-			int bottom = btnExecute.Top - 6;
+			// Execute şimdilik gizli: kenar bulma aracı eklenince o aracın altına gelecek
+			btnExecute.Visible = false;
+			int bottom = btnExecute.Bottom;
 			const int stripHeight = 32;
 
 			var groups = new List<KeyValuePair<string, Control[][]>>
@@ -1606,6 +1608,21 @@ namespace SiLite
 						}
 					}
 				}
+				else if (StartMeasurement.SelectedCamera != null && StartMeasurement.SelectedCamera.camInfo != null)
+				{
+					// USB kamera (TIS): son alınan kare (Trig/HDR ya da Cam Live)
+					imageScale = (float)pBoxProfile.Width / (float)Math.Max(1, StartMeasurement.SelectedCamera.camInfo.width);
+					Image<Gray, byte> camFrame = StartMeasurement.SelectedCamera.getImage;
+					if (camFrame != null)
+					{
+						using (camFrame)
+						using (Image<Gray, byte> scaled = camFrame.Resize(zoomScale * imageScale, Inter.Nearest))
+						using (Bitmap bmp = scaled.ToBitmap())
+						{
+							e.Graphics.DrawImage(bmp, offsetX + panOffsetX, offsetY + panOffsetY);
+						}
+					}
+				}
 				if (drawPatternDefineCenterPoint && pat_def_search_x != 0.0 && pat_def_search_y != 0.0)
 				{
 					e.Graphics.TranslateTransform(pBoxProfile.Width / 2, pBoxProfile.Height / 2);
@@ -2224,22 +2241,36 @@ namespace SiLite
 
 		private void btnSaveImage_Click(object sender, EventArgs e)
 		{
-			SaveFileDialog saveFileDialog = new SaveFileDialog();
-			if (saveFileDialog.ShowDialog() != DialogResult.OK)
+			// PiCam yoksa USB kamera (TIS) görüntüsü kaydedilir; ikisi de yoksa kaydedildi denmez
+			Image<Gray, byte> image = StartMeasurement.SelectedPiCam?.getImage ?? StartMeasurement.SelectedCamera?.getImage;
+			if (image == null)
 			{
+				MessageBox.Show("Kaydedilecek görüntü yok. Önce kameradan görüntü alın (DashBoard > Trig ya da Cam Live).");
 				return;
 			}
-			try
+			using (image)
 			{
-				if (StartMeasurement.SelectedPiCam != null)
+				SaveFileDialog saveFileDialog = new SaveFileDialog();
+				saveFileDialog.Filter = "Bitmap (*.bmp)|*.bmp";
+				saveFileDialog.DefaultExt = "bmp";
+				if (saveFileDialog.ShowDialog() != DialogResult.OK)
 				{
-					StartMeasurement.SelectedPiCam.getImage.Save(saveFileDialog.FileName + ".bmp");
+					return;
 				}
-				MessageBox.Show("Imaj Başarılı bir şekilde kayıt edildi !");
-			}
-			catch (Exception ex)
-			{
-				MessageBox.Show(ex.Message);
+				try
+				{
+					string file = saveFileDialog.FileName;
+					if (!file.EndsWith(".bmp", StringComparison.OrdinalIgnoreCase))
+					{
+						file += ".bmp";
+					}
+					image.Save(file);
+					MessageBox.Show("Imaj Başarılı bir şekilde kayıt edildi !");
+				}
+				catch (Exception ex)
+				{
+					MessageBox.Show(ex.Message);
+				}
 			}
 		}
 
