@@ -37,7 +37,6 @@ Kişisel ayrıntılı kayıtlar: [`.ai/users/`](.ai/users/).
 
 | Kişi | Dal | Konu | Dosyalar / alan | Başlangıç |
 |---|---|---|---|---|
-| omeryilmaz92 (Claude) | main | Küçük düzeltmeler: 5-1, 7-3, 1-4, 4-4, 2-2 | `UpdateErrorInfo.cs`, `CalibrationForm.cs`, `Program.cs`, `StartMeasurement.cs`, `Measure.cs` | 2026-12-09 |
 
 ## Mesajlar
 
@@ -66,17 +65,17 @@ Sıra önerisi yukarıdan aşağıya.
 - [ ] **6-1 (Kritik)** PLC yeniden bağlanma: açılışta PLC yoksa bir daha bağlanmıyor. Ayarlar > Bağlan okuma döngüsünü başlatmıyor ve ekranı donduruyor.
 - [ ] **6-2 (Yüksek)** Kapanış: onay sorulsun, PLC'de `device_ready` = 0 ve sinyaller sıfırlansın, `plc.Close()`, kamera durdurulsun.
 - [ ] **4-3 (Yüksek)** Aynı anda iki ölçüm başlamasın (▶ çift basma ve PLC "parça hazır" kenar algılama).
-- [ ] **4-4 (Yüksek)** Durdur çalışsın (`FindGeometry` `interruptReset`'i sıfırlamasın).
-- [ ] **1-2 (Yüksek)** İkinci kopya açılınca çalışan programı öldürmesin.
-- [ ] **7-3 (Yüksek)** Kalibrasyon Alt+F4 ile kapanınca ana pencere geri gelsin.
+- [x] **4-4 (Yüksek)** Durdur çalışsın (`FindGeometry` `interruptReset`'i sıfırlamasın). (v0.10.1)
+- [x] **1-2 (Yüksek)** İkinci kopya açılınca çalışan programı öldürmesin. (v0.10.1)
+- [x] **7-3 (Yüksek)** Kalibrasyon Alt+F4 ile kapanınca ana pencere geri gelsin. (v0.10.1)
 
 **2. Veri güvenliği**
 - [ ] **7-1 (Yüksek)** Sayı girişlerinde ondalık ayırıcı (virgül/nokta): tek `ParseNumber` yardımcısı.
 - [ ] **7-4 (Orta)** Config.cfg güvenli yazım (geçici dosya + `.bak`).
-- [ ] **5-1 (Yüksek)** Run Info temizleme çalışmıyor, liste sınırsız büyüyor.
+- [x] **5-1 (Yüksek)** Run Info temizleme çalışmıyor, liste sınırsız büyüyor. (v0.10.1)
 - [ ] **1-3 (Yüksek)** Genel hata yakalayıcı + `logs/` günlük dosyası.
 - [ ] **5-2 (Yüksek)** XML sonuç dosyası bozulunca o günün kayıtları silinmesin.
-- [ ] **1-4 (Yüksek)** Çalışma klasörü = program klasörü (göreli yollar).
+- [x] **1-4 (Yüksek)** Çalışma klasörü = program klasörü (göreli yollar). (v0.10.1)
 
 **3. Doğru davranış**
 - [ ] **6-3 (Yüksek)** PLC okuma tip dönüşümleri (real, word, float).
@@ -87,7 +86,7 @@ Sıra önerisi yukarıdan aşağıya.
 - [x] **3-1 (Orta)** Yeni Referans "imaj kaydet" USB kamerada kaydetmeden "başarılı" diyor. (v0.9.0)
 - [x] **3-5 (Yüksek)** Yeni Referans ekranı USB kamera görüntüsünü göstermiyordu. (v0.9.0)
 - [ ] **2-1 (Orta)** USB kamera söküp takılınca yeniden bağlansın.
-- [ ] **2-2 / 4-7 (Orta)** `Measure.ExecuteRoi`: null kontrolü sırası, MIL marker/buffer serbest bırakma.
+- [ ] **2-2 / 4-7 (Orta)** `Measure.ExecuteRoi`: null kontrolü sırası, MIL marker/buffer serbest bırakma. — 2-2 giderildi (v0.10.1), 4-7 MIL kararını bekliyor
 - [ ] **5-3 / 5-4 (Orta)** XML sonuç kaydı: her ölçümde tüm dosya yeniden yazılıyor; kültür ve eleman adı.
 - [ ] **6-4 / 6-5 (Orta)** PLC hata seli; Digital IO "Adresler" listesi boş görünüyor.
 - [ ] **4-9 (Orta)** NOK büyük ekranı modal: çevrimi bekletmesi isteniyor mu?
@@ -118,6 +117,7 @@ Sıra önerisi yukarıdan aşağıya.
 
 En yeni en üstte. Biçim: `**tarih — kişi — dal** — ne yapıldı — **Değişen:** dosyalar/klasörler (commit kısa kimliği) — doğrulama — açık kalan` (`main`'e girdiyse yeni sürüm: `v0.2.0`). **Değişen** alanı zorunlu: değişikliğin yapıldığı dosyalar (çoksa klasör) yazılır; satıra bakan doğrudan o yere gider. Bir dosyanın tüm geçmişi: `git log --oneline -- <dosya>`.
 
+- **2026-12-09 — omeryilmaz92 — main** — Küçük düzeltmeler: **5-1** Run Info temizleme çalışıyor, liste 200 satırla sınırlı; **7-3** Kalibrasyon Alt+F4 ile kapansa da ana pencere geri geliyor; **1-4** çalışma klasörü program klasörü; **1-2** ikinci kopya eskisini öldürmüyor, soruyor; **4-4** Durdur ölçüm ortasında silinmiyor (FindGeometry, GoPos, GoYAxis); **2-2** ExecuteRoi null kontrolü önce — **Değişen:** `UpdateErrorInfo.cs`, `CalibrationForm.cs`, `Program.cs`, `StartMeasurement.cs`, `Measure.cs`, `bin/`, `obj/` (60ec0ab) — derleme geçti; 7-3 ve 1-2 canlı denendi; 5-1 kamera takılı olmadığı için ekranda denenmedi — v0.10.1
 - **2026-12-05 — omeryilmaz92 — main** — Desen Eşleme USB kamerayla çalışır (kamera listesinde Cam1, Trig., Define Pattern, ölçümde arama; PLC bağlı değilken yazmaz); Yeni Referans dashboard stilinde, araç alanı 2 sıra kompakt, görüntü kutusu uzadı; arayüz eksikleri listeye (grup 5) yazıldı — **Değişen:** `Camera.cs` (CaptureImage, GetHdrImage bool), `PatternMatcher.cs` (usbCamName), `StartMeasurement.cs` (PatternSearchUsb), `FormPatternProperty.cs`, `NewReferenceForm.cs`, `bin/`, `obj/` (5c1cad0) — derleme geçti, ekran görüntüsüyle bakıldı; Desen Eşleme USB akışı elle denenmedi — v0.10.0
 - **2026-12-05 — omeryilmaz92 — main** — Yeni Referans ekranı USB kamera (TIS) görüntüsünü gösteriyor (3-5); İmajı Kaydet USB kamerayı kaydediyor, görüntü yoksa uyarıyor (3-1); Execute gizlendi, kenar bulma aracıyla geri gelecek (3-6 listeye ve rapora eklendi) — **Değişen:** `SiLite_Kaynak/SiLite/NewReferenceForm.cs`, `Form1.cs`, `Properties/AssemblyInfo.cs`, `bin/`, `obj/`, `docs/INCELEME_2026-12-04.md` (0bf8378) — derleme geçti, Trig sonrası görüntü Yeni Referans'ta görüldü; ROI çizimi gerçek fareyle denenecek — v0.9.0
 - **2026-12-05 — omeryilmaz92 — main** — Araç sekmeleri düzenlendi: ROI Ekle Tanıma'da da (kopya, asıl düğmeyle eş çalışır); Ölçüm Ekle → **Sonuç Ekle**, Tanıma'ya taşındı; Lazer Pozisyon → **Komut Ekle**, Akış / Çıktı'ya taşındı — **Değişen:** `SiLite_Kaynak/SiLite/NewReferenceForm.cs`, `Properties/AssemblyInfo.cs`, `bin/`, `obj/` (10e78cb) — derleme geçti, sekmeler ve ROI kopyası ekranda denendi — v0.8.1

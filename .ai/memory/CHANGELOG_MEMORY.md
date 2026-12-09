@@ -5,6 +5,15 @@ dosyasina tasi.
 
 ## 2026-12-02
 
+### 2026-12-09 - v0.10.1 Kucuk duzeltmeler
+
+- UpdateErrorInfo: Clear Items.Clear (Text='' calismiyordu), en fazla 200 satir, debugMode satiri ListBox'a.
+- CalibrationForm: FormClosed -> RestoreMainWindow (Form1 Show + tmrPBRefresher).
+- Program: CurrentDirectory = exe klasoru; HandleRunningInstance (ikinci kopya sorar; Evet eskiyi kapatir, Hayir eskiyi one getirir).
+- StartMeasurement: FindGeometry/GoPos/GoYAxis icindeki interruptReset=false kaldirildi (Durdur).
+- Measure.ExecuteRoi: getImage null kontrolu once.
+- Build 0 hata. 7-3, 1-2 canli denendi. Kamera takili degildi. Commit 60ec0ab.
+
 ### 2026-12-05 - v0.10.0 Desen Esleme USB + Yeni Referans stili
 
 - Camera.CaptureImage() (Live: son kare, HDR acik: GetHdrImage, degilse GrabTriggeredFrame); GetHdrImage artik bool.
