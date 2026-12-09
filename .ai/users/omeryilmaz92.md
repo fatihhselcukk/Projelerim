@@ -2,7 +2,7 @@
 
 | Alan | Değer |
 |---|---|
-| GitHub hesabı | `omeryilmaz92` — depo sahibi (`omeryilmaz92/Akim_Vision_Kamera_Program-`) |
+| GitHub hesabı | `omeryilmaz92` — depo sahibi; depo 2026-12-09'dan beri `AKIMMETAL/Akim_Vision_Kamera_Program-` organizasyonunda |
 | Git yazar adı (commit) | `omeryilmaz92` |
 | Çalıştığı dal | `main` |
 | Rol / sorumluluk alanı | Genel geliştirme, kamera/PLC entegrasyonu |
@@ -13,6 +13,7 @@ Commit geçmişini görmek için (repo kökünden): `git log --all --author=omer
 
 En yeni en üstte. Her satır: tarih — ne yapıldı — doğrulama/kanıt — açık kalan.
 
+- **2026-12-09** — Depo `AKIMMETAL` organizasyonuna taşındı; üyelerin varsayılan yetkisi Write; fatihhselcukk ve Mfyildiz98'e organizasyon daveti gitti. — `git fetch` yeni adresle çalıştı — davetlerin kabulü, Owner olacak kişiler.
 - **2026-12-09** — v0.10.2 USB kamera kopup takılınca Trig'de otomatik yeniden bağlanma (153a89b). — kamera Windows'tan kapat/aç sonrası Trig çalıştı — gerçek kablo çek-tak denemesi.
 - **2026-12-09** — v0.10.1 küçük düzeltmeler 5-1, 7-3, 1-4, 1-2, 4-4, 2-2 (60ec0ab). — 7-3, 1-2, 5-1 canlı denendi — yok.
 - **2026-12-05** — v0.10.0 Desen Eşleme USB kamera; Yeni Referans dashboard stili, 2 sıra araç alanı (5c1cad0). — derleme geçti — Desen Eşleme USB elle denenecek; görüntü kutusu eni (sol panel) bekliyor.
