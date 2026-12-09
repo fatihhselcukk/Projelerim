@@ -180,12 +180,17 @@ namespace SiLite
 				UpdateErrorInfo.ShowOnRunInfo("Device Trigger Mode Kapalı !!!", clearBeforeText: true, isFault: true);
 				return;
 			}
-			imageGrabbed.Reset();
-			SoftwareTrigger.Push();
-			if (!imageGrabbed.WaitOne(5000))
+			WithReconnect(() =>
 			{
-				UpdateErrorInfo.ShowOnRunInfo("Image Grabbed Timeout !!!", clearBeforeText: true, isFault: true);
-			}
+				imageGrabbed.Reset();
+				SoftwareTrigger.Push();
+				if (!imageGrabbed.WaitOne(5000))
+				{
+					UpdateErrorInfo.ShowOnRunInfo("Image Grabbed Timeout !!!", clearBeforeText: true, isFault: true);
+					return false;
+				}
+				return true;
+			});
 		}
 
 		public void TriggerDirectShow()
@@ -211,8 +216,22 @@ namespace SiLite
 			frameCounter = 0;
 		}
 
-		public bool Init(bool isCropping = false, bool deviceTrigger = false, bool flipVertical = false, string format = "Y800 (3072x2048)")
+		private bool initCropping;
+
+		private bool initFlipVertical;
+
+		private string initFormat = "Y800 (3072x2048)";
+
+		/// <summary>USB bağlantısı koptu (DeviceLost geldi); sonraki tetikte kamera yeniden açılır.</summary>
+		private volatile bool deviceLost;
+
+		private int reconnectBusy;
+
+		public bool Init(bool isCropping = false, bool deviceTrigger = false, bool flipVertical = false, string format = "Y800 (3072x2048)", bool silent = false)
 		{
+			initCropping = isCropping;
+			initFlipVertical = flipVertical;
+			initFormat = format;
 			try
 			{
 				string[] array = new string[20];
@@ -234,7 +253,14 @@ namespace SiLite
 				if (icCamera.Devices.Length == 0 || camInfo.serial == null)
 				{
 					isCameraOnline = false;
-					MessageBox.Show(camInfo.serial + " Seri No'lu Kamera Takılı Değil !!! \n Lütfen USB Kablosunun Kontrol Ünitesine Takılı Olduğundan Emin Olun.");
+					if (silent)
+					{
+						UpdateErrorInfo.ShowOnRunInfo(camInfo.name + " bulunamadı: USB kablosunu kontrol edin.", clearBeforeText: true, isFault: true);
+					}
+					else
+					{
+						MessageBox.Show(camInfo.serial + " Seri No'lu Kamera Takılı Değil !!! \n Lütfen USB Kablosunun Kontrol Ünitesine Takılı Olduğundan Emin Olun.");
+					}
 					return false;
 				}
 				if (icCamera.Device != "")
@@ -332,6 +358,11 @@ namespace SiLite
 				if (icCamera.Device != "")
 				{
 					icCamera.ImageAvailable += OnImageAvailable;
+					icCamera.DeviceLost += (s, e) =>
+					{
+						deviceLost = true;
+						UpdateErrorInfo.ShowOnRunInfo(camInfo.name + " bağlantısı koptu. Kablo takılınca Trig ile yeniden bağlanır.", clearBeforeText: true, isFault: true);
+					};
 				}
 				if (icCamera.AccessibilityObject == null)
 				{
@@ -342,6 +373,8 @@ namespace SiLite
 					icCamera.LiveStart();
 				}
 				isCameraOnline = true;
+				deviceLost = false;
+				tmrFPS?.Dispose();
 				tmrFPS = new System.Threading.Timer(Callback, null, new TimeSpan(0, 0, 1), new TimeSpan(1, 0, 0));
 				return true;
 			}
@@ -654,6 +687,81 @@ namespace SiLite
 			}
 		}
 
+		/// <summary>
+		/// Kamerayı aynı ayarlarla yeniden açar (USB kablosu çıkıp takıldığında eski bağlantı ölür ve
+		/// her ayar/tetik "A set operation on a VCDProperty object failed" verir). UI thread'inde çalışır.
+		/// </summary>
+		public bool Reconnect()
+		{
+			if (camInfo == null || camInfo.directShowCam)
+			{
+				return false;
+			}
+			if (Interlocked.Exchange(ref reconnectBusy, 1) == 1)
+			{
+				return false;
+			}
+			try
+			{
+				bool trig = deviceTriggerEnable || icCamera == null;
+				Func<bool> work = () =>
+				{
+					ICImagingControl old = icCamera;
+					if (old != null)
+					{
+						try { old.ImageAvailable -= OnImageAvailable; } catch { }
+						try { if (old.LiveVideoRunning) old.LiveStop(); } catch { }
+						try { old.Dispose(); } catch { }
+					}
+					isCameraOnline = false;
+					deviceTriggerEnable = false;
+					return Init(initCropping, trig, initFlipVertical, initFormat, silent: true);
+				};
+				Control ui = (Application.OpenForms.Count > 0) ? Application.OpenForms[0] : null;
+				bool ok = (ui != null && ui.InvokeRequired) ? (bool)ui.Invoke(work) : work();
+				if (ok)
+				{
+					UpdateErrorInfo.ShowOnRunInfo(camInfo.name + " yeniden bağlandı.", clearBeforeText: true, isFault: false);
+				}
+				return ok;
+			}
+			catch (Exception ex)
+			{
+				UpdateErrorInfo.ShowOnRunInfo(camInfo.name + " yeniden bağlanamadı: " + ex.Message, clearBeforeText: true, isFault: true);
+				return false;
+			}
+			finally
+			{
+				Interlocked.Exchange(ref reconnectBusy, 0);
+			}
+		}
+
+		/// <summary>
+		/// Kamera işini yapar; bağlantı kopmuşsa ya da iş hata verirse kamerayı yeniden açıp bir kez daha dener.
+		/// </summary>
+		private bool WithReconnect(Func<bool> action)
+		{
+			if (deviceLost || (icCamera != null && !icCamera.DeviceValid))
+			{
+				if (!Reconnect())
+				{
+					return false;
+				}
+			}
+			try
+			{
+				return action();
+			}
+			catch (Exception)
+			{
+				if (!Reconnect())
+				{
+					throw;
+				}
+				return action();
+			}
+		}
+
 		private void Set_Partial_scan_Auto_center_Switch(ICImagingControl IC, bool OnOff)
 		{
 			if (IC.DeviceValid)
@@ -765,7 +873,7 @@ namespace SiLite
 			{
 				System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
 				hdrCaptureMs = 0;
-				if (GetHdrImageCore(hdrFC))
+				if (WithReconnect(() => GetHdrImageCore(hdrFC)))
 				{
 					long total = sw.ElapsedMilliseconds;
 					UpdateErrorInfo.ShowOnRunInfo(string.Format("HDR: {0} poz, toplam {1} ms (çekim {2} ms + birleştirme {3} ms)",
@@ -803,7 +911,7 @@ namespace SiLite
 			{
 				return GetHdrImage();
 			}
-			return GrabTriggeredFrame(1000 + (int)(Math.Max(0.0, camInfo.exposureTime) * 1000.0));
+			return WithReconnect(() => GrabTriggeredFrame(1000 + (int)(Math.Max(0.0, camInfo.exposureTime) * 1000.0)));
 		}
 
 		private int hdrBusy;
