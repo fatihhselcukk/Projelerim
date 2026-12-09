@@ -37,6 +37,7 @@ Kişisel ayrıntılı kayıtlar: [`.ai/users/`](.ai/users/).
 
 | Kişi | Dal | Konu | Dosyalar / alan | Başlangıç |
 |---|---|---|---|---|
+| omeryilmaz92 (Claude) | main | Küçük düzeltmeler: 5-1, 7-3, 1-4, 4-4, 2-2 | `UpdateErrorInfo.cs`, `CalibrationForm.cs`, `Program.cs`, `StartMeasurement.cs`, `Measure.cs` | 2026-12-09 |
 
 ## Mesajlar
 
