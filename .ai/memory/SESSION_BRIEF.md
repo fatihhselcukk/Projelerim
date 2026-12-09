@@ -28,6 +28,7 @@ Program acildi, yeni acilis ekrani gercek acilista goruldu.
 
 ## Son Degisiklikler
 
+- 2026-12-09 - v0.10.2 USB kamera kopup takilinca Trig'de otomatik yeniden baglanma (Camera.Reconnect). Gercek kablo cek-tak denemesi kaldi.
 - 2026-12-09 - v0.10.1 kucuk duzeltmeler 5-1, 7-3, 1-4, 1-2, 4-4, 2-2.
 - 2026-12-05 - v0.10.0 Desen Esleme USB kamera; Yeni Referans dashboard stili. SIRADAKI: Desen Esleme USB elle dene; arayuz grup 5 (pano); 3-6 kenar bulma MIL/OpenCV karari.
 - 2026-12-05 - v0.9.0 Yeni Referans USB kamera goruntusu; Execute gizli (3-6 kenar bulma araci bekliyor).

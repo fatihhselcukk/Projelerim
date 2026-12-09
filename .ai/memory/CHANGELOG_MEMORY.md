@@ -5,6 +5,12 @@ dosyasina tasi.
 
 ## 2026-12-02
 
+### 2026-12-09 - v0.10.2 Kamera yeniden baglanma
+
+- Belirti: Trig -> "A set operation on a VCDProperty object failed". Sebep: USB kablosu program acikken cikip takilinca ICImagingControl baglantisi oluyor; program yeniden acilinca duzeliyordu.
+- Camera.cs: DeviceLost dinleniyor (deviceLost bayragi + Run Info). Reconnect(): eski kontrol birakilir, Init ayni ayarlarla (initCropping/initFlipVertical/initFormat, mevcut tetik modu) UI thread'inde yeniden cagrilir. WithReconnect(): PushDeviceTrigger, CaptureImage (tek tetik) ve GetHdrImageCore bununla sariyor; hata gelirse yeniden baglan + bir kez tekrar. Init'e silent parametresi (MessageBox yerine Run Info).
+- Build: basarili. Test: kamera parent USB aygiti Disable/Enable-PnpDevice sonrasi Trig HDR aldi. Gercek kablo cek-tak denenmedi.
+
 ### 2026-12-09 - v0.10.1 Kucuk duzeltmeler
 
 - UpdateErrorInfo: Clear Items.Clear (Text='' calismiyordu), en fazla 200 satir, debugMode satiri ListBox'a.
