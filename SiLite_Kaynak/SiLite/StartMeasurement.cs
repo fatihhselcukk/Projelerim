@@ -1546,7 +1546,7 @@ namespace SiLite
 		{
 			if (Communication.socket_sender != null && Communication.socket_sender.Connected)
 			{
-				interruptReset = false;
+				// interruptReset burada sıfırlanmaz: Durdur ölçüm ortasında silinmesin (bulgu 4-4); sıfırlama ölçüm başında/sonunda
 				Communication.isPositionDone = false;
 				if (!pos.yPosEnable)
 				{
@@ -1570,7 +1570,7 @@ namespace SiLite
 		{
 			if (Communication.socket_sender != null && Communication.socket_sender.Connected)
 			{
-				interruptReset = false;
+				// interruptReset burada sıfırlanmaz: Durdur ölçüm ortasında silinmesin (bulgu 4-4); sıfırlama ölçüm başında/sonunda
 				Communication.isPositionDone = false;
 				Communication.SendYAxisCommand(val);
 				UpdateErrorInfo.ShowOnRunInfo("Y Ekseni Pozisyonlama Yapıyor, Bekleyin !", clearBeforeText: true, isFault: true);
@@ -1587,7 +1587,7 @@ namespace SiLite
 		{
 			if (Communication.socket_sender != null && Communication.socket_sender.Connected)
 			{
-				interruptReset = false;
+				// interruptReset burada sıfırlanmaz: Durdur ölçüm ortasında silinmesin (bulgu 4-4); sıfırlama ölçüm başında/sonunda
 				Communication.isPositionDone = false;
 				Communication.SendYAxisCommand(pos);
 				UpdateErrorInfo.ShowOnRunInfo("Y Ekseni Pozisyonlama Yapıyor, Bekleyin !", clearBeforeText: true, isFault: true);
@@ -1905,7 +1905,7 @@ namespace SiLite
 
 		public int FindGeometry(ref PointsToRegression pntsReg)
 		{
-			interruptReset = false;
+			// interruptReset burada sıfırlanmaz: Durdur ölçüm ortasında silinmesin (bulgu 4-4); sıfırlama ölçüm başında/sonunda
 			PointF[] array = null;
 			if (pntsReg.polygon != null)
 			{
