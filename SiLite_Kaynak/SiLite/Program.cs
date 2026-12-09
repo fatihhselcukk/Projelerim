@@ -24,22 +24,12 @@ namespace SiLite
 		private static void Main()
 		{
 			exePath = Path.GetDirectoryName(Assembly.GetEntryAssembly().Location) + "\\SiLite.exe";
-			if (Process.GetProcessesByName(Path.GetFileNameWithoutExtension(Assembly.GetEntryAssembly().Location)).Count() > 1)
+			// Config.cfg, Devices.dev, *.dtb, CAL\ göreli yolla açılıyor: program başka klasörden
+			// (kısayol, Başlangıç) açılsa da program klasöründe çalışsın (bulgu 1-4)
+			Environment.CurrentDirectory = Path.GetDirectoryName(Assembly.GetEntryAssembly().Location);
+			if (!HandleRunningInstance())
 			{
-				Process[] processes = Process.GetProcesses();
-				List<Process> list = new List<Process>();
-				for (int i = 0; i < processes.Length; i++)
-				{
-					if (processes[i].ProcessName == "SiLite")
-					{
-						list.Add(processes[i]);
-					}
-				}
-				list.Sort((Process a, Process b) => a.StartTime.CompareTo(b.StartTime));
-				if (list.Count > 1)
-				{
-					list.First().Kill();
-				}
+				return;
 			}
 			Application.EnableVisualStyles();
 			Application.SetCompatibleTextRenderingDefault(defaultValue: false);
@@ -50,6 +40,56 @@ namespace SiLite
 			// FormInitialize_Shown içinde, ilerleme çubuğuyla yapılır.
 			Application.Run(new FormInitialize());
 		}
+
+		/// <summary>
+		/// Program zaten açıksa eskiyi sormadan öldürmez (bulgu 1-2): kullanıcıya sorulur.
+		/// Evet: eski kopya kapatılır, bu kopya açılır. Hayır: eski pencere öne getirilir, bu kopya kapanır.
+		/// </summary>
+		/// <returns>Bu kopya açılmaya devam etsin mi.</returns>
+		private static bool HandleRunningInstance()
+		{
+			Process current = Process.GetCurrentProcess();
+			List<Process> others = Process.GetProcessesByName(current.ProcessName).Where((Process p) => p.Id != current.Id).ToList();
+			if (others.Count == 0)
+			{
+				return true;
+			}
+			DialogResult answer = MessageBox.Show("Akım Vision zaten açık.\n\nAçık olanı kapatıp yeniden açmak ister misiniz?\n(Hayır: açık olan pencereye geçilir.)",
+				"Akım Vision", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+			if (answer == DialogResult.Yes)
+			{
+				foreach (Process p in others)
+				{
+					try
+					{
+						p.Kill();
+						p.WaitForExit(5000);
+					}
+					catch (Exception)
+					{
+						// kapanmış ya da yetki yok: yine de açılmayı dene
+					}
+				}
+				return true;
+			}
+			foreach (Process p in others)
+			{
+				IntPtr h = p.MainWindowHandle;
+				if (h != IntPtr.Zero)
+				{
+					ShowWindow(h, 9); // SW_RESTORE
+					SetForegroundWindow(h);
+					break;
+				}
+			}
+			return false;
+		}
+
+		[DllImport("user32.dll")]
+		private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+
+		[DllImport("user32.dll")]
+		private static extern bool SetForegroundWindow(IntPtr hWnd);
 
 		[DllImport("user32.dll")]
 		private static extern void DisableProcessWindowsGhosting();

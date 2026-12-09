@@ -180,6 +180,8 @@ namespace SiLite
 		public CalibrationForm()
 		{
 			InitializeComponent();
+			// Alt+F4 / görev çubuğundan kapatılsa da ana pencere geri gelsin (bulgu 7-3)
+			FormClosed += (s, e) => RestoreMainWindow();
 			ReloadConfigValues();
 			if (StartMeasurement.SelectedPiCam != null)
 			{
@@ -685,12 +687,20 @@ namespace SiLite
 		{
 			SaveToConfig();
 			Config.SaveConfigurations();
-			Form1.form1.Show();
+			Close();
+		}
+
+		private static void RestoreMainWindow()
+		{
+			if (Form1.form1 != null && !Form1.form1.IsDisposed)
+			{
+				Form1.form1.Show();
+				Form1.form1.Activate();
+			}
 			if (DahsBoardForm.dashBoardForm != null)
 			{
 				DahsBoardForm.dashBoardForm.tmrPBRefresher.Enabled = true;
 			}
-			Close();
 		}
 
 		private void SaveToConfig()

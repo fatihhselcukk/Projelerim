@@ -26,32 +26,46 @@ namespace SiLite
 				{
 					Form1.form1.lblRunInfo.BackColor = Color.IndianRed;
 				}
+				ListBox list = Form1.form1.lblRunInfo;
 				if (clearBeforeText)
 				{
-					Clear();
+					list.Items.Clear();
 				}
-				if (debugMode)
+				string line = debugMode
+					? $"{DateTime.Now:T} - {errorText} (satır {lineNumber}, {caller})"
+					: $"{DateTime.Now:T} - {errorText}";
+				list.Items.Add(line);
+				// Liste gün boyu sınırsız büyümesin
+				while (list.Items.Count > MaxLines)
 				{
-					ListBox lblRunInfo = Form1.form1.lblRunInfo;
-					lblRunInfo.Text = lblRunInfo.Text + errorText + " at line " + lineNumber + " (" + caller + ") - " + DateTime.Now.ToShortTimeString() + "\n";
+					list.Items.RemoveAt(0);
 				}
-				else
-				{
-					Form1.form1.lblRunInfo.Items.Add($"{DateTime.Now:T} - {errorText}");
-					Form1.form1.lblRunInfo.TopIndex = Form1.form1.lblRunInfo.Items.Count - 1;
-				}
+				list.TopIndex = list.Items.Count - 1;
 			})));
 		}
 
+		/// <summary>Run Info'da tutulan en fazla satır.</summary>
+		private const int MaxLines = 200;
+
 		public static void Clear()
 		{
-			if (Form1.form1 != null)
+			if (Form1.form1 == null)
 			{
-				Form1.form1.lblRunInfo.Invoke((MethodInvoker)(() =>
-				{
-					Form1.form1.lblRunInfo.BackColor = Color.LightYellow;
-					Form1.form1.lblRunInfo.Text = "";
-				}));
+				return;
+			}
+			MethodInvoker clear = () =>
+			{
+				Form1.form1.lblRunInfo.BackColor = Color.LightYellow;
+				// ListBox'ta Text = "" satırları silmiyordu (bulgu 5-1)
+				Form1.form1.lblRunInfo.Items.Clear();
+			};
+			if (Form1.form1.lblRunInfo.InvokeRequired)
+			{
+				Form1.form1.lblRunInfo.Invoke(clear);
+			}
+			else
+			{
+				clear();
 			}
 		}
 	}

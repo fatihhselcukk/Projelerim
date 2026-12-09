@@ -15,5 +15,5 @@ using System.Security.Permissions;
 [assembly: AssemblyTrademark("Akım Vision")]
 [assembly: ComVisible(false)]
 [assembly: Guid("de3dfd44-33ae-4acd-b089-aa918d4f87c0")]
-[assembly: AssemblyFileVersion("0.10.0.0")]
-[assembly: AssemblyVersion("0.10.0.0")]
+[assembly: AssemblyFileVersion("0.10.1.0")]
+[assembly: AssemblyVersion("0.10.1.0")]

@@ -48,14 +48,17 @@ namespace SiLite
 			MIL_ID imageBufId = MIL.M_NULL;
 			if (StartMeasurement.SelectedCamera != null)
 			{
-				using (Image<Gray, byte> image = new Image<Gray, byte>(StartMeasurement.SelectedCamera.getImage.Data))
+				// Önce null kontrolü, sonra kullanım (bulgu 2-2); getImage zaten kopya döner
+				Image<Gray, byte> image = StartMeasurement.SelectedCamera.getImage;
+				if (image == null || image.Bitmap == null)
 				{
-					if (image == null || image.Bitmap == null)
-					{
-						UpdateErrorInfo.ShowOnRunInfo("Kamera Image NULL !!!", clearBeforeText: false, isFault: false);
-						Thread.Sleep(1000);
-						return false;
-					}
+					image?.Dispose();
+					UpdateErrorInfo.ShowOnRunInfo("Kamera Image NULL !!!", clearBeforeText: false, isFault: false);
+					Thread.Sleep(1000);
+					return false;
+				}
+				using (image)
+				{
 					imageBufId = ConvertToMILBuffer(image.Bitmap, StartMeasurement.MilSystem);
 				}
 			}
