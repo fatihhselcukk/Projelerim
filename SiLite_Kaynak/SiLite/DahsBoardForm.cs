@@ -1769,17 +1769,37 @@ namespace SiLite
 							}
 							for (int num2 = 0; num2 < list.Count; num2++)
 							{
-								if (list[num2].anomalyDetector != null)
+								AnomalyDetector anomalyDetector = list[num2].anomalyDetector;
+								if (anomalyDetector == null)
 								{
-									if (list[num2].anomalyDetector.anomalyImage != null)
-									{
-										e.Graphics.Clear(Color.Black);
-										Image<Bgr, byte> image2 = new Image<Bgr, byte>(list[num2].anomalyDetector.anomalyImage);
-										image2.ROI = new Rectangle(256, 0, 512, 256);
-										e.Graphics.DrawImage(image2.Clone().Bitmap, 0, 0);
-									}
-									list[num2].anomalyDetector.anomalyImage = null;
+									continue;
 								}
+								// Yapay zekâ anomali (PatchCore): ROI üstüne ısı haritası + benzerlik yüzdesi
+								Bitmap heatmap = anomalyDetector.heatmap;
+								Rectangle hr = anomalyDetector.heatmapRect;
+								if (heatmap != null && IsValidDrawRect(hr.X * num, hr.Y * num, hr.Width * num, hr.Height * num))
+								{
+									RectangleF dst = new RectangleF(hr.X * num, hr.Y * num, hr.Width * num, hr.Height * num);
+									bool pass = anomalyDetector.result >= (double)anomalyDetector.acceptenceLevel;
+									e.Graphics.DrawImage(heatmap, dst);
+									using (Pen pen = new Pen(pass ? Color.LimeGreen : Color.OrangeRed, 2f))
+									{
+										e.Graphics.DrawRectangle(pen, dst.X, dst.Y, dst.Width, dst.Height);
+									}
+									e.Graphics.DrawString(anomalyDetector.name + "  %" + anomalyDetector.result.ToString("F1") + (pass ? "" : "  ANOMALİ"), SystemFonts.StatusFont, pass ? Brushes.LimeGreen : Brushes.OrangeRed, new PointF(dst.X, dst.Y - 14f));
+								}
+								else if (anomalyDetector.roi != null)
+								{
+									float ax = (float)anomalyDetector.roi.getFirstPoint.X * num;
+									float ay = (float)anomalyDetector.roi.getFirstPoint.Y * num;
+									float aw = (float)anomalyDetector.roi.getRectWidth * num;
+									float ah = anomalyDetector.roi.getRectHeight * num;
+									if (IsValidDrawRect(ax, ay, aw, ah))
+									{
+										e.Graphics.DrawRectangle(Pens.Yellow, ax, ay, aw, ah);
+									}
+								}
+								anomalyDetector.anomalyImage = null;
 							}
 							break;
 						}

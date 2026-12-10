@@ -108,6 +108,12 @@
       <HintPath>lib\Microsoft.Office.Interop.Excel.dll</HintPath>
       <EmbedInteropTypes>True</EmbedInteropTypes>
     </Reference>
+    <Reference Include="Microsoft.ML.OnnxRuntime">
+      <HintPath>lib\Microsoft.ML.OnnxRuntime.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Memory">
+      <HintPath>lib\System.Memory.dll</HintPath>
+    </Reference>
   </ItemGroup>
   <ItemGroup>
     <Compile Include="AddProfinetDbForm.cs">
@@ -116,6 +122,7 @@
     <Compile Include="AddProfinetDbForm.Designer.cs">
       <DependentUpon>AddProfinetDbForm.cs</DependentUpon>
     </Compile>
+    <Compile Include="AiEngine.cs" />
     <Compile Include="Angle.cs" />
     <Compile Include="AnomalyDetector.cs" />
     <Compile Include="AnomalyResult.cs" />
@@ -583,6 +590,7 @@
       <DependentUpon>OriginForm.cs</DependentUpon>
     </Compile>
     <Compile Include="patternAccuracy.cs" />
+    <Compile Include="PatchCoreModel.cs" />
     <Compile Include="PatternMatcher.cs" />
     <Compile Include="PerformanceInfo.cs" />
     <Compile Include="PiCamera.cs" />
