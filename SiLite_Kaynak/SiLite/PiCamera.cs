@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
@@ -81,6 +82,35 @@ namespace SiLite
 		[NonSerialized]
 		private TcpClient _liveClient;
 
+		[NonSerialized]
+		private object _ioLock;
+
+		[NonSerialized]
+		private int _restartRunning;
+
+		[NonSerialized]
+		private string _lastCaptureError;
+
+		/// <summary>Işık rengi adı: ışıksız çekim (PLC ışığı kullanılırken).</summary>
+		public const string LightOff = "Off";
+
+		/// <summary>Kamera kapalı ya da ağdan ulaşılamıyorsa Windows'un ~21 sn'lik bağlantı beklemesi yerine bu kadar beklenir.</summary>
+		private const int ConnectTimeoutMs = 3000;
+
+		/// <summary>Aynı kameraya giden komutlar sırayla gider; sıradaki komut en çok bu kadar bekler.</summary>
+		private const int QueueWaitMs = 30000;
+
+		private enum Failure
+		{
+			None,
+			Busy,
+			Unreachable,
+			Refused,
+			NoReply,
+			Device,
+			Transfer
+		}
+
 		public string Ip { get; set; }
 
 		public int CommandPort { get; set; }
@@ -102,6 +132,28 @@ namespace SiLite
 				return _imageLock;
 			}
 		}
+
+		/// <summary>
+		/// Kameraya giden komut + görüntü alışverişi bu kilitle tek tek yapılır. Ana ekran Trig'i, adım penceresi,
+		/// ölçüm ve program seçilince yapılan durum sorgusu aynı anda gelirse Pi'de görüntü portu karışıp kilitleniyordu.
+		/// </summary>
+		private object IoLock
+		{
+			get
+			{
+				if (_ioLock == null)
+				{
+					Interlocked.CompareExchange(ref _ioLock, new object(), null);
+				}
+				return _ioLock;
+			}
+		}
+
+		/// <summary>Son başarısız çekimin nedeni (başarılı çekimde boş).</summary>
+		public string LastCaptureError => _lastCaptureError ?? "";
+
+		/// <summary>Komut yanıtı için bekleme: ayarlı süre, en az 3 en çok 10 sn (eskiden 30 sn; kamera takılınca hat da duruyordu).</summary>
+		private int CommandTimeoutMs => Math.Max(3000, Math.Min(TimeoutMs, 10000));
 
 		public virtual bool IsLiveStreaming => _isLiveStreaming;
 
@@ -196,32 +248,105 @@ namespace SiLite
 
 		private JObject SendCommand(object cmdObj, int? timeoutMs = null)
 		{
-			int num = (timeoutMs.HasValue ? timeoutMs.Value : TimeoutMs);
+			JObject reply = TrySendCommand(cmdObj, timeoutMs ?? CommandTimeoutMs, out string error, out Failure _);
+			if (reply == null)
+			{
+				UpdateErrorInfo.ShowOnRunInfo("[" + Name + "] " + error, clearBeforeText: false, isFault: false);
+			}
+			return reply;
+		}
+
+		/// <summary>Komutu gönderir, tek satır JSON yanıtı okur. Ağ hatasında null döner, nedeni error/failure'dadır.</summary>
+		private JObject TrySendCommand(object cmdObj, int timeoutMs, out string error, out Failure failure)
+		{
+			error = null;
+			failure = Failure.None;
+			if (!Monitor.TryEnter(IoLock, QueueWaitMs))
+			{
+				error = "kamera meşgul (önceki komut " + QueueWaitMs / 1000 + " sn içinde bitmedi)";
+				failure = Failure.Busy;
+				return null;
+			}
 			try
 			{
-				using (TcpClient tcpClient = new TcpClient())
+				TcpClient tcpClient;
+				try
 				{
-					tcpClient.ReceiveTimeout = num;
-					tcpClient.SendTimeout = num;
-					tcpClient.Connect(Ip, CommandPort);
-					using (NetworkStream networkStream = tcpClient.GetStream())
+					tcpClient = ConnectOnce(Ip, CommandPort, ConnectTimeoutMs);
+				}
+				catch (SocketException ex) when (ex.SocketErrorCode == SocketError.ConnectionRefused)
+				{
+					error = "kamera servisi çalışmıyor (" + Ip + ":" + CommandPort + " bağlantıyı reddetti)";
+					failure = Failure.Refused;
+					return null;
+				}
+				catch (Exception ex)
+				{
+					error = "ağdan ulaşılamıyor (" + Ip + ":" + CommandPort + ", " + ConnectTimeoutMs / 1000 + " sn): " + ex.Message + " — kabloyu ve PC'nin IP ayarını kontrol edin";
+					failure = Failure.Unreachable;
+					return null;
+				}
+				using (tcpClient)
+				{
+					try
 					{
-						string s = JsonConvert.SerializeObject(cmdObj) + "\n";
-						byte[] bytes = Encoding.UTF8.GetBytes(s);
+						tcpClient.ReceiveTimeout = timeoutMs;
+						tcpClient.SendTimeout = timeoutMs;
+						NetworkStream networkStream = tcpClient.GetStream();
+						byte[] bytes = Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(cmdObj) + "\n");
 						networkStream.Write(bytes, 0, bytes.Length);
 						string text = ReadJsonLine(networkStream);
 						if (string.IsNullOrWhiteSpace(text))
 						{
+							error = "kamera servisi boş yanıt verdi";
+							failure = Failure.NoReply;
 							return null;
 						}
 						return JObject.Parse(text);
 					}
+					catch (IOException ex)
+					{
+						error = IsSocketTimeout(ex) ? ("kamera servisi " + timeoutMs / 1000 + " sn içinde yanıt vermedi") : ("bağlantı koptu: " + ex.Message);
+						failure = Failure.NoReply;
+						return null;
+					}
+					catch (Exception ex)
+					{
+						error = "kamera yanıtı okunamadı: " + ex.Message;
+						failure = Failure.Device;
+						return null;
+					}
 				}
 			}
-			catch (Exception ex)
+			finally
 			{
-				UpdateErrorInfo.ShowOnRunInfo(ex.Message, clearBeforeText: false, isFault: false);
-				return null;
+				Monitor.Exit(IoLock);
+			}
+		}
+
+		private static bool IsSocketTimeout(Exception ex)
+		{
+			return (ex.InnerException as SocketException)?.SocketErrorCode == SocketError.TimedOut;
+		}
+
+		/// <summary>Tek bağlantı denemesi, en çok timeoutMs bekler (TcpClient.Connect ulaşılamayan adreste ~21 sn bekletir).</summary>
+		private static TcpClient ConnectOnce(string ip, int port, int timeoutMs)
+		{
+			TcpClient tcpClient = new TcpClient();
+			try
+			{
+				IAsyncResult asyncResult = tcpClient.BeginConnect(ip, port, null, null);
+				if (!asyncResult.AsyncWaitHandle.WaitOne(timeoutMs))
+				{
+					throw new TimeoutException("bağlantı zaman aşımı");
+				}
+				tcpClient.EndConnect(asyncResult);
+				return tcpClient;
+			}
+			catch
+			{
+				tcpClient.Close();
+				throw;
 			}
 		}
 
@@ -319,117 +444,201 @@ namespace SiLite
 
 		public virtual Image GetImage(string camera = "MAIN_CAM", uint exposureUs = 9000u, bool jpeg = true, int jpegQuality = 90)
 		{
-			try
+			exposureTime = exposureUs;
+			return Capture(new
 			{
-				int jpeg_quality = Math.Max(30, Math.Min(100, jpegQuality));
-				exposureTime = exposureUs;
-				JObject jObject = SendCommand(new
-				{
-					cmd = "get_image",
-					camera = camera,
-					exposure_us = exposureUs,
-					jpeg = jpeg,
-					jpeg_quality = jpeg_quality
-				}, Math.Max(TimeoutMs, 5000));
-				if (jObject == null)
-				{
-					return null;
-				}
-				if ((string)jObject["status"] != "ok")
-				{
-					UpdateErrorInfo.ShowOnRunInfo(jObject.Value<string>("message") ?? "get_image failed", clearBeforeText: false, isFault: false);
-					return null;
-				}
-				int port = (ImagePort = jObject.Value<int?>("image_port") ?? ImagePort);
-				Bitmap bitmap = ReceiveImage(port, Math.Max(TimeoutMs, 10000));
-				if (bitmap == null)
-				{
-					return null;
-				}
-				UpdateCachedImage(bitmap);
-				return bitmap;
-			}
-			catch (Exception ex)
-			{
-				isDeviceOnline = false;
-				UpdateErrorInfo.ShowOnRunInfo("[" + Name + "] GetImage hatası: " + ex.Message, clearBeforeText: true, isFault: true);
-				if (IsTimeoutException(ex) && !string.IsNullOrEmpty(SshPassword))
-				{
-					Task.Run(() => RestartService());
-				}
-				return null;
-			}
+				cmd = "get_image",
+				camera = camera,
+				exposure_us = exposureUs,
+				jpeg = jpeg,
+				jpeg_quality = Math.Max(30, Math.Min(100, jpegQuality))
+			}, exposureUs, flipX: false);
 		}
 
 		public virtual Image TriggerCapture(string camera = "MAIN_CAM", uint exposureUs = 9000u, bool jpeg = true, int jpegQuality = 90, int r = 255, int g = 255, int b = 255)
 		{
+			exposureTime = exposureUs;
+			return Capture(new
+			{
+				cmd = "trigger_capture",
+				camera = camera,
+				exposure_us = exposureUs,
+				jpeg = jpeg,
+				jpeg_quality = Math.Max(30, Math.Min(100, jpegQuality)),
+				light = new
+				{
+					r = Math.Max(0, Math.Min(255, r)),
+					g = Math.Max(0, Math.Min(255, g)),
+					b = Math.Max(0, Math.Min(255, b))
+				}
+			}, exposureUs, flipX: true);
+		}
+
+		/// <summary>
+		/// Işık rengi adıyla çekim: White/Red/Green/Blue; boş ya da tanınmayan renk beyaz, <see cref="LightOff"/> ışıksız.
+		/// Başarılıysa true; görüntü getImage'da, hata nedeni <see cref="LastCaptureError"/>'da.
+		/// Eskiden renk boşsa hiç çekim yapılmıyor, ışık yanmıyor ve önceki görüntü kullanılıyordu.
+		/// </summary>
+		public bool TriggerWithLight(string lightColour)
+		{
+			int r = 255;
+			int g = 255;
+			int b = 255;
+			switch (lightColour)
+			{
+			case "Red":
+				g = 0;
+				b = 0;
+				break;
+			case "Green":
+				r = 0;
+				b = 0;
+				break;
+			case "Blue":
+				r = 0;
+				g = 0;
+				break;
+			case LightOff:
+				r = 0;
+				g = 0;
+				b = 0;
+				break;
+			}
+			using (Image shot = TriggerCapture("MAIN_CAM", (uint)Math.Max(0.0, exposureTime), jpeg: true, 90, r, g, b))
+			{
+				return shot != null;
+			}
+		}
+
+		/// <summary>Son görüntüyü bırakır: çekim olmadıysa sonraki adımlar önceki parçanın görüntüsüyle karar vermesin.</summary>
+		public void ClearCachedImage()
+		{
+			lock (ImageLock)
+			{
+				// Dispose edilmez: ekran çizimi aynı anda eski görüntüyü kullanıyor olabilir (GC bırakır)
+				image = null;
+			}
+		}
+
+		/// <summary>
+		/// Çekim komutu + görüntü alma, kameraya tek seferde (aynı kameraya iki çekim karışmasın).
+		/// Hızlı biten hatada (ret, kopma, ulaşılamama) bir kez daha dener; zaman aşımında tekrar bekletmez.
+		/// Servis çalışmıyor ya da takılıysa arka planda yeniden başlatır; nedeni Run Info'ya ve LastCaptureError'a yazar.
+		/// </summary>
+		private Bitmap Capture(object cmdObj, uint exposureUs, bool flipX)
+		{
+			int timeoutMs = CommandTimeoutMs + (int)Math.Min(exposureUs / 1000u, 60000u);
+			string error = null;
+			string firstError = null;
+			Failure failure = Failure.None;
+			if (!Monitor.TryEnter(IoLock, QueueWaitMs))
+			{
+				return CaptureFailed("kamera meşgul (önceki komut " + QueueWaitMs / 1000 + " sn içinde bitmedi)", Failure.Busy);
+			}
 			try
 			{
-				int jpeg_quality = Math.Max(30, Math.Min(100, jpegQuality));
-				exposureTime = exposureUs;
-				JObject jObject = SendCommand(new
+				for (int attempt = 1; attempt <= 2; attempt++)
 				{
-					cmd = "trigger_capture",
-					camera = camera,
-					exposure_us = exposureUs,
-					jpeg = jpeg,
-					jpeg_quality = jpeg_quality,
-					light = new
+					Stopwatch stopwatch = Stopwatch.StartNew();
+					Bitmap bitmap = CaptureOnce(cmdObj, timeoutMs, out error, out failure);
+					if (bitmap != null)
 					{
-						r = Math.Max(0, Math.Min(255, r)),
-						g = Math.Max(0, Math.Min(255, g)),
-						b = Math.Max(0, Math.Min(255, b))
+						if (flipX)
+						{
+							bitmap.RotateFlip(RotateFlipType.RotateNoneFlipX);
+						}
+						UpdateCachedImage(bitmap);
+						isDeviceOnline = true;
+						_lastCaptureError = null;
+						if (firstError != null)
+						{
+							UpdateErrorInfo.ShowOnRunInfo("[" + Name + "] Çekim ikinci denemede alındı (ilk deneme: " + firstError + ")", clearBeforeText: false, isFault: false);
+						}
+						return bitmap;
 					}
-				}, Math.Max(TimeoutMs, 5000));
-				if (jObject == null)
-				{
-					return null;
+					if (stopwatch.ElapsedMilliseconds > 4000)
+					{
+						break;
+					}
+					firstError = error;
+					Thread.Sleep(300);
 				}
-				if ((string)jObject["status"] != "ok")
-				{
-					UpdateErrorInfo.ShowOnRunInfo(jObject.Value<string>("message") ?? "trigger_capture failed", clearBeforeText: false, isFault: false);
-					return null;
-				}
-				int port = (ImagePort = jObject.Value<int?>("image_port") ?? ImagePort);
-				Bitmap bitmap = ReceiveImage(port, Math.Max(TimeoutMs, 10000));
-				if (bitmap == null)
-				{
-					return null;
-				}
-				bitmap.RotateFlip(RotateFlipType.RotateNoneFlipX);
-				UpdateCachedImage(bitmap);
-				return bitmap;
 			}
 			catch (Exception ex)
 			{
-				isDeviceOnline = false;
-				UpdateErrorInfo.ShowOnRunInfo("[" + Name + "] TriggerCapture hatası: " + ex.Message, clearBeforeText: true, isFault: true);
-				if (IsTimeoutException(ex) && !string.IsNullOrEmpty(SshPassword))
-				{
-					Task.Run(() => RestartService());
-				}
+				error = ex.Message;
+				failure = Failure.Device;
+			}
+			finally
+			{
+				Monitor.Exit(IoLock);
+			}
+			return CaptureFailed(error, failure);
+		}
+
+		private Bitmap CaptureOnce(object cmdObj, int timeoutMs, out string error, out Failure failure)
+		{
+			JObject reply = TrySendCommand(cmdObj, timeoutMs, out error, out failure);
+			if (reply == null)
+			{
+				return null;
+			}
+			if ((string)reply["status"] != "ok")
+			{
+				error = "kamera hata döndürdü: " + (reply.Value<string>("message") ?? "(açıklama yok)");
+				failure = Failure.Device;
+				return null;
+			}
+			int port = (ImagePort = reply.Value<int?>("image_port") ?? ImagePort);
+			try
+			{
+				return ReceiveImage(port, timeoutMs);
+			}
+			catch (Exception ex)
+			{
+				error = "görüntü aktarılamadı (" + Ip + ":" + port + "): " + ex.Message;
+				failure = Failure.Transfer;
 				return null;
 			}
 		}
 
-		private static bool IsTimeoutException(Exception ex)
+		private Bitmap CaptureFailed(string error, Failure failure)
 		{
-			if (ex is TimeoutException)
+			isDeviceOnline = false;
+			_lastCaptureError = error;
+			string text = "[" + Name + "] Çekim yapılamadı: " + error;
+			if ((failure == Failure.Refused || failure == Failure.NoReply || failure == Failure.Transfer) && RestartInBackground())
 			{
-				return true;
+				text += " — servis yeniden başlatılıyor";
 			}
-			if (ex is SocketException ex2 && (ex2.SocketErrorCode == SocketError.TimedOut || ex2.SocketErrorCode == SocketError.ConnectionRefused))
+			UpdateErrorInfo.ShowOnRunInfo(text, clearBeforeText: false, isFault: true);
+			return null;
+		}
+
+		/// <summary>
+		/// Servisi SSH ile arka planda yeniden başlatır, aynı anda yalnız bir kez. Bitene kadar bu kameraya komut gitmez;
+		/// sıradaki çekim bekler ve yeniden başlamış servise gider.
+		/// </summary>
+		private bool RestartInBackground()
+		{
+			if (string.IsNullOrEmpty(SshPassword) || Interlocked.CompareExchange(ref _restartRunning, 1, 0) != 0)
 			{
-				return true;
+				return false;
 			}
-			if (ex is IOException && ex.InnerException is SocketException)
+			Task.Run(() =>
 			{
-				return true;
-			}
-			if (ex.Message.IndexOf("timeout", StringComparison.OrdinalIgnoreCase) < 0)
-			{
-				return ex.Message.IndexOf("timed out", StringComparison.OrdinalIgnoreCase) >= 0;
-			}
+				try
+				{
+					lock (IoLock)
+					{
+						RestartService();
+					}
+				}
+				finally
+				{
+					Interlocked.Exchange(ref _restartRunning, 0);
+				}
+			});
 			return true;
 		}
 
@@ -437,7 +646,8 @@ namespace SiLite
 		{
 			try
 			{
-				UpdateErrorInfo.ShowOnRunInfo("[" + Name + "] Servis yeniden başlatılıyor...", clearBeforeText: true, isFault: true);
+				// Run Info temizlenmez: yeniden başlatmanın nedeni (çekim hatası) ekranda kalsın
+				UpdateErrorInfo.ShowOnRunInfo("[" + Name + "] Servis yeniden başlatılıyor...", clearBeforeText: false, isFault: true);
 				AuthenticationMethod authenticationMethod = (string.IsNullOrEmpty(SshPassword) ? ((AuthenticationMethod)new PrivateKeyAuthenticationMethod(SshUser)) : ((AuthenticationMethod)new PasswordAuthenticationMethod(SshUser, SshPassword)));
 				using (SshClient sshClient = new SshClient(new ConnectionInfo(Ip, SshPort, SshUser, authenticationMethod)
 				{
@@ -450,19 +660,19 @@ namespace SiLite
 					sshClient.Disconnect();
 					if (sshCommand.ExitStatus == 0)
 					{
-						UpdateErrorInfo.ShowOnRunInfo("[" + Name + "] Servis yeniden başlatıldı. Hazır olması bekleniyor...", clearBeforeText: true, isFault: true);
+						UpdateErrorInfo.ShowOnRunInfo("[" + Name + "] Servis yeniden başlatıldı. Hazır olması bekleniyor...", clearBeforeText: false, isFault: true);
 						Thread.Sleep(8000);
 						isDeviceOnline = true;
-						UpdateErrorInfo.ShowOnRunInfo("[" + Name + "] Servis hazır.", clearBeforeText: true, isFault: true);
+						UpdateErrorInfo.ShowOnRunInfo("[" + Name + "] Servis hazır.", clearBeforeText: false, isFault: false);
 						return true;
 					}
-					UpdateErrorInfo.ShowOnRunInfo("[" + Name + "] Restart başarısız: " + sshCommand.Error, clearBeforeText: true, isFault: true);
+					UpdateErrorInfo.ShowOnRunInfo("[" + Name + "] Restart başarısız: " + sshCommand.Error, clearBeforeText: false, isFault: true);
 					return false;
 				}
 			}
 			catch (Exception ex)
 			{
-				UpdateErrorInfo.ShowOnRunInfo("[" + Name + "] SSH restart hatası: " + ex.Message, clearBeforeText: true, isFault: true);
+				UpdateErrorInfo.ShowOnRunInfo("[" + Name + "] SSH restart hatası: " + ex.Message, clearBeforeText: false, isFault: true);
 				return false;
 			}
 		}
@@ -598,7 +808,8 @@ namespace SiLite
 		{
 			checked
 			{
-				using (TcpClient tcpClient = ConnectWithRetry(Ip, port, timeoutMs))
+				// Pi görüntü portunu yanıttan hemen sonra açar; bağlantı için uzun beklemeye gerek yok
+				using (TcpClient tcpClient = ConnectWithRetry(Ip, port, Math.Min(timeoutMs, 5000)))
 				{
 					tcpClient.ReceiveTimeout = timeoutMs;
 					tcpClient.SendTimeout = timeoutMs;

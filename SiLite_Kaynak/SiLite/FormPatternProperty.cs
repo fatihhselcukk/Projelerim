@@ -600,32 +600,20 @@ namespace SiLite
 					StartMeasurement.SelectedScanner.GetImage("RIGHT", jpeg: false, (uint)StartMeasurement.SelectedScanner.exposureTime);
 				});
 			}
-			else if (formPattern.patternMatcher != null && formPattern.patternMatcher.piCam != null)
+			else
 			{
-				StartMeasurement.SelectedPiCam = formPattern.patternMatcher.piCam;
-				if (StartMeasurement.SelectedPiCam != null)
+				// Listede seçili PiCam (adımın kayıtlısı yedek). Çekim arka planda: eskiden pencere çekim bitene kadar donuyordu.
+				PiCamera cam = CameraSource.FindPi(null, cbSelectedCam.SelectedItem as string) ?? formPattern.patternMatcher?.piCam;
+				if (cam == null)
 				{
-					TriggerViaColor((string)cbLightColour.SelectedItem);
+					UpdateErrorInfo.ShowOnRunInfo("Görüntü almak için listeden kamera seçin.", clearBeforeText: false, isFault: true);
+					return;
 				}
-			}
-		}
-
-		private void TriggerViaColor(string color)
-		{
-			switch (color)
-			{
-			case "White":
-				StartMeasurement.SelectedPiCam.TriggerCapture("MAIN_CAM", (uint)StartMeasurement.SelectedPiCam.exposureTime);
-				break;
-			case "Red":
-				StartMeasurement.SelectedPiCam.TriggerCapture("MAIN_CAM", (uint)StartMeasurement.SelectedPiCam.exposureTime, jpeg: true, 90, 255, 0, 0);
-				break;
-			case "Green":
-				StartMeasurement.SelectedPiCam.TriggerCapture("MAIN_CAM", (uint)StartMeasurement.SelectedPiCam.exposureTime, jpeg: true, 90, 0, 255, 0);
-				break;
-			case "Blue":
-				StartMeasurement.SelectedPiCam.TriggerCapture("MAIN_CAM", (uint)StartMeasurement.SelectedPiCam.exposureTime, jpeg: true, 90, 0, 0);
-				break;
+				if (formPattern.patternMatcher != null)
+				{
+					formPattern.patternMatcher.piCam = cam;
+				}
+				CameraSource.TriggerPiFromButton(cam, cbLightColour.SelectedItem as string, btnGetImage);
 			}
 		}
 
