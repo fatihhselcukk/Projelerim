@@ -12,6 +12,7 @@ Kod: `SiLite_Kaynak/SiLite/`. Gecmis degisiklikler: `SiLite_Kaynak/DEGISIKLIKLER
 
 ## Siradaki Gorevler
 
+- [ ] PiCam duzeltmesi (e30bd87, 39dcaa3) gercek PiCam ile denenecek: ana ekran Trig, Desen/DataMatrix Trig, olcum, kablo cekince ortadaki uyari. Bu PC'nin Ethernet'i 192.168.1.55; PiCam'ler 192.168.0.102-110 (VMware VMnet8 de 192.168.0.92) - once ag ayari.
 - [ ] Yapay zeka (wip/fatihhselcukk): nesne sayma araci (ornekle ogret; yeni FeatureType, buyuk formlara dokunur). Anomali + OCR gercek kamerayla denenecek (USB, PiCam, Hikrobot; Trig).
 - [ ] Program secilince kamera denetimi (ReferenceCameraCheck) gercek kablo cek-tak ile denenecek. Blob/Model/SaveImage Cam listeleri hala yalniz USB.
 - [ ] "dogrulama" PLC sinyali icin gecerli adres (ProfinetDatabase.dtb).
@@ -25,6 +26,7 @@ Kod: `SiLite_Kaynak/SiLite/`. Gecmis degisiklikler: `SiLite_Kaynak/DEGISIKLIKLER
 
 ## Son Build/Test
 
+2026-12-10 wip/fatihhselcukk (e30bd87, 39dcaa3, PiCam + kamera uyarisi): MSBuild 0 hata / 177 uyari, program acildi; uyari penceresi DrawToBitmap ile kontrol edildi; PiCam'e bu PC'den ulasilamiyor (3 sn zaman asimi).
 2026-12-10 wip/fatihhselcukk (eee2139, kamera): MSBuild 0 hata / 177 uyari, program acildi; kamera bagli degildi.
 2026-12-10 wip/fatihhselcukk: MSBuild 0 hata / 177 uyari. Kamerasiz test programi (scratch, SiLite.exe'yi yukler): PatchCore iyi %100, hatali %37-47; PaddleOCR 5/5 etiket; 4 .ref acildi. Gercek kamera denenmedi.
 2026-12-02 v0.2.0: MSBuild 0 hata / 178 uyari (bu PC'de MSBuild `D:\Program Files\Microsoft Visual Studio\18\Community\...`).
@@ -32,6 +34,7 @@ Program acildi, yeni acilis ekrani gercek acilista goruldu.
 
 ## Son Degisiklikler
 
+- 2026-12-10 - (wip/fatihhselcukk) PiCam: Trig ekrandaki PiCam'e gider; komutlar kamera basina sirayla, kisa zaman asimi, yeniden deneme, takilan serviste SSH restart; bos isik turu/renginde de cekim; bagli olmayan kamera ekranin ortasinda Tamam ile kapanan uyarida (CameraAlert.cs).
 - 2026-12-10 - (wip/fatihhselcukk) Kamera: Anomali/OCR dugmeleri acik; Cam listesinde USB+PiCam+Hikrobot + Trig (CameraSource.cs); acilista kamera hatasi yok, program secilince bagli olmayan kamera "[Program: X]" ile Run Info'ya.
 - 2026-12-10 - (wip/fatihhselcukk) Acik kaynak yapay zeka: AiEngine (ONNX Runtime 1.20.1), PatchCore anomali (SiLite icinden ogretme), PaddleOCR (Tesseract yerine). Modeller bin\x64\Debug\Models\ai, uretim tools\ai\export_models.py.
 - 2026-12-09 - v0.10.2 USB kamera kopup takilinca Trig'de otomatik yeniden baglanma (Camera.Reconnect). Gercek kablo cek-tak denemesi kaldi.

@@ -5,6 +5,17 @@ dosyasina tasi.
 
 ## 2026-12-02
 
+### 2026-12-10 - (wip/fatihhselcukk) PiCam cekim/Trig duzeltmesi + kamera uyarisi (e30bd87, 39dcaa3)
+
+- Sikayet: PiCam107 secilince Trig'de cekim yok, isik yanmiyor; bazen cekim yok, kilitleniyor, adim direkt hatali.
+- DahsBoardForm.btnGetHDR_Click: SelectedPiCam varsa once o (TriggerPiCam: Task.Run, dugme cekim bitene kadar kapali). Eskiden once SelectedCamera (USB) bakiliyordu; PiCam adim penceresinden secilince USB secili kaliyor, ekran PiCam'i cizerken Trig USB'yi tetikliyordu.
+- PiCamera: IoLock (kamera basina Monitor, 30 sn sira) - komut + goruntu portu alisverisi tek seferde. TrySendCommand: ConnectOnce 3 sn (TcpClient.Connect ~21 sn bekliyordu), yanit CommandTimeoutMs = 3..10 sn (TimeoutMs 30000 idi), hata turu (Busy, Unreachable, Refused, NoReply, Device, Transfer). Capture: <4 sn suren hatada bir kez daha (300 ms sonra); basarisizsa LastCaptureError + Run Info + CameraAlert; Refused/NoReply/Transfer'de RestartInBackground (tek seferlik, IoLock altinda SSH restart; eskiden SendCommand hatayi yuttugu icin komut zaman asiminda restart yoktu). ReceiveImage baglanti penceresi en cok 5 sn. RestartService Run Info'yu artik temizlemiyor. TriggerWithLight(renk): bos/taninmayan renk beyaz, LightOff isiksiz. ClearCachedImage.
+- StartMeasurement.PatternSearch / DataMatrixSearch: PLC_LED disinda her zaman TriggerWithLight (eskiden tur ya da renk bossa cekim yok, onceki goruntuyle karar); hata mesajinda kamera adi + neden; DataMatrix piCam null ise adim atlanir (NRE yok).
+- FormPatternProperty / FormDataMatrixProperty Trig: CameraSource.TriggerPiFromButton (arka planda, dugme kapali, Yeni Referans yenilenir); listede secili PiCam (yoksa adimin kayitlisi). DataMatrix'te adimda kamera yoksa hic tetiklemiyor, ad bulunamazsa NRE veriyordu.
+- TriggerAll: cekemeyen kamerayi Run Info'ya yazar, result 0, o kameranin eski goruntusunu birakir (sonraki adimlar onceki parcayla karar vermesin); UpdateAllFeatures lblResult'i gunceller.
+- CameraAlert.cs (yeni): kodla kurulan pencere (Designer/resx yok), Form1'in ortasinda, Tamam (Enter/Esc) ile kapanir, modal degil, tek pencere, kamera adina gore satir guncellenir (saatli). Cagri: ReferenceCameraCheck.Report, PiCamera.CaptureFailed, AnomalyChecker/DataOCRSearch (kamera bulunamadi, Grab hatasi), PatternSearchUsb (bagli degil).
+- Build: 0 hata / 177 uyari. Program acildi. Uyari penceresi reflection + DrawToBitmap ile resme cizdirildi (2 satir, dogru boyut). Bu PC'den 192.168.0.106-108:5555/22 zaman asimi (PC Ethernet 192.168.1.55); gercek PiCam denemesi kaldi.
+
 ### 2026-12-10 - (wip/fatihhselcukk) Kamera secimi, Trig, program secilince kamera denetimi (eee2139)
 
 - NewReferenceForm.Designer: btnAddAnomaly / btnAddOCR `Enabled = false` satirlari silindi (Tanima sekmesinde soluktular).
