@@ -137,6 +137,7 @@
     </Compile>
     <Compile Include="CallMeasure.cs" />
     <Compile Include="Camera.cs" />
+    <Compile Include="CameraAlert.cs" />
     <Compile Include="CameraSource.cs" />
     <Compile Include="CameraInfo.cs" />
     <Compile Include="CamInfo.cs" />

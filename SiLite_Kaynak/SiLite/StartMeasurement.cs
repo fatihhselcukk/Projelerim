@@ -1375,7 +1375,9 @@ namespace SiLite
 			Camera cam = string.IsNullOrEmpty(pm.usbCamName) ? SelectedCamera : FindUsbCamera(pm.usbCamName);
 			if (cam == null || !cam.isCameraOnline)
 			{
-				UpdateErrorInfo.ShowOnRunInfo("[PatternMatch:" + pm.name + "] Kamera bağlı değil" + (string.IsNullOrEmpty(pm.usbCamName) ? "" : " (" + pm.usbCamName + ")") + ", adım atlandı.", clearBeforeText: false, isFault: true);
+				string text = "[PatternMatch:" + pm.name + "] Kamera bağlı değil" + (string.IsNullOrEmpty(pm.usbCamName) ? "" : " (" + pm.usbCamName + ")") + ", adım atlandı.";
+				UpdateErrorInfo.ShowOnRunInfo(text, clearBeforeText: false, isFault: true);
+				CameraAlert.Show(cam?.camInfo?.name ?? pm.usbCamName ?? "USB", text + " USB kablosunu kontrol edin.");
 				return 0.0;
 			}
 			SelectedCamera = cam;
@@ -1506,7 +1508,9 @@ namespace SiLite
 			CameraSource source = CameraSource.ForStep(ocr.piCamIp, ocr.whichCamera);
 			if (source == null)
 			{
-				UpdateErrorInfo.ShowOnRunInfo(tag + "Kamera bulunamadı (" + CameraSource.StepCameraName(ocr.piCamIp, ocr.whichCamera) + "), adım atlandı.", clearBeforeText: false, isFault: true);
+				string camName = CameraSource.StepCameraName(ocr.piCamIp, ocr.whichCamera);
+				UpdateErrorInfo.ShowOnRunInfo(tag + "Kamera bulunamadı (" + camName + "), adım atlandı.", clearBeforeText: false, isFault: true);
+				CameraAlert.Show(camName, tag + "kamera bulunamadı (" + camName + "), adım atlandı.");
 				return 0.0;
 			}
 			source.MakeCurrent();
@@ -1514,6 +1518,7 @@ namespace SiLite
 			if (image == null)
 			{
 				UpdateErrorInfo.ShowOnRunInfo(tag + grabError + ", adım atlandı.", clearBeforeText: false, isFault: true);
+				CameraAlert.Show(source.Name, tag + grabError + ", adım atlandı.");
 				return 0.0;
 			}
 			using (image)
@@ -1559,7 +1564,9 @@ namespace SiLite
 			CameraSource source = CameraSource.ForStep(ad.piCamIp, ad.whichCamera);
 			if (source == null)
 			{
-				UpdateErrorInfo.ShowOnRunInfo(tag + "Kamera bulunamadı (" + CameraSource.StepCameraName(ad.piCamIp, ad.whichCamera) + "), adım atlandı.", clearBeforeText: false, isFault: true);
+				string camName = CameraSource.StepCameraName(ad.piCamIp, ad.whichCamera);
+				UpdateErrorInfo.ShowOnRunInfo(tag + "Kamera bulunamadı (" + camName + "), adım atlandı.", clearBeforeText: false, isFault: true);
+				CameraAlert.Show(camName, tag + "kamera bulunamadı (" + camName + "), adım atlandı.");
 				return 0.0;
 			}
 			source.MakeCurrent();
@@ -1567,6 +1574,7 @@ namespace SiLite
 			if (image == null)
 			{
 				UpdateErrorInfo.ShowOnRunInfo(tag + grabError + ", adım atlandı.", clearBeforeText: false, isFault: true);
+				CameraAlert.Show(source.Name, tag + grabError + ", adım atlandı.");
 				return 0.0;
 			}
 			using (image)
