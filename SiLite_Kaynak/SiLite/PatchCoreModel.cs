@@ -177,37 +177,6 @@ namespace SiLite
 			return map.Max();
 		}
 
-		/// <summary>
-		/// ROI'ye göre oransal (0-1) dikdörtgenlerden bakılmayacak hücreler; hücrenin en az %25'i alanın içindeyse
-		/// bakılmaz. Alan yoksa null.
-		/// </summary>
-		public static bool[] IgnoreCells(IList<RectangleF> areas)
-		{
-			if (areas == null || areas.Count == 0)
-			{
-				return null;
-			}
-			bool[] ignore = new bool[PatchesPerImage];
-			float cell = 1f / MapSize;
-			for (int y = 0; y < MapSize; y++)
-			{
-				for (int x = 0; x < MapSize; x++)
-				{
-					RectangleF c = new RectangleF(x * cell, y * cell, cell, cell);
-					foreach (RectangleF a in areas)
-					{
-						RectangleF i = RectangleF.Intersect(a, c);
-						if (!i.IsEmpty && i.Width * i.Height >= 0.25f * cell * cell)
-						{
-							ignore[y * MapSize + x] = true;
-							break;
-						}
-					}
-				}
-			}
-			return ignore;
-		}
-
 		public static double ToPercent(double raw, double threshold)
 		{
 			if (raw <= threshold)

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Linq;
 using System.Windows.Forms;
 using Emgu.CV;
 using Emgu.CV.Structure;
@@ -9,10 +10,11 @@ using Emgu.CV.Structure;
 namespace SiLite
 {
 	/// <summary>
-	/// Anomali ROI'si içinde bakılmayacak alanları çizdirir. Sol tık sürükle: alan ekle; sağ tık: üstündeki alanı sil.
-	/// Kırmızı taralı hücreler skora ve eşiğe katılmayan bölgedir (model 32 x 32 hücreyle çalışır; hücrenin en az
-	/// %25'i alandaysa bakılmaz). Alttaki eşik bilgisi değişikliğin hassasiyete etkisini gösterir.
-	/// Tamam: <see cref="Areas"/> (ROI'ye göre oransal, alan yoksa null).
+	/// Anomali ROI'si içinde bakılmayacak alanları çizdirir: dikdörtgen/kare, elips/daire, çokgen ve fırça.
+	/// Sağ tık üstündeki şekli siler, Ctrl+Z geri alır. Kırmızı taralı hücreler skora ve eşiğe katılmayan
+	/// bölgedir (model 32 x 32 hücreyle çalışır; hücrenin en az %25'i şekillerin içindeyse bakılmaz).
+	/// Alttaki eşik bilgisi değişikliğin hassasiyete etkisini gösterir.
+	/// Tamam: <see cref="Shapes"/> (ROI'ye göre oransal, şekil yoksa null).
 	/// </summary>
 	internal sealed class AnomalyMaskForm : Form
 	{
@@ -22,30 +24,68 @@ namespace SiLite
 
 		private const int MaxViewHeight = 600;
 
+		/// <summary>Çokgende ilk noktaya bu kadar yakın tık çokgeni kapatır (piksel).</summary>
+		private const int CloseDistance = 8;
+
+		private static readonly Color ShapeColor = Color.Orange;
+
+		private static readonly string[] HelpTexts = new string[4]
+		{
+			"Sol tık sürükle: dikdörtgen (Shift basılı: kare)   ·   Sağ tık: şekli sil   ·   Ctrl+Z: geri al",
+			"Sol tık sürükle: elips (Shift basılı: daire)   ·   Sağ tık: şekli sil   ·   Ctrl+Z: geri al",
+			"Sol tık: köşe ekle   ·   Bitir: ilk noktaya tıkla, çift tık ya da Enter   ·   Son köşeyi sil: sağ tık / Backspace   ·   Esc: vazgeç",
+			"Sol tık basılı tutup boyayın (kalınlık: Fırça %, ROI kısa kenarına göre)   ·   Sağ tık: şekli sil   ·   Ctrl+Z: geri al"
+		};
+
 		private readonly AnomalyDetector detector;
 
 		private readonly Bitmap grayImage;
 
 		private readonly Bitmap heatImage;
 
-		private readonly List<RectangleF> areas = new List<RectangleF>();
+		/// <summary>Düzenlenen şekiller (kopyalar: İptal'de asıl liste değişmez). Eklenen şekil sonradan değişmez.</summary>
+		private List<IgnoreShape> shapes = new List<IgnoreShape>();
+
+		private readonly Stack<List<IgnoreShape>> history = new Stack<List<IgnoreShape>>();
+
+		private bool[] ignoreCells;
 
 		private readonly ImagePanel view;
+
+		private readonly RadioButton[] toolButtons;
+
+		private readonly NumericUpDown nudBrush;
+
+		private readonly Label lblHelp;
 
 		private readonly CheckBox cbHeat;
 
 		private readonly Label lblInfo;
 
+		private readonly Button btnUndo;
+
 		private readonly Button btnOk;
 
+		private IgnoreShapeKind tool = IgnoreShapeKind.Rectangle;
+
+		/// <summary>Dikdörtgen/elips sürükleniyor ya da fırçayla boyanıyor.</summary>
 		private bool dragging;
 
 		private Point dragStart;
 
 		private Point dragNow;
 
-		/// <summary>Seçilen alanlar, ROI'ye göre oransal (0-1); alan yoksa null.</summary>
-		public List<RectangleF> Areas => (areas.Count == 0) ? null : new List<RectangleF>(areas);
+		/// <summary>Çizilmekte olan çokgenin köşeleri ya da fırça izi (görünüm pikseli).</summary>
+		private readonly List<Point> drawPoints = new List<Point>();
+
+		private Point mouse;
+
+		private bool mouseInside;
+
+		/// <summary>Seçilen şekiller, ROI'ye göre oransal; şekil yoksa null.</summary>
+		public List<IgnoreShape> Shapes => (shapes.Count == 0) ? null : shapes.Select((IgnoreShape s) => s.Clone()).ToList();
+
+		private bool PolygonActive => tool == IgnoreShapeKind.Polygon && drawPoints.Count > 0;
 
 		/// <param name="crop">ROI görüntüsü (çizim arka planı; pencere kopyasını tutar).</param>
 		/// <param name="heatmap">Aynı boyutta son ısı haritası (yoksa null; pencere kopyasını tutar).</param>
@@ -57,9 +97,11 @@ namespace SiLite
 				grayImage = new Bitmap(gray);
 			}
 			heatImage = (heatmap != null) ? new Bitmap(heatmap) : null;
-			if (ad.ignoreAreas != null)
+			if (ad.ignoreShapes != null)
 			{
-				areas.AddRange(ad.ignoreAreas);
+				shapes.AddRange(from s in ad.ignoreShapes
+					where s != null
+					select s.Clone());
 			}
 
 			Text = "Bakılmayacak Alanlar — " + (ad.name ?? "Anomali");
@@ -68,27 +110,88 @@ namespace SiLite
 			MinimizeBox = false;
 			ShowInTaskbar = false;
 			TopMost = true;
+			KeyPreview = true;
 			StartPosition = FormStartPosition.CenterScreen;
 			BackColor = Theme.Surface;
 			ForeColor = Color.White;
 			Font = new Font("Segoe UI", 12f);
 
-			Label lblHelp = new Label
+			// Araç satırı: şekil türleri + fırça kalınlığı
+			string[] toolNames = new string[4] { "Dikdörtgen", "Elips", "Çokgen", "Fırça" };
+			toolButtons = new RadioButton[toolNames.Length];
+			int x = Pad;
+			const int toolHeight = 36;
+			for (int i = 0; i < toolNames.Length; i++)
+			{
+				RadioButton rb = new RadioButton
+				{
+					Appearance = Appearance.Button,
+					FlatStyle = FlatStyle.Flat,
+					TextAlign = ContentAlignment.MiddleCenter,
+					BackColor = Theme.Raised,
+					ForeColor = Color.White,
+					Text = toolNames[i],
+					Tag = (IgnoreShapeKind)i,
+					Bounds = new Rectangle(x, Pad, 120, toolHeight),
+					Checked = i == 0,
+					TabStop = false
+				};
+				rb.FlatAppearance.BorderSize = 0;
+				rb.FlatAppearance.CheckedBackColor = Theme.Accent;
+				rb.CheckedChanged += Tool_CheckedChanged;
+				toolButtons[i] = rb;
+				Controls.Add(rb);
+				x = rb.Right + 6;
+			}
+			Label lblBrush = new Label
 			{
 				AutoSize = true,
 				ForeColor = Theme.MutedText,
-				Location = new Point(Pad, Pad),
-				Text = "Sol tık sürükle: bakılmayacak alan ekle   ·   Sağ tık: alanı sil   ·   Kırmızı: bakılmayan bölge"
+				Text = "Fırça:"
+			};
+			Controls.Add(lblBrush);
+			lblBrush.Location = new Point(x + 12, Pad + (toolHeight - lblBrush.PreferredSize.Height) / 2);
+			nudBrush = new NumericUpDown
+			{
+				Minimum = 1m,
+				Maximum = 30m,
+				Value = 5m,
+				Width = 64,
+				BackColor = Theme.Raised,
+				ForeColor = Color.White,
+				BorderStyle = BorderStyle.FixedSingle,
+				Enabled = false
+			};
+			Controls.Add(nudBrush);
+			nudBrush.Location = new Point(lblBrush.Left + lblBrush.PreferredSize.Width + 4, Pad + (toolHeight - nudBrush.Height) / 2);
+			nudBrush.ValueChanged += (object s, EventArgs e) => view.Invalidate();
+			Label lblPct = new Label
+			{
+				AutoSize = true,
+				ForeColor = Theme.MutedText,
+				Text = "%"
+			};
+			Controls.Add(lblPct);
+			lblPct.Location = new Point(nudBrush.Right + 4, lblBrush.Top);
+			int toolRowWidth = lblPct.Left + lblPct.PreferredSize.Width - Pad;
+
+			double scale = Math.Min(4.0, Math.Min((double)MaxViewWidth / grayImage.Width, (double)MaxViewHeight / grayImage.Height));
+			Size viewSize = new Size(Math.Max(1, (int)(grayImage.Width * scale)), Math.Max(1, (int)(grayImage.Height * scale)));
+			int width = Math.Max(viewSize.Width, Math.Max(toolRowWidth, 4 * 130 + 3 * 8 + 24)) + 2 * Pad;
+
+			// Araç yardımı: en uzun metne göre sabit yükseklik, satır kaydırır
+			int helpHeight = HelpTexts.Max((string t) => TextRenderer.MeasureText(t, Font, new Size(width - 2 * Pad, 0), TextFormatFlags.WordBreak).Height);
+			lblHelp = new Label
+			{
+				AutoSize = false,
+				ForeColor = Theme.MutedText,
+				Bounds = new Rectangle(Pad, Pad + toolHeight + 8, width - 2 * Pad, helpHeight + 2)
 			};
 			Controls.Add(lblHelp);
 
-			Size help = lblHelp.PreferredSize;
-			double scale = Math.Min(4.0, Math.Min((double)MaxViewWidth / grayImage.Width, (double)MaxViewHeight / grayImage.Height));
-			Size viewSize = new Size(Math.Max(1, (int)(grayImage.Width * scale)), Math.Max(1, (int)(grayImage.Height * scale)));
-			int width = Math.Max(viewSize.Width, Math.Max(help.Width, 3 * 130 + 2 * 8)) + 2 * Pad;
 			view = new ImagePanel
 			{
-				Location = new Point(Pad, Pad + help.Height + 8),
+				Location = new Point((width - viewSize.Width) / 2, lblHelp.Bottom + 8),
 				Size = viewSize,
 				Cursor = Cursors.Cross,
 				BackColor = Color.Black
@@ -97,6 +200,12 @@ namespace SiLite
 			view.MouseDown += View_MouseDown;
 			view.MouseMove += View_MouseMove;
 			view.MouseUp += View_MouseUp;
+			view.MouseDoubleClick += View_MouseDoubleClick;
+			view.MouseLeave += (object s, EventArgs e) =>
+			{
+				mouseInside = false;
+				view.Invalidate();
+			};
 			Controls.Add(view);
 
 			cbHeat = new CheckBox
@@ -119,16 +228,24 @@ namespace SiLite
 			};
 			Controls.Add(lblInfo);
 
+			btnUndo = MakeButton("Geri Al", Theme.Raised);
+			btnUndo.Click += (object s, EventArgs e) => Undo();
 			Button btnClear = MakeButton("Hepsini Sil", Theme.Raised);
 			btnClear.Click += (object s, EventArgs e) =>
 			{
-				areas.Clear();
+				drawPoints.Clear();
+				if (shapes.Count > 0)
+				{
+					SaveUndo();
+					shapes.Clear();
+				}
 				Changed();
 			};
 			Button btnCancel = MakeButton("İptal", Theme.Raised);
 			btnCancel.DialogResult = DialogResult.Cancel;
 			btnOk = MakeButton("Tamam", Theme.Accent);
 			btnOk.DialogResult = DialogResult.OK;
+			Controls.Add(btnUndo);
 			Controls.Add(btnClear);
 			Controls.Add(btnCancel);
 			Controls.Add(btnOk);
@@ -138,8 +255,10 @@ namespace SiLite
 			int buttonsTop = lblInfo.Bottom + 10;
 			btnOk.Location = new Point(width - Pad - btnOk.Width, buttonsTop);
 			btnCancel.Location = new Point(btnOk.Left - 8 - btnCancel.Width, buttonsTop);
-			btnClear.Location = new Point(Pad, buttonsTop);
+			btnUndo.Location = new Point(Pad, buttonsTop);
+			btnClear.Location = new Point(btnUndo.Right + 8, buttonsTop);
 			ClientSize = new Size(width, btnOk.Bottom + Pad);
+			SetTool(IgnoreShapeKind.Rectangle);
 			Changed();
 		}
 
@@ -151,30 +270,66 @@ namespace SiLite
 				Size = new Size(130, 38),
 				FlatStyle = FlatStyle.Flat,
 				BackColor = back,
-				ForeColor = Color.White
+				ForeColor = Color.White,
+				TabStop = false
 			};
 			b.FlatAppearance.BorderSize = 0;
 			return b;
 		}
 
-		/// <summary>Alan listesi değişti: bakılmayan oranı ve eşik etkisini yazar, çizimi yeniler.</summary>
+		private void Tool_CheckedChanged(object sender, EventArgs e)
+		{
+			if (sender is RadioButton rb && rb.Checked)
+			{
+				SetTool((IgnoreShapeKind)rb.Tag);
+			}
+		}
+
+		private void SetTool(IgnoreShapeKind kind)
+		{
+			// Yarım kalan çokgen geçerliyse eklenir, değilse bırakılır
+			FinishPolygon();
+			drawPoints.Clear();
+			dragging = false;
+			tool = kind;
+			nudBrush.Enabled = kind == IgnoreShapeKind.Brush;
+			lblHelp.Text = HelpTexts[(int)kind];
+			Changed();
+		}
+
+		private void SaveUndo()
+		{
+			history.Push(new List<IgnoreShape>(shapes));
+		}
+
+		private void AddShape(IgnoreShape shape)
+		{
+			SaveUndo();
+			shapes.Add(shape);
+			Changed();
+		}
+
+		private void Undo()
+		{
+			if (PolygonActive)
+			{
+				drawPoints.RemoveAt(drawPoints.Count - 1);
+			}
+			else if (history.Count > 0)
+			{
+				shapes = history.Pop();
+			}
+			Changed();
+		}
+
+		/// <summary>Şekil listesi değişti: bakılmayan oranı ve eşik etkisini yazar, çizimi yeniler.</summary>
 		private void Changed()
 		{
-			bool[] ignore = PatchCoreModel.IgnoreCells(areas);
-			int ignored = 0;
-			if (ignore != null)
-			{
-				foreach (bool b in ignore)
-				{
-					if (b)
-					{
-						ignored++;
-					}
-				}
-			}
+			ignoreCells = IgnoreMask.Cells(shapes, grayImage.Size);
+			int ignored = (ignoreCells != null) ? ignoreCells.Count((bool b) => b) : 0;
 			int cells = PatchCoreModel.CellCount;
 			bool all = ignored >= cells;
-			string text = areas.Count + " alan · bakılmayan %" + (100.0 * ignored / cells).ToString("F0");
+			string text = shapes.Count + " alan · bakılmayan %" + (100.0 * ignored / cells).ToString("F0") + " (kırmızı taralı)";
 			if (all)
 			{
 				text += "\nTüm ROI kapatılamaz: en az bir bölge açık kalmalı.";
@@ -182,7 +337,7 @@ namespace SiLite
 			else if (detector.IsTrained)
 			{
 				text += detector.model.CanRethreshold
-					? $"\nEşik (hassasiyet %100): {detector.model.threshold:F3} → {detector.model.ThresholdFor(ignore):F3}  (düştükçe daha hassas)"
+					? $"\nEşik (hassasiyet %100): {detector.model.threshold:F3} → {detector.model.ThresholdFor(ignoreCells):F3}  (düştükçe daha hassas)"
 					: "\nModel bu özellikten önce öğretildi: alanlar skora katılmaz, ama eşiğin düşmesi için yeniden öğretin.";
 			}
 			else
@@ -191,62 +346,162 @@ namespace SiLite
 			}
 			lblInfo.Text = text;
 			btnOk.Enabled = !all;
+			btnUndo.Enabled = history.Count > 0 || PolygonActive;
 			view.Invalidate();
 		}
 
-		private RectangleF ToRelative(Rectangle r)
+		private Point ClampToView(Point p)
 		{
-			float x1 = Clamp01((float)r.Left / view.Width);
-			float y1 = Clamp01((float)r.Top / view.Height);
-			float x2 = Clamp01((float)r.Right / view.Width);
-			float y2 = Clamp01((float)r.Bottom / view.Height);
-			return RectangleF.FromLTRB(x1, y1, x2, y2);
+			return new Point(Math.Max(0, Math.Min(view.Width, p.X)), Math.Max(0, Math.Min(view.Height, p.Y)));
 		}
 
-		private Rectangle ToView(RectangleF r)
+		private PointF ToRelative(Point p)
 		{
-			return Rectangle.FromLTRB((int)Math.Round(r.Left * view.Width), (int)Math.Round(r.Top * view.Height), (int)Math.Round(r.Right * view.Width), (int)Math.Round(r.Bottom * view.Height));
+			return new PointF((float)p.X / view.Width, (float)p.Y / view.Height);
 		}
 
-		private static float Clamp01(float v)
+		private static int Distance2(Point a, Point b)
 		{
-			return Math.Max(0f, Math.Min(1f, v));
+			int dx = a.X - b.X;
+			int dy = a.Y - b.Y;
+			return dx * dx + dy * dy;
 		}
 
-		private static Rectangle Normalize(Point a, Point b)
+		/// <summary>Sürükleme bitiş noktası; Shift basılıysa kare/daire için eşit kenar (görünüm içinde kalarak).</summary>
+		private Point DragEnd()
 		{
-			return Rectangle.FromLTRB(Math.Min(a.X, b.X), Math.Min(a.Y, b.Y), Math.Max(a.X, b.X), Math.Max(a.Y, b.Y));
+			if ((ModifierKeys & Keys.Shift) == 0)
+			{
+				return dragNow;
+			}
+			int dx = dragNow.X - dragStart.X;
+			int dy = dragNow.Y - dragStart.Y;
+			int side = Math.Max(Math.Abs(dx), Math.Abs(dy));
+			int roomX = (dx >= 0) ? (view.Width - dragStart.X) : dragStart.X;
+			int roomY = (dy >= 0) ? (view.Height - dragStart.Y) : dragStart.Y;
+			side = Math.Min(side, Math.Min(roomX, roomY));
+			return new Point(dragStart.X + ((dx >= 0) ? side : (-side)), dragStart.Y + ((dy >= 0) ? side : (-side)));
 		}
+
+		/// <summary>Çizilen çokgen en az 3 köşeliyse ekler; her durumda çizimi bitirir.</summary>
+		private void FinishPolygon()
+		{
+			if (tool == IgnoreShapeKind.Polygon && drawPoints.Count >= 3)
+			{
+				IgnoreShape shape = new IgnoreShape
+				{
+					kind = IgnoreShapeKind.Polygon,
+					points = drawPoints.Select(ToRelative).ToArray()
+				};
+				drawPoints.Clear();
+				AddShape(shape);
+			}
+			else if (tool == IgnoreShapeKind.Polygon)
+			{
+				drawPoints.Clear();
+			}
+		}
+
+		private float BrushWidth => (float)nudBrush.Value / 100f;
+
+		private float BrushPixels => Math.Max(1f, BrushWidth * Math.Min(view.Width, view.Height));
 
 		private void View_MouseDown(object sender, MouseEventArgs e)
 		{
-			if (e.Button == MouseButtons.Left)
+			Point p = ClampToView(e.Location);
+			if (e.Button == MouseButtons.Right)
 			{
-				dragging = true;
-				dragStart = e.Location;
-				dragNow = e.Location;
-			}
-			else if (e.Button == MouseButtons.Right)
-			{
-				for (int i = areas.Count - 1; i >= 0; i--)
+				if (PolygonActive)
 				{
-					if (ToView(areas[i]).Contains(e.Location))
+					drawPoints.RemoveAt(drawPoints.Count - 1);
+					Changed();
+					return;
+				}
+				for (int i = shapes.Count - 1; i >= 0; i--)
+				{
+					if (shapes[i].HitTest(e.Location, view.Width, view.Height))
 					{
-						areas.RemoveAt(i);
+						SaveUndo();
+						shapes.RemoveAt(i);
 						Changed();
 						return;
 					}
 				}
 			}
+			else if (e.Button == MouseButtons.Left)
+			{
+				switch (tool)
+				{
+				case IgnoreShapeKind.Rectangle:
+				case IgnoreShapeKind.Ellipse:
+					dragging = true;
+					dragStart = p;
+					dragNow = p;
+					break;
+				case IgnoreShapeKind.Polygon:
+					if (drawPoints.Count >= 3 && Distance2(p, drawPoints[0]) <= CloseDistance * CloseDistance)
+					{
+						FinishPolygon();
+					}
+					else
+					{
+						drawPoints.Add(p);
+						Changed();
+					}
+					break;
+				case IgnoreShapeKind.Brush:
+					dragging = true;
+					drawPoints.Clear();
+					drawPoints.Add(p);
+					view.Invalidate();
+					break;
+				}
+			}
+		}
+
+		private void View_MouseDoubleClick(object sender, MouseEventArgs e)
+		{
+			if (tool != IgnoreShapeKind.Polygon || e.Button != MouseButtons.Left)
+			{
+				return;
+			}
+			// Çift tıkın iki tıkı da köşe ekledi: üst üste binenleri at, sonra bitir
+			int near = Math.Max(4, SystemInformation.DoubleClickSize.Width);
+			for (int i = drawPoints.Count - 1; i > 0; i--)
+			{
+				if (Distance2(drawPoints[i], drawPoints[i - 1]) <= near * near)
+				{
+					drawPoints.RemoveAt(i);
+				}
+			}
+			if (drawPoints.Count >= 3)
+			{
+				FinishPolygon();
+			}
+			else if (drawPoints.Count <= 1)
+			{
+				// Çokgeni ilk noktaya tıklayıp kapattıktan sonra çift tıkın ikinci tıkı: yeni çizim başlatmasın
+				drawPoints.Clear();
+				Changed();
+			}
 		}
 
 		private void View_MouseMove(object sender, MouseEventArgs e)
 		{
-			if (dragging)
+			mouse = ClampToView(e.Location);
+			mouseInside = true;
+			if (dragging && tool == IgnoreShapeKind.Brush)
 			{
-				dragNow = new Point(Math.Max(0, Math.Min(view.Width, e.X)), Math.Max(0, Math.Min(view.Height, e.Y)));
-				view.Invalidate();
+				if (Distance2(mouse, drawPoints[drawPoints.Count - 1]) >= 9)
+				{
+					drawPoints.Add(mouse);
+				}
 			}
+			else if (dragging)
+			{
+				dragNow = mouse;
+			}
+			view.Invalidate();
 		}
 
 		private void View_MouseUp(object sender, MouseEventArgs e)
@@ -256,26 +511,99 @@ namespace SiLite
 				return;
 			}
 			dragging = false;
-			Rectangle r = Normalize(dragStart, dragNow);
-			if (r.Width >= 4 && r.Height >= 4)
+			if (tool == IgnoreShapeKind.Brush)
 			{
-				areas.Add(ToRelative(r));
+				IgnoreShape stroke = new IgnoreShape
+				{
+					kind = IgnoreShapeKind.Brush,
+					points = drawPoints.Select(ToRelative).ToArray(),
+					width = BrushWidth
+				};
+				drawPoints.Clear();
+				AddShape(stroke);
+				return;
 			}
-			Changed();
+			Point end = DragEnd();
+			if (Math.Abs(end.X - dragStart.X) >= 4 && Math.Abs(end.Y - dragStart.Y) >= 4)
+			{
+				AddShape(new IgnoreShape
+				{
+					kind = tool,
+					points = new PointF[2]
+					{
+						ToRelative(dragStart),
+						ToRelative(end)
+					}
+				});
+			}
+			else
+			{
+				Changed();
+			}
+		}
+
+		protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+		{
+			if (keyData == (Keys.Control | Keys.Z))
+			{
+				Undo();
+				return true;
+			}
+			if (PolygonActive)
+			{
+				switch (keyData)
+				{
+				case Keys.Return:
+					FinishPolygon();
+					Changed();
+					return true;
+				case Keys.Escape:
+					drawPoints.Clear();
+					Changed();
+					return true;
+				case Keys.Back:
+					Undo();
+					return true;
+				}
+			}
+			if (dragging && keyData == Keys.Escape)
+			{
+				dragging = false;
+				drawPoints.Clear();
+				Changed();
+				return true;
+			}
+			return base.ProcessCmdKey(ref msg, keyData);
+		}
+
+		protected override void OnFormClosing(FormClosingEventArgs e)
+		{
+			if (DialogResult == DialogResult.OK)
+			{
+				// Tamam'a basılınca yarım çokgen geçerliyse eklenir; tüm ROI kapandıysa kapanmaz
+				FinishPolygon();
+				if (ignoreCells != null && ignoreCells.All((bool b) => b))
+				{
+					Changed();
+					e.Cancel = true;
+				}
+			}
+			base.OnFormClosing(e);
 		}
 
 		private void View_Paint(object sender, PaintEventArgs e)
 		{
 			Graphics g = e.Graphics;
+			int w = view.Width;
+			int h = view.Height;
 			g.InterpolationMode = InterpolationMode.NearestNeighbor;
 			g.PixelOffsetMode = PixelOffsetMode.Half;
 			Bitmap background = (cbHeat.Checked && heatImage != null) ? heatImage : grayImage;
-			g.DrawImage(background, new Rectangle(0, 0, view.Width, view.Height));
+			g.DrawImage(background, new Rectangle(0, 0, w, h));
 			g.PixelOffsetMode = PixelOffsetMode.Default;
 
 			// Bakılmayan hücreler: modelin gerçekte yok saydığı bölge
-			bool[] ignore = PatchCoreModel.IgnoreCells(areas);
-			if (ignore != null)
+			if (ignoreCells != null)
 			{
 				int n = PatchCoreModel.MapSize;
 				using (HatchBrush hatch = new HatchBrush(HatchStyle.BackwardDiagonal, Color.FromArgb(150, 255, 70, 70), Color.FromArgb(70, 255, 40, 40)))
@@ -284,30 +612,114 @@ namespace SiLite
 					{
 						for (int x = 0; x < n; x++)
 						{
-							if (ignore[y * n + x])
+							if (ignoreCells[y * n + x])
 							{
-								int x1 = x * view.Width / n;
-								int y1 = y * view.Height / n;
-								int x2 = (x + 1) * view.Width / n;
-								int y2 = (y + 1) * view.Height / n;
+								int x1 = x * w / n;
+								int y1 = y * h / n;
+								int x2 = (x + 1) * w / n;
+								int y2 = (y + 1) * h / n;
 								g.FillRectangle(hatch, x1, y1, x2 - x1, y2 - y1);
 							}
 						}
 					}
 				}
 			}
-			using (Pen pen = new Pen(Color.Orange, 2f))
+
+			g.SmoothingMode = SmoothingMode.AntiAlias;
+			foreach (IgnoreShape shape in shapes)
 			{
-				foreach (RectangleF a in areas)
+				DrawShape(g, shape, w, h);
+			}
+
+			// Çizilmekte olan şekil
+			using (Pen preview = new Pen(Color.Yellow, 2f) { DashStyle = DashStyle.Dash })
+			{
+				if (dragging && (tool == IgnoreShapeKind.Rectangle || tool == IgnoreShapeKind.Ellipse))
 				{
-					g.DrawRectangle(pen, ToView(a));
+					Point end = DragEnd();
+					Rectangle r = Rectangle.FromLTRB(Math.Min(dragStart.X, end.X), Math.Min(dragStart.Y, end.Y), Math.Max(dragStart.X, end.X), Math.Max(dragStart.Y, end.Y));
+					if (tool == IgnoreShapeKind.Ellipse)
+					{
+						g.DrawEllipse(preview, r);
+					}
+					else
+					{
+						g.DrawRectangle(preview, r);
+					}
+				}
+				else if (PolygonActive)
+				{
+					if (drawPoints.Count > 1)
+					{
+						g.DrawLines(preview, drawPoints.ToArray());
+					}
+					bool closing = drawPoints.Count >= 3 && Distance2(mouse, drawPoints[0]) <= CloseDistance * CloseDistance;
+					if (mouseInside)
+					{
+						g.DrawLine(preview, drawPoints[drawPoints.Count - 1], closing ? drawPoints[0] : mouse);
+					}
+					using (SolidBrush dot = new SolidBrush(Color.Yellow))
+					{
+						foreach (Point p in drawPoints)
+						{
+							g.FillRectangle(dot, p.X - 3, p.Y - 3, 6, 6);
+						}
+					}
+					using (Pen first = new Pen(closing ? Color.LimeGreen : Color.Yellow, 2f))
+					{
+						g.DrawEllipse(first, drawPoints[0].X - CloseDistance, drawPoints[0].Y - CloseDistance, 2 * CloseDistance, 2 * CloseDistance);
+					}
+				}
+				else if (dragging && tool == IgnoreShapeKind.Brush)
+				{
+					using (Pen stroke = IgnoreShape.RoundPen(Color.FromArgb(140, ShapeColor), BrushPixels))
+					{
+						if (drawPoints.Count > 1)
+						{
+							g.DrawLines(stroke, drawPoints.ToArray());
+						}
+						else
+						{
+							float d = BrushPixels;
+							using (SolidBrush dot = new SolidBrush(stroke.Color))
+							{
+								g.FillEllipse(dot, drawPoints[0].X - d / 2f, drawPoints[0].Y - d / 2f, d, d);
+							}
+						}
+					}
 				}
 			}
-			if (dragging)
+			// Fırça imleci: kalınlık önizlemesi
+			if (tool == IgnoreShapeKind.Brush && mouseInside)
 			{
-				using (Pen pen = new Pen(Color.Yellow, 2f) { DashStyle = DashStyle.Dash })
+				float d = BrushPixels;
+				using (Pen cursor = new Pen(Color.White, 1.5f))
 				{
-					g.DrawRectangle(pen, Normalize(dragStart, dragNow));
+					g.DrawEllipse(cursor, mouse.X - d / 2f, mouse.Y - d / 2f, d, d);
+				}
+			}
+		}
+
+		/// <summary>Kayıtlı şekil: yarı saydam turuncu dolgu + kenar çizgisi (fırça: yarı saydam iz).</summary>
+		private static void DrawShape(Graphics g, IgnoreShape shape, int w, int h)
+		{
+			using (GraphicsPath path = shape.ToPath(w, h, out float penWidth))
+			{
+				if (penWidth > 0f)
+				{
+					using (Pen stroke = IgnoreShape.RoundPen(Color.FromArgb(110, ShapeColor), penWidth))
+					{
+						g.DrawPath(stroke, path);
+					}
+					return;
+				}
+				using (SolidBrush fill = new SolidBrush(Color.FromArgb(55, ShapeColor)))
+				{
+					g.FillPath(fill, path);
+				}
+				using (Pen pen = new Pen(ShapeColor, 2f))
+				{
+					g.DrawPath(pen, path);
 				}
 			}
 		}

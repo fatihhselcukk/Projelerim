@@ -380,7 +380,7 @@ namespace SiLite
 
 		private void UpdateIgnoreText()
 		{
-			int count = formAI.anomalyDetector?.ignoreAreas?.Count ?? 0;
+			int count = formAI.anomalyDetector?.IgnoreShapeCount ?? 0;
 			tbIgnoreAreas.Text = (count == 0) ? "Yok" : (count + " alan");
 		}
 
@@ -457,13 +457,14 @@ namespace SiLite
 				{
 					return;
 				}
-				ad.ignoreAreas = form.Areas;
+				ad.ignoreShapes = form.Shapes;
+				ad.ignoreAreas = null;
 				UpdateIgnoreText();
-				string text = "[Anomali:" + ad.name + "] Bakılmayacak alan: " + ((ad.ignoreAreas == null) ? "yok" : (ad.ignoreAreas.Count + " alan"));
+				string text = "[Anomali:" + ad.name + "] Bakılmayacak alan: " + ((ad.IgnoreShapeCount == 0) ? "yok" : (ad.IgnoreShapeCount + " alan"));
 				if (ad.IsTrained)
 				{
 					text += ad.model.CanRethreshold
-						? $", eşik {ad.model.threshold:F3} → {ad.model.ThresholdFor(ad.IgnoreCells()):F3}"
+						? $", eşik {ad.model.threshold:F3} → {ad.model.ThresholdFor(ad.IgnoreCells(crop.Size)):F3}"
 						: " (model bu özellikten önce öğretildi: eşiğin düşmesi için örnekleri ekleyip yeniden öğretin)";
 				}
 				UpdateErrorInfo.ShowOnRunInfo(text, clearBeforeText: false, isFault: false);
