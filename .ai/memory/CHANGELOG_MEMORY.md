@@ -5,6 +5,16 @@ dosyasina tasi.
 
 ## 2026-12-02
 
+### 2026-12-10 - (wip/fatihhselcukk) Anomali bakma alani + hassasiyet (75cb86c)
+
+- Istek: "anomalide ROI'de bazi noktalara bakmak istemiyorum, daha hassas yapmak istiyorum".
+- PatchCoreModel: [OptionalField] looMaps (sampleCount x 1024, ogretmede disarida birakilarak olculen yumusatilmis haritalar), looCount; CanRethreshold; ThresholdFor(ignore) = maskesiz hucrelerin en buyugu (maske yoksa/eski modelde threshold); Score(crop, ignore, out map) maskeli hucreleri 0 yapar; IgnoreCells(areas): hucrenin >= %25'i alandaysa; CreateHeatmap(crop, map, thr).
+- AnomalyDetector: [OptionalField] List<RectangleF> ignoreAreas (ROI kirpintisina gore 0-1), int sensitivity (0 = 100, 50-300'e sikistirilir, SensitivityPercent); EffectiveThreshold = ThresholdFor * 100 / hassasiyet; Check lastThreshold'u yazar, yuzde bununla; LastTeachSampleCopy.
+- AnomalyMaskForm (kodla kurulan pencere): arka plan secili kameranin son goruntusunun ROI'si (yeni cekim yok), yoksa son ogretme ornegi; isteğe bagli son isi haritasi; sol tik surukle / sag tik sil / Hepsini Sil; kirmizi tarali hucreler; esik eski -> yeni; tum ROI kapatilamaz (Tamam pasif). Model 32x32 hucreyle calistigi icin maske hucre hassasiyetinde.
+- FormAnomalyProperty: Hassasiyet (NumericUpDown 50-300, adim 10) y148, Yeni Goruntu Al y185, Roi y219, Bakma Alani y254 (tb + Duzenle), Ornek y289, Benzerlik y324, Ogret/Sifirla y359, Hdr y398, durum y428, form 364x492. ToolTip'ler.
+- Bilinen sinir: CNN alici alani yuzunden maskeli alandaki buyuk degisiklik komsu hucreleri biraz etkileyebilir (gerekirse alani biraz genis cizin). Kucuk kusur icin daha yuksek cozunurluk (ROI'yi parcalara bolme) yapilmadi.
+- Build 0 hata / 177 uyari. Yapay looMaps ile: esik 0.9 -> 0.2 (sicak bolge maskelenince), %150 -> 0.6, 1000 -> 300. Pencereler csc ile derlenen scratch render.exe (SiLite.exe'yi referans alir) ile DrawToBitmap.
+
 ### 2026-12-10 - (wip/fatihhselcukk) PiCam cekim/Trig duzeltmesi + kamera uyarisi (e30bd87, 39dcaa3)
 
 - Sikayet: PiCam107 secilince Trig'de cekim yok, isik yanmiyor; bazen cekim yok, kilitleniyor, adim direkt hatali.
