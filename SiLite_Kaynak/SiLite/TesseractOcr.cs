@@ -65,6 +65,10 @@ namespace SiLite
 		[OptionalField]
 		public float lastConfidence;
 
+		/// <summary>Ağ kamerası (PiCam / Hikrobot) IP'si; doluysa görüntü whichCamera yerine bundan alınır.</summary>
+		[OptionalField]
+		public string piCamIp;
+
 		[NonSerialized]
 		public bool lastMatch;
 

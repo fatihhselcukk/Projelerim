@@ -63,6 +63,7 @@ namespace SiLite
 			this.btnClearSamples = new System.Windows.Forms.Button();
 			this.cbGetNewImage = new System.Windows.Forms.CheckBox();
 			this.lblAiStatus = new System.Windows.Forms.Label();
+			this.btnTrig = new System.Windows.Forms.Button();
 			this.panel1.SuspendLayout();
 			this.SuspendLayout();
 			this.panel1.BackColor = System.Drawing.Color.FromArgb(45, 45, 49);
@@ -274,6 +275,13 @@ namespace SiLite
 			this.btnClearSamples.Text = "Sıfırla";
 			this.btnClearSamples.UseVisualStyleBackColor = true;
 			this.btnClearSamples.Click += new System.EventHandler(this.btnClearSamples_Click);
+			this.btnTrig.Location = new System.Drawing.Point(260, 79);
+			this.btnTrig.Name = "btnTrig";
+			this.btnTrig.Size = new System.Drawing.Size(66, 29);
+			this.btnTrig.TabIndex = 143;
+			this.btnTrig.Text = "Trig";
+			this.btnTrig.UseVisualStyleBackColor = true;
+			this.btnTrig.Click += new System.EventHandler(this.btnTrig_Click);
 			this.cbGetNewImage.AutoSize = true;
 			this.cbGetNewImage.Font = new System.Drawing.Font("Segoe UI", 12f, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
 			this.cbGetNewImage.ForeColor = System.Drawing.Color.White;
@@ -304,6 +312,7 @@ namespace SiLite
 			this.Controls.Add(this.tbMaskFileName);
 			this.Controls.Add(this.cbUseHdrImage);
 			this.Controls.Add(this.label10);
+			this.Controls.Add(this.btnTrig);
 			this.Controls.Add(this.cbSelectedCam);
 			this.Controls.Add(this.cbAccuracy);
 			this.Controls.Add(this.label8);
@@ -365,6 +374,7 @@ namespace SiLite
 		public TextBox tbMaskFileName;
 		private Button btnTrain;
 		private Button btnClearSamples;
+		private Button btnTrig;
 		private CheckBox cbGetNewImage;
 		private Label lblAiStatus;
 	}

@@ -481,7 +481,6 @@ namespace SiLite
 			this.btnAdd3dScan.Click += new System.EventHandler(this.btnAdd3dScan_Click);
 			this.btnAddOCR.BackgroundImage = SiLite.Properties.Resources.icons8_ocr_80;
 			this.btnAddOCR.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Zoom;
-			this.btnAddOCR.Enabled = false;
 			this.btnAddOCR.FlatAppearance.BorderColor = System.Drawing.Color.White;
 			this.btnAddOCR.FlatAppearance.MouseDownBackColor = System.Drawing.Color.FromArgb(192, 255, 192);
 			this.btnAddOCR.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(255, 255, 192);
@@ -511,7 +510,6 @@ namespace SiLite
 			this.btnAddBlob.Click += new System.EventHandler(this.btnAddBlob_Click);
 			this.btnAddAnomaly.BackgroundImage = SiLite.Properties.Resources.anomaly_14631161;
 			this.btnAddAnomaly.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Zoom;
-			this.btnAddAnomaly.Enabled = false;
 			this.btnAddAnomaly.FlatAppearance.BorderColor = System.Drawing.Color.White;
 			this.btnAddAnomaly.FlatAppearance.MouseDownBackColor = System.Drawing.Color.FromArgb(192, 255, 192);
 			this.btnAddAnomaly.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(255, 255, 192);
