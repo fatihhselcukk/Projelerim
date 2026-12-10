@@ -88,6 +88,9 @@ nedenini `SESSION_BRIEF.md` ve final cevapta belirt.
 - [ ] Ekranda denenecek: satir dizilimi, HikCam150 (arayuzden), Data Matrix "Define",
       dogrulama akisi (gercek NOK/OK parca), Pattern ekraninda LED renkleri.
 - [ ] Istege bagli: Profinet "Canli Izle" penceresi.
+- [x] Yapay zeka anomali (PatchCore, ONNX) - SiLite icinden ogretme (wip/fatihhselcukk, 3647c7c).
+- [x] Yapay zeka OCR (PaddleOCR, Tesseract yerine) (wip/fatihhselcukk, b7d1d44).
+- [ ] Yapay zeka nesne sayma araci (ornekle ogret). Anomali + OCR gercek kamerayla denenecek.
 - [ ] 2026-12-04 inceleme bulgulari: `docs/INCELEME_2026-12-04.md`; is listesi `ORTAK_CALISMA.md` > Yapilabilecek isler.
       Ilk karar: MIL mi OpenCV mi (4-1). Sonra hat guvenligi (4-2, 6-1, 6-2, 4-3, 4-4).
 

@@ -5,6 +5,19 @@ dosyasina tasi.
 
 ## 2026-12-02
 
+### 2026-12-10 - (wip/fatihhselcukk) Acik kaynak yapay zeka: anomali + OCR
+
+- AiEngine.cs: ONNX Runtime 1.20.1 (bin'de vardi; lib'e kopyalandi, csproj referansi + System.Memory). Oturum onbellegi, Run(file, output, out dims, AiInput[]), GetMetadata. Modeller AppDomain.BaseDirectory\Models\ai.
+- PatchCoreModel.cs [Serializable]: gri ROI -> 256x256 -> patchcore_backbone.onnx (ResNet18 layer2+3, 3x3 ortalama, [1,384,32,32]); greedy k-center cekirdek kume (64 boyut rastgele izdusum, %10, 1000-3000 yama); esik = leave-one-out en yuksek skor (3x3 Gauss yumusatilmis haritanin maks.); knn_min_dist.onnx ile en yakin uzaklik; benzerlik % = 100*esik/skor; isi haritasi Jet (esik yesil, 2*esik kirmizi).
+- AnomalyDetector: [OptionalField] model, getNewImage; [NonSerialized] teachSamples, heatmap, heatmapRect, lastRawScore. Eski HTTP/Python metotlari (Form1 pnlDlServerReady) dokunulmadi.
+- FormAnomalyProperty: Iyi Parca Ekle (Task.Run CaptureImage + AddTeachSample, model varsa benzerlik), Ogret (Task.Run Train, ilerleme lblAiStatus), Sifirla, Yeni Goruntu Al; Accuracy ve Mask satirlari gizli; whichCamera null NRE giderildi.
+- PaddleOcr.cs: PP-OCRv4 det (x/127.5-1, kisa kenar 736, max 2000, %10 replicate pad, esik 0.3, kutu 0.5, unclip 1.6) + rec (48 yukseklik, en az 320 genislik, CTC); sozluk ocr_rec.onnx metadata "character" (6623 + blank + bosluk). Satir bulunmazsa tum ROI tek satir.
+- TesseractOcr: sinif adi korundu; ReadText/DefineOCR/FindOCRText PaddleOCR; [OptionalField] expectedText, lastConfidence; Matches (bosluk yok sayilir, ? * regex:); dataMatrix koduyla Contains. result = uyarsa guven %, degilse 0 (GO_NOGO bunu okur).
+- StartMeasurement: AnomalyChecker (artik senkron) ve DataOCRSearch gercek; kamera = whichCamera adi (FindUsbCamera) yoksa SelectedCamera; getImage yoksa CaptureImage.
+- DahsBoardForm paint: anomali isi haritasi ROI ustune (eski kod ekrani siyaha boyuyordu), yeni data_ocr kolu (ROI, satir kutulari, metin).
+- tools/ai/export_models.py: modelleri uretir ve ORT 1.20.1 ile dogrular (Python yalniz bir kez: %LOCALAPPDATA%\AkimVisionAI\venv).
+- Build 0 hata / 177 uyari. Kamerasiz test programi: anomali 12 ornekte ogretme 0.95 sn, kontrol ~15-25 ms; OCR ~150-260 ms. Commit 3647c7c, b7d1d44.
+
 ### 2026-12-09 - v0.10.2 Kamera yeniden baglanma
 
 - Belirti: Trig -> "A set operation on a VCDProperty object failed". Sebep: USB kablosu program acikken cikip takilinca ICImagingControl baglantisi oluyor; program yeniden acilinca duzeliyordu.
