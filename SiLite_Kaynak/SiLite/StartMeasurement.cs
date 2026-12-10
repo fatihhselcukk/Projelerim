@@ -1584,7 +1584,7 @@ namespace SiLite
 					Stopwatch sw = Stopwatch.StartNew();
 					double percent = ad.Check(image);
 					bool anomaly = percent < (double)ad.acceptenceLevel;
-					UpdateErrorInfo.ShowOnRunInfo(tag + $"Benzerlik %{percent:F1} (skor {ad.lastRawScore:F3} / eşik {ad.model.threshold:F3}, {sw.ElapsedMilliseconds} ms)" + (anomaly ? "  ANOMALİ" : ""), clearBeforeText: false, anomaly);
+					UpdateErrorInfo.ShowOnRunInfo(tag + $"Benzerlik %{percent:F1} (skor {ad.lastRawScore:F3} / eşik {ad.lastThreshold:F3}, hassasiyet %{ad.SensitivityPercent}, {sw.ElapsedMilliseconds} ms)" + (anomaly ? "  ANOMALİ" : ""), clearBeforeText: false, anomaly);
 					DahsBoardForm.refreshDashBoardImage = true;
 					return percent;
 				}

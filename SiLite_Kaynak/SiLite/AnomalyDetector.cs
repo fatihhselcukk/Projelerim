@@ -50,8 +50,26 @@ namespace SiLite
 		[OptionalField]
 		public string piCamIp;
 
+		/// <summary>
+		/// ROI içinde bakılmayacak alanlar, ROI'ye göre oransal (0-1; ROI taşınınca/boyutlanınca birlikte gider).
+		/// Bu alanlar skora ve eşiğe katılmaz.
+		/// </summary>
+		[OptionalField]
+		public List<RectangleF> ignoreAreas;
+
+		/// <summary>
+		/// Hassasiyet %: 100 = öğretmedeki eşik; büyüdükçe eşik düşer, küçük farklar da anomali sayılır
+		/// (ör. 150: eşik / 1.5). 0 (eski kayıt) = 100.
+		/// </summary>
+		[OptionalField]
+		public int sensitivity;
+
 		[NonSerialized]
 		private List<Image<Gray, byte>> teachSamples;
+
+		/// <summary>Son kontrolde kullanılan eşik (bakılmayacak alan ve hassasiyet uygulanmış).</summary>
+		[NonSerialized]
+		public double lastThreshold;
 
 		[NonSerialized]
 		public Bitmap heatmap;
@@ -67,6 +85,25 @@ namespace SiLite
 		public int TeachSampleCount => (teachSamples != null) ? teachSamples.Count : 0;
 
 		public bool IsTrained => model != null && model.IsTrained;
+
+		public const int MinSensitivity = 50;
+
+		public const int MaxSensitivity = 300;
+
+		/// <summary>Geçerli hassasiyet % (kayıtta yoksa 100).</summary>
+		public int SensitivityPercent => (sensitivity <= 0) ? 100 : Math.Max(MinSensitivity, Math.Min(MaxSensitivity, sensitivity));
+
+		/// <summary>Bakılmayacak harita hücreleri (alan yoksa null).</summary>
+		public bool[] IgnoreCells()
+		{
+			return PatchCoreModel.IgnoreCells(ignoreAreas);
+		}
+
+		/// <summary>Kontrolde kullanılacak eşik: bakılmayacak alanlar dışındaki iyi örnek skoru / (hassasiyet / 100).</summary>
+		public double EffectiveThreshold(bool[] ignore)
+		{
+			return model.ThresholdFor(ignore) * 100.0 / SensitivityPercent;
+		}
 
 		/// <summary>ROI'yi görüntü sınırına kırpıp kopyalar.</summary>
 		public Image<Gray, byte> CropRoi(Image<Gray, byte> image)
@@ -96,6 +133,12 @@ namespace SiLite
 			}
 			teachSamples.Add(CropRoi(image));
 			return teachSamples.Count;
+		}
+
+		/// <summary>Son eklenen öğretme örneğinin (ROI kırpıntısı) kopyası; yoksa null.</summary>
+		public Image<Gray, byte> LastTeachSampleCopy()
+		{
+			return (teachSamples != null && teachSamples.Count > 0) ? teachSamples[teachSamples.Count - 1].Clone() : null;
 		}
 
 		public void ClearTeachSamples()
@@ -132,11 +175,13 @@ namespace SiLite
 			}
 			using (Image<Gray, byte> crop = CropRoi(image))
 			{
-				lastRawScore = model.Score(crop, out float[] map);
-				result = PatchCoreModel.ToPercent(lastRawScore, model.threshold);
+				bool[] ignore = IgnoreCells();
+				lastRawScore = model.Score(crop, ignore, out float[] map);
+				lastThreshold = EffectiveThreshold(ignore);
+				result = PatchCoreModel.ToPercent(lastRawScore, lastThreshold);
 				// Eski bitmap burada Dispose edilmez: ekran çizimi o an onu kullanıyor olabilir (GC toplar).
 				heatmapRect = Rectangle.Intersect(roi.getRect, new Rectangle(0, 0, image.Width, image.Height));
-				heatmap = model.CreateHeatmap(crop, map);
+				heatmap = model.CreateHeatmap(crop, map, lastThreshold);
 			}
 			return result;
 		}
