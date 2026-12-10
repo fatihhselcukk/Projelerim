@@ -5,6 +5,16 @@ dosyasina tasi.
 
 ## 2026-12-02
 
+### 2026-12-10 - (wip/fatihhselcukk) Kamera secimi, Trig, program secilince kamera denetimi (eee2139)
+
+- NewReferenceForm.Designer: btnAddAnomaly / btnAddOCR `Enabled = false` satirlari silindi (Tanima sekmesinde soluktular).
+- CameraSource.cs (yeni): USB (listCameras) / ag kamerasi (Devices.dev.listPiCameras: PiCam + HikCamera) icin ortak kaynak. ListNames, FromName (once USB), FindPi (IP, sonra ad), ForStep(piCamIp, whichCamera) (kayitli kamera yoksa null; kayit yoksa ana ekrandaki), Grab(newImage) (Pi: TriggerCapture + getImage; USB: CaptureImage + getImage), MakeCurrent, ShowOnScreen (DahsBoardForm.cbCameras uzerinden secer: StopLive, pozlama, Yeni Referans olcegi orada).
+- AnomalyDetector / TesseractOcr: [OptionalField] piCamIp. Ozellik pencerelerinde Cam listesi tum kameralar, bos adimda ana ekrandaki kamera secili gelir; Trig dugmesi (Cam yaninda, 66x29). StartMeasurement.AnomalyChecker / DataOCRSearch CameraSource ile (kayitli kamera bulunamazsa artik SelectedCamera'ya dusmez, "Kamera bulunamadi (ad)").
+- Camera.Init: quiet parametresi (kamera yoksa hic mesaj yok), lastInitError, initDeviceTrigger. Reconnect(quiet): trig = deviceTriggerEnable || initDeviceTrigger || icCamera == null (acilista bulunamayan kamera serbest modda aciliyordu). FormInitialize.InitTisCameras quiet: true (acilista "Seri No'lu Kamera Takili Degil" kutusu yok).
+- ReferenceCameraCheck (CameraSource.cs): DahsBoardForm.cbSelectReference_SelectedIndexChanged'ta CreateFormFeatures sonrasi. Adimlardan (anomali, OCR, desen, data matrix, blob, lazer, bitmap kaydet) kamera toplanir; USB cevrimdisiysa Reconnect(quiet) bir kez, olmazsa Run Info kirmizi "[Program: X] Kamera bagli degil: Y takili degil ... adimlar: ..."; PiCam/Hik Task.Run + GetStatus (eski secime ait sonuc atilir). Tarayici (Scan3D) denetlenmez.
+- Build: 0 hata / 177 uyari. Program acildi; kamera yoktu, Trig ve denetim gercek kamerayla denenmedi.
+- Not: kapatilan SiLite bir kez penceresiz asili kaldi (53828, CPU 0, 15 thread); yonetici islemi oldugu icin buradan kapatilamadi; yeni kopya acilinca kapanmisti (Program.cs "zaten acik" sorusu eskisini kapatabilir). Sebep bulunmadi.
+
 ### 2026-12-10 - (wip/fatihhselcukk) Acik kaynak yapay zeka: anomali + OCR
 
 - AiEngine.cs: ONNX Runtime 1.20.1 (bin'de vardi; lib'e kopyalandi, csproj referansi + System.Memory). Oturum onbellegi, Run(file, output, out dims, AiInput[]), GetMetadata. Modeller AppDomain.BaseDirectory\Models\ai.

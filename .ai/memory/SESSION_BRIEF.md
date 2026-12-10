@@ -12,7 +12,8 @@ Kod: `SiLite_Kaynak/SiLite/`. Gecmis degisiklikler: `SiLite_Kaynak/DEGISIKLIKLER
 
 ## Siradaki Gorevler
 
-- [ ] Yapay zeka (wip/fatihhselcukk): nesne sayma araci (ornekle ogret; yeni FeatureType, buyuk formlara dokunur). Anomali + OCR gercek kamerayla denenecek.
+- [ ] Yapay zeka (wip/fatihhselcukk): nesne sayma araci (ornekle ogret; yeni FeatureType, buyuk formlara dokunur). Anomali + OCR gercek kamerayla denenecek (USB, PiCam, Hikrobot; Trig).
+- [ ] Program secilince kamera denetimi (ReferenceCameraCheck) gercek kablo cek-tak ile denenecek. Blob/Model/SaveImage Cam listeleri hala yalniz USB.
 - [ ] "dogrulama" PLC sinyali icin gecerli adres (ProfinetDatabase.dtb).
 - [ ] PLC'de olmayan 7 sinyal: tanimla ya da SiLite'ta kapat.
 - [ ] Ekranda dene: satir dizilimi, HikCam150, Data Matrix Define, dogrulama akisi, LED renkleri.
@@ -24,12 +25,14 @@ Kod: `SiLite_Kaynak/SiLite/`. Gecmis degisiklikler: `SiLite_Kaynak/DEGISIKLIKLER
 
 ## Son Build/Test
 
+2026-12-10 wip/fatihhselcukk (eee2139, kamera): MSBuild 0 hata / 177 uyari, program acildi; kamera bagli degildi.
 2026-12-10 wip/fatihhselcukk: MSBuild 0 hata / 177 uyari. Kamerasiz test programi (scratch, SiLite.exe'yi yukler): PatchCore iyi %100, hatali %37-47; PaddleOCR 5/5 etiket; 4 .ref acildi. Gercek kamera denenmedi.
 2026-12-02 v0.2.0: MSBuild 0 hata / 178 uyari (bu PC'de MSBuild `D:\Program Files\Microsoft Visual Studio\18\Community\...`).
 Program acildi, yeni acilis ekrani gercek acilista goruldu.
 
 ## Son Degisiklikler
 
+- 2026-12-10 - (wip/fatihhselcukk) Kamera: Anomali/OCR dugmeleri acik; Cam listesinde USB+PiCam+Hikrobot + Trig (CameraSource.cs); acilista kamera hatasi yok, program secilince bagli olmayan kamera "[Program: X]" ile Run Info'ya.
 - 2026-12-10 - (wip/fatihhselcukk) Acik kaynak yapay zeka: AiEngine (ONNX Runtime 1.20.1), PatchCore anomali (SiLite icinden ogretme), PaddleOCR (Tesseract yerine). Modeller bin\x64\Debug\Models\ai, uretim tools\ai\export_models.py.
 - 2026-12-09 - v0.10.2 USB kamera kopup takilinca Trig'de otomatik yeniden baglanma (Camera.Reconnect). Gercek kablo cek-tak denemesi kaldi.
 - 2026-12-09 - v0.10.1 kucuk duzeltmeler 5-1, 7-3, 1-4, 1-2, 4-4, 2-2.
