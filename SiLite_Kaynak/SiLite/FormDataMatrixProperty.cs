@@ -306,30 +306,18 @@ namespace SiLite
 					StartMeasurement.SelectedScanner.GetImage("RIGHT", jpeg: false, (uint)StartMeasurement.SelectedScanner.exposureTime);
 				});
 			}
-			else if (formDataMatrix.dataMatrix != null && formDataMatrix.dataMatrix.piCam != null)
+			else if (formDataMatrix.dataMatrix != null)
 			{
-				formDataMatrix.dataMatrix.piCam = Devices.dev.listPiCameras.Find((PiCamera x) => x.Name == (string)cbSelectedCam.SelectedItem);
-				StartMeasurement.SelectedPiCam = formDataMatrix.dataMatrix.piCam;
-				TriggerViaColor((string)cbLightColour.SelectedItem);
-			}
-		}
-
-		private void TriggerViaColor(string color)
-		{
-			switch (color)
-			{
-			case "White":
-				StartMeasurement.SelectedPiCam.TriggerCapture("MAIN_CAM", (uint)StartMeasurement.SelectedPiCam.exposureTime);
-				break;
-			case "Red":
-				StartMeasurement.SelectedPiCam.TriggerCapture("MAIN_CAM", (uint)StartMeasurement.SelectedPiCam.exposureTime, jpeg: true, 90, 255, 0, 0);
-				break;
-			case "Green":
-				StartMeasurement.SelectedPiCam.TriggerCapture("MAIN_CAM", (uint)StartMeasurement.SelectedPiCam.exposureTime, jpeg: true, 90, 0, 255, 0);
-				break;
-			case "Blue":
-				StartMeasurement.SelectedPiCam.TriggerCapture("MAIN_CAM", (uint)StartMeasurement.SelectedPiCam.exposureTime, jpeg: true, 90, 0, 0);
-				break;
+				// Listede seçili PiCam (adımın kayıtlısı yedek). Eskiden adımda kamera yoksa hiçbir şey olmuyor,
+				// listedeki ad bulunamazsa çöküyor, çekim bitene kadar pencere donuyordu.
+				PiCamera cam = CameraSource.FindPi(null, cbSelectedCam.SelectedItem as string) ?? formDataMatrix.dataMatrix.piCam;
+				if (cam == null)
+				{
+					UpdateErrorInfo.ShowOnRunInfo("Görüntü almak için listeden kamera seçin.", clearBeforeText: false, isFault: true);
+					return;
+				}
+				formDataMatrix.dataMatrix.piCam = cam;
+				CameraSource.TriggerPiFromButton(cam, cbLightColour.SelectedItem as string, btnGetImage);
 			}
 		}
 

@@ -1307,46 +1307,31 @@ namespace SiLite
 				SelectedPiCam = piCamera;
 				if (pm.getNewImage)
 				{
-					if (!string.IsNullOrEmpty(pm.illuminationType))
+					bool flag;
+					if (pm.illuminationType == "PLC_LED")
 					{
-						bool flag = false;
-						if (pm.illuminationType == "NEO_PIXEL")
+						Form1.isPLCDataSending = true;
+						Communication.isProfinetReadyToSend();
+						ProfinetObject profinetObject = ProfinetObjectDatabase.db.listProfinetObjects.FirstOrDefault((ProfinetObject x) => x.mission == profinetMissions.ring_light);
+						if (Communication.plc != null && profinetObject != null)
 						{
-							switch (pm.lightColour)
-							{
-							case "White":
-								flag = SelectedPiCam.TriggerCapture("MAIN_CAM", (uint)SelectedPiCam.exposureTime) == null;
-								break;
-							case "Red":
-								flag = SelectedPiCam.TriggerCapture("MAIN_CAM", (uint)SelectedPiCam.exposureTime, jpeg: true, 90, 255, 0, 0) == null;
-								break;
-							case "Green":
-								flag = SelectedPiCam.TriggerCapture("MAIN_CAM", (uint)SelectedPiCam.exposureTime, jpeg: true, 90, 0, 255, 0) == null;
-								break;
-							case "Blue":
-								flag = SelectedPiCam.TriggerCapture("MAIN_CAM", (uint)SelectedPiCam.exposureTime, jpeg: true, 90, 0, 0) == null;
-								break;
-							}
+							Communication.plc.Write(profinetObject.address, true);
+							isRingLightEnable = true;
 						}
-						else if (pm.illuminationType == "PLC_LED")
-						{
-							Form1.isPLCDataSending = true;
-							Communication.isProfinetReadyToSend();
-							ProfinetObject profinetObject = ProfinetObjectDatabase.db.listProfinetObjects.FirstOrDefault((ProfinetObject x) => x.mission == profinetMissions.ring_light);
-							if (Communication.plc != null && profinetObject != null)
-							{
-								Communication.plc.Write(profinetObject.address, true);
-								isRingLightEnable = true;
-							}
-							Form1.isPLCDataSending = false;
-							Thread.Sleep(250);
-							flag = SelectedPiCam.TriggerCapture("MAIN_CAM", (uint)SelectedPiCam.exposureTime, jpeg: true, 90, 0, 0, 0) == null;
-						}
-						if (flag)
-						{
-							UpdateErrorInfo.ShowOnRunInfo("[PatternMatch:" + pm.name + "] Kamera görüntü alamadı, ölçüm atlandı.", clearBeforeText: true, isFault: true);
-							return bestScore;
-						}
+						Form1.isPLCDataSending = false;
+						Thread.Sleep(250);
+						flag = !piCamera.TriggerWithLight(PiCamera.LightOff);
+					}
+					else
+					{
+						// NEO_PIXEL ya da ışık türü/rengi seçilmemiş: kameranın ışığıyla çek (renk boşsa beyaz). Eskiden tür ya da
+						// renk boşsa hiç çekim yapılmıyor, ışık yanmıyor ve önceki görüntüyle karar veriliyordu.
+						flag = !piCamera.TriggerWithLight(pm.lightColour);
+					}
+					if (flag)
+					{
+						UpdateErrorInfo.ShowOnRunInfo("[PatternMatch:" + pm.name + "] " + piCamera.Name + " görüntü alamadı, ölçüm atlandı: " + piCamera.LastCaptureError, clearBeforeText: true, isFault: true);
+						return bestScore;
 					}
 					Image<Gray, byte> getImage = piCamera.getImage;
 					if (getImage != null)
@@ -1414,6 +1399,11 @@ namespace SiLite
 		private double DataMatrixSearch(DataMatrix dm)
 		{
 			double result = 0.0;
+			if (dm.piCam == null || Devices.dev?.listPiCameras == null)
+			{
+				UpdateErrorInfo.ShowOnRunInfo("[DataMatrix:" + dm.name + "] Kamera seçilmemiş, adım atlandı.", clearBeforeText: false, isFault: true);
+				return 0.0;
+			}
 			int num = Devices.dev.listPiCameras.FindIndex((PiCamera x) => x.Ip == dm.piCam.Ip);
 			if (num != -1)
 			{
@@ -1426,58 +1416,38 @@ namespace SiLite
 					{
 						SelectedPiCam.SetCapture((uint)SelectedPiCam.exposureTime, hdrEnable: true, SelectedPiCam.HdrBrightness, SelectedPiCam.HdrContrast);
 					}
-					if (!string.IsNullOrEmpty(dm.illuminationType))
+					bool flag;
+					if (dm.illuminationType == "PLC_LED")
 					{
-						bool flag = false;
-						if (dm.illuminationType == "NEO_PIXEL")
+						Form1.isPLCDataSending = true;
+						Communication.isProfinetReadyToSend();
+						ProfinetObject profinetObject = ProfinetObjectDatabase.db.listProfinetObjects.FirstOrDefault((ProfinetObject x) => x.mission == profinetMissions.ring_light);
+						if (Communication.plc != null && profinetObject != null)
 						{
-							switch (dm.lightColour)
-							{
-							case "White":
-								flag = SelectedPiCam.TriggerCapture("MAIN_CAM", (uint)SelectedPiCam.exposureTime) == null;
-								break;
-							case "Red":
-								flag = SelectedPiCam.TriggerCapture("MAIN_CAM", (uint)SelectedPiCam.exposureTime, jpeg: true, 90, 255, 0, 0) == null;
-								break;
-							case "Green":
-								flag = SelectedPiCam.TriggerCapture("MAIN_CAM", (uint)SelectedPiCam.exposureTime, jpeg: true, 90, 0, 255, 0) == null;
-								break;
-							case "Blue":
-								flag = SelectedPiCam.TriggerCapture("MAIN_CAM", (uint)SelectedPiCam.exposureTime, jpeg: true, 90, 0, 0) == null;
-								break;
-							}
+							Communication.plc.Write(profinetObject.address, true);
+							isRingLightEnable = true;
 						}
-						else if (dm.illuminationType == "PLC_LED")
-						{
-							Form1.isPLCDataSending = true;
-							Communication.isProfinetReadyToSend();
-							ProfinetObject profinetObject = ProfinetObjectDatabase.db.listProfinetObjects.FirstOrDefault((ProfinetObject x) => x.mission == profinetMissions.ring_light);
-							if (Communication.plc != null && profinetObject != null)
-							{
-								Communication.plc.Write(profinetObject.address, true);
-								isRingLightEnable = true;
-							}
-							Form1.isPLCDataSending = false;
-							Thread.Sleep(250);
-							flag = SelectedPiCam.TriggerCapture("MAIN_CAM", (uint)SelectedPiCam.exposureTime, jpeg: true, 90, 0, 0, 0) == null;
-						}
-						if (flag)
-						{
-							UpdateErrorInfo.ShowOnRunInfo("[DataMatrix:" + dm.name + "] Kamera görüntü alamadı, ölçüm atlandı.", clearBeforeText: true, isFault: true);
-							if (dm.hdrEnable)
-							{
-								SelectedPiCam.SetCapture((uint)SelectedPiCam.exposureTime, hdrEnable: false);
-							}
-							return 0.0;
-						}
-						string code_str = "";
-						result = dm.ReadDataMatrix(SelectedPiCam.getImage, out code_str);
+						Form1.isPLCDataSending = false;
+						Thread.Sleep(250);
+						flag = !piCamera.TriggerWithLight(PiCamera.LightOff);
 					}
 					else
 					{
-						string code_str2 = "";
-						result = dm.ReadDataMatrix(SelectedPiCam.getImage, out code_str2);
+						// NEO_PIXEL ya da ışık türü/rengi seçilmemiş: kameranın ışığıyla çek (renk boşsa beyaz). Eskiden tür boşsa
+						// çekim yapılmadan önceki görüntü okunuyordu.
+						flag = !piCamera.TriggerWithLight(dm.lightColour);
 					}
+					if (flag)
+					{
+						UpdateErrorInfo.ShowOnRunInfo("[DataMatrix:" + dm.name + "] " + piCamera.Name + " görüntü alamadı, ölçüm atlandı: " + piCamera.LastCaptureError, clearBeforeText: true, isFault: true);
+						if (dm.hdrEnable)
+						{
+							piCamera.SetCapture((uint)piCamera.exposureTime, hdrEnable: false);
+						}
+						return 0.0;
+					}
+					string code_str = "";
+					result = dm.ReadDataMatrix(piCamera.getImage, out code_str);
 					if (dm.hdrEnable)
 					{
 						SelectedPiCam.SetCapture((uint)SelectedPiCam.exposureTime, hdrEnable: false);
@@ -1752,6 +1722,7 @@ namespace SiLite
 					if (feature.triggerAll != null && !interruptReset)
 					{
 						feature.triggerAll.TriggerAllAndWait();
+						feature.lblResult.Text = feature.triggerAll.result.ToString();
 					}
 					break;
 				case FeatureType.data_ocr:

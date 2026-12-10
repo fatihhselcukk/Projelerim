@@ -163,6 +163,40 @@ namespace SiLite
 		}
 
 		/// <summary>
+		/// Adım penceresindeki görüntü al düğmesi için ağ kamerası çekimi: arka planda çeker (pencere donmaz), düğme
+		/// çekim bitene kadar kapalı kalır (üst üste basınca kameraya iki komut gitmesin). Alınamazsa nedeni
+		/// PiCamera Run Info'ya yazar. UI thread'inden çağrılır.
+		/// </summary>
+		public static void TriggerPiFromButton(PiCamera cam, string lightColour, Control button)
+		{
+			StartMeasurement.SelectedPiCam = cam;
+			button.Enabled = false;
+			Task.Run(() =>
+			{
+				try
+				{
+					cam.TriggerWithLight(lightColour);
+				}
+				catch (Exception ex)
+				{
+					UpdateErrorInfo.ShowOnRunInfo("[" + cam.Name + "] Trig hatası: " + ex.Message, clearBeforeText: false, isFault: true);
+				}
+				DahsBoardForm.refreshDashBoardImage = true;
+				try
+				{
+					button.BeginInvoke((MethodInvoker)(() =>
+					{
+						button.Enabled = true;
+						NewReferenceForm.newReferenceForm?.pBoxProfile.Invalidate();
+					}));
+				}
+				catch
+				{
+				}
+			});
+		}
+
+		/// <summary>
 		/// Görüntü alır. newImage: yeni çekim yapar; değilse kameranın son görüntüsü (yoksa çekim yapar).
 		/// Dönen görüntü kopyadır, çağıran Dispose eder. Alınamazsa null ve error dolu.
 		/// </summary>
@@ -181,7 +215,8 @@ namespace SiLite
 				{
 					if (shot == null)
 					{
-						error = Name + " görüntü alamadı (ağ bağlantısını kontrol edin)";
+						string reason = Pi.LastCaptureError;
+						error = Name + " görüntü alamadı" + (string.IsNullOrEmpty(reason) ? " (ağ bağlantısını kontrol edin)" : (": " + reason));
 						return null;
 					}
 				}

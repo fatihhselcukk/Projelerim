@@ -2446,6 +2446,14 @@ namespace SiLite
 
 		private void btnGetHDR_Click(object sender, EventArgs e)
 		{
+			// Ekranda ağ kamerası gösteriliyorsa Trig onu tetikler (ekran da önce PiCam'i çizer). PiCam adım penceresinden
+			// seçildiğinde USB kamera da seçili kalıyordu; önce USB'ye bakılınca PiCam çekmiyor, ışığı yanmıyordu.
+			PiCamera piCam = StartMeasurement.SelectedPiCam;
+			if (piCam != null)
+			{
+				TriggerPiCam(piCam);
+				return;
+			}
 			if (StartMeasurement.SelectedCamera != null && StartMeasurement.SelectedCamera.isCameraOnline)
 			{
 				// Live açıkken Trig atılmaz: önce Cam Live kapatılmalı
@@ -2496,22 +2504,43 @@ namespace SiLite
 					refreshDashBoardImage = true;
 				});
 			}
-			else
+		}
+
+		/// <summary>
+		/// Ağ kamerası Trig'i: arka planda çeker; Trig çekim bitene kadar kapalı kalır (üst üste basınca kameraya
+		/// ikinci komut gitmesin). Alınamazsa nedeni PiCamera Run Info'ya yazar.
+		/// </summary>
+		private void TriggerPiCam(PiCamera cam)
+		{
+			btnGetHDR.Enabled = false;
+			Task.Run(() =>
 			{
-				if (StartMeasurement.SelectedPiCam == null)
+				bool ok = false;
+				try
 				{
-					return;
-				}
-				Task.Run(() =>
-				{
-					PiCamera selectedPiCam = StartMeasurement.SelectedPiCam;
-					if (selectedPiCam != null)
+					uint exposureUs = ((cam.exposureTime > 0.0) ? ((uint)cam.exposureTime) : 9000u);
+					using (Image shot = cam.TriggerCapture("MAIN_CAM", exposureUs))
 					{
-						uint exposureUs = ((selectedPiCam.exposureTime > 0.0) ? ((uint)selectedPiCam.exposureTime) : 9000u);
-						refreshDashBoardImage = selectedPiCam.TriggerCapture("MAIN_CAM", exposureUs) != null;
+						ok = shot != null;
 					}
-				});
-			}
+				}
+				catch (Exception ex)
+				{
+					UpdateErrorInfo.ShowOnRunInfo("[" + cam.Name + "] Trig hatası: " + ex.Message, clearBeforeText: false, isFault: true);
+				}
+				refreshDashBoardImage = ok;
+				try
+				{
+					BeginInvoke((MethodInvoker)(() =>
+					{
+						btnGetHDR.Enabled = true;
+						pBoxCameraImage.Invalidate();
+					}));
+				}
+				catch
+				{
+				}
+			});
 		}
 
 		private void btnXmlTest_Click(object sender, EventArgs e)
