@@ -50,12 +50,16 @@ namespace SiLite
 		[OptionalField]
 		public string piCamIp;
 
-		/// <summary>
-		/// ROI içinde bakılmayacak alanlar, ROI'ye göre oransal (0-1; ROI taşınınca/boyutlanınca birlikte gider).
-		/// Bu alanlar skora ve eşiğe katılmaz.
-		/// </summary>
+		/// <summary>Eski kayıt (yalnız dikdörtgen); yüklenince ignoreShapes'e taşınır.</summary>
 		[OptionalField]
 		public List<RectangleF> ignoreAreas;
+
+		/// <summary>
+		/// ROI içinde bakılmayacak şekiller (dikdörtgen, elips, çokgen, fırça), ROI'ye göre oransal
+		/// (ROI taşınınca/boyutlanınca birlikte gider). Bu alanlar skora ve eşiğe katılmaz.
+		/// </summary>
+		[OptionalField]
+		public List<IgnoreShape> ignoreShapes;
 
 		/// <summary>
 		/// Hassasiyet %: 100 = öğretmedeki eşik; büyüdükçe eşik düşer, küçük farklar da anomali sayılır
@@ -93,10 +97,22 @@ namespace SiLite
 		/// <summary>Geçerli hassasiyet % (kayıtta yoksa 100).</summary>
 		public int SensitivityPercent => (sensitivity <= 0) ? 100 : Math.Max(MinSensitivity, Math.Min(MaxSensitivity, sensitivity));
 
-		/// <summary>Bakılmayacak harita hücreleri (alan yoksa null).</summary>
-		public bool[] IgnoreCells()
+		public int IgnoreShapeCount => (ignoreShapes != null) ? ignoreShapes.Count : 0;
+
+		/// <summary>Bakılmayacak harita hücreleri; roiSize ROI kırpıntısının boyutu (şekil yoksa null).</summary>
+		public bool[] IgnoreCells(Size roiSize)
 		{
-			return PatchCoreModel.IgnoreCells(ignoreAreas);
+			return IgnoreMask.Cells(ignoreShapes, roiSize);
+		}
+
+		[OnDeserialized]
+		private void MigrateIgnoreAreas(StreamingContext context)
+		{
+			if (ignoreAreas != null && ignoreAreas.Count > 0 && ignoreShapes == null)
+			{
+				ignoreShapes = ignoreAreas.Select(IgnoreShape.FromRect).ToList();
+			}
+			ignoreAreas = null;
 		}
 
 		/// <summary>Kontrolde kullanılacak eşik: bakılmayacak alanlar dışındaki iyi örnek skoru / (hassasiyet / 100).</summary>
@@ -175,7 +191,7 @@ namespace SiLite
 			}
 			using (Image<Gray, byte> crop = CropRoi(image))
 			{
-				bool[] ignore = IgnoreCells();
+				bool[] ignore = IgnoreCells(crop.Size);
 				lastRawScore = model.Score(crop, ignore, out float[] map);
 				lastThreshold = EffectiveThreshold(ignore);
 				result = PatchCoreModel.ToPercent(lastRawScore, lastThreshold);
