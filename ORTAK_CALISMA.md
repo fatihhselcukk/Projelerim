@@ -9,6 +9,7 @@ Her iş öncesi `git pull`, her iş sonrası buraya bir satır + `git push`.
 |---|---|---|---|
 | `omeryilmaz92` | Ömer (depo sahibi) | `main` | Genel geliştirme, kamera/PLC entegrasyonu |
 | `Mfyildiz98` | Furkan | `wip/Mfyildiz98` | Proje Geliştirme |
+| `fatihhselcukk` | Fatih | `wip/fatihhselcukk` | Yapay zekâ araçları (anomali, OCR, nesne sayma) |
 
 Kişisel ayrıntılı kayıtlar: [`.ai/users/`](.ai/users/).
 
@@ -37,6 +38,7 @@ Kişisel ayrıntılı kayıtlar: [`.ai/users/`](.ai/users/).
 
 | Kişi | Dal | Konu | Dosyalar / alan | Başlangıç |
 |---|---|---|---|---|
+| fatihhselcukk | `wip/fatihhselcukk` | Yapay zekâ araçları: anomali ✓, OCR ✓, sırada nesne sayma | `AnomalyDetector.cs`, `TesseractOcr.cs`, `StartMeasurement.cs` (AnomalyChecker, DataOCRSearch), `DahsBoardForm.cs` (çizim), yeni: `AiEngine.cs`, `PatchCoreModel.cs`, `PaddleOcr.cs`, `Models\ai\` | 2026-12-10 |
 
 ## Mesajlar
 
@@ -112,10 +114,14 @@ Sıra önerisi yukarıdan aşağıya.
 - [ ] Kamera takılıyken 1 saatlik çevrim testi (bellek, 2-3). Kısa test yapıldı: 30 HDR'de tepe ~1 GB, sonra ~320 MB'a dönüyor; sızıntı görülmedi.
 - [ ] PLC bağlıyken uçtan uca akış ve bağlantı kopması.
 - [ ] MIL kararından sonra ölçüm ve kalibrasyon.
+- [ ] Yapay zekâ anomali (PatchCore) gerçek kamerayla: 10+ iyi parça ekle → Öğret → iyi/hatalı parçada benzerlik % ve ısı haritası; GO/NOGO için "Sonuç Ekle" alt sınır = Acceptence (vars. 70).
+- [ ] Yapay zekâ OCR (PaddleOCR) gerçek etiketle: Oku / Tanımla → Beklenen; nokta vuruşlu/lazer yazı, ışık değişimi, okuma süresi.
 
 ## Güncellemeler
 
 En yeni en üstte. Biçim: `**tarih — kişi — dal** — ne yapıldı — **Değişen:** dosyalar/klasörler (commit kısa kimliği) — doğrulama — açık kalan` (`main`'e girdiyse yeni sürüm: `v0.2.0`). **Değişen** alanı zorunlu: değişikliğin yapıldığı dosyalar (çoksa klasör) yazılır; satıra bakan doğrudan o yere gider. Bir dosyanın tüm geçmişi: `git log --oneline -- <dosya>`.
+
+- **2026-12-10 — fatihhselcukk — wip/fatihhselcukk** — Açık kaynak yapay zekâ (MIL gerekmez, Python gerekmez; ONNX Runtime 1.20.1 CPU): **Anomali** aracı artık çalışıyor (PatchCore/ResNet18: adım özelliklerinde İyi Parça Ekle + Öğret, ölçümde benzerlik % + ROI üstüne ısı haritası; eski kod boş stub'dı). **OCR** aracı Tesseract yerine PaddleOCR PP-OCRv4 (Oku / Tanımla, Beklenen metin `?` `*` `regex:`, Data Matrix ile karşılaştırma). Anomali ve OCR ayar pencerelerinde kamera seçilmemişken açılışta çökme giderildi. Modeller `bin\x64\Debug\Models\ai\` (12 MB + 16 MB), üretim betiği `tools\ai\export_models.py` — **Değişen:** `AiEngine.cs`, `PatchCoreModel.cs`, `PaddleOcr.cs` (yeni), `AnomalyDetector.cs`, `TesseractOcr.cs`, `FormAnomalyProperty*.cs`, `FormDataOCRProperty*.cs`, `StartMeasurement.cs` (AnomalyChecker, DataOCRSearch), `DahsBoardForm.cs` (anomali + OCR çizimi), `SiLite.csproj`, `lib/` (OnnxRuntime, System.Memory), `bin/`, `obj/`, `tools/ai/` (3647c7c, b7d1d44) — derleme 0 hata; test programı: anomali iyi %100 / hatalı %37-47, OCR 5/5 etiket, mevcut 4 `.ref` açıldı; gerçek kamerayla denenmedi — `main`'e girerken v0.11.0
 
 - **2026-12-09 — omeryilmaz92 — main** — Depo **AKIMMETAL** organizasyonuna taşındı: yeni adres https://github.com/AKIMMETAL/Akim_Vision_Kamera_Program- (eski adres otomatik yönleniyor; isteyen `git remote set-url origin https://github.com/AKIMMETAL/Akim_Vision_Kamera_Program-.git`). Organizasyon üyelerinin varsayılan yetkisi Write. fatihhselcukk ve Mfyildiz98 organizasyon **Owner** (kişi ekleyebilir): e-postadaki organizasyon davetini kabul edin — **Değişen:** GitHub ayarları, `.ai/users/omeryilmaz92.md` — `git fetch` yeni adresle çalıştı
 - **2026-12-09 — omeryilmaz92 — main** — Kamera Trig vermiyordu ("A set operation on a VCDProperty object failed"): USB kablosu program açıkken çıkıp takılınca eski bağlantı ölüyordu. Artık kopma algılanıyor; Trig/HDR hata verirse kamera aynı ayarlarla kendiliğinden yeniden açılıp tetik tekrarlanıyor — **Değişen:** `Camera.cs` (Reconnect, WithReconnect, DeviceLost), `Properties/AssemblyInfo.cs`, `bin/`, `obj/` (153a89b) — derleme geçti; kamera Windows'tan kapatılıp açıldıktan sonra Trig çalıştı; gerçek kablo çek-tak denemesi kaldı — v0.10.2

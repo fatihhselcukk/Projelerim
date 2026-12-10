@@ -1,0 +1,18 @@
+# Kullanıcı: fatihhselcukk
+
+| Alan | Değer |
+|---|---|
+| GitHub hesabı | `fatihhselcukk` |
+| Git yazar adı (commit) | `faselcuk` |
+| Çalıştığı dal | `wip/fatihhselcukk` |
+| Rol / sorumluluk alanı | Yapay zekâ araçları (anomali, OCR, nesne sayma) |
+
+Commit geçmişini görmek için (repo kökünden): `git log --all --author=faselcuk --format="%ad %h %s" --date=short`
+
+## Güncellemeler
+
+En yeni en üstte. Her satır: tarih — ne yapıldı — doğrulama/kanıt — açık kalan.
+
+- **2026-12-10** — Açık kaynak yapay zekâ: OCR artık PaddleOCR (PP-OCRv4, ONNX), Tesseract yerine; Oku / Tanımla + Beklenen metin (`?`, `*`, `regex:`) (b7d1d44). — derleme 0 hata; test programıyla 5/5 sentetik etiket doğru, 8/8 eşleştirme kuralı — gerçek kamerayla denenmedi.
+- **2026-12-10** — Açık kaynak yapay zekâ: PatchCore anomali tespiti (ONNX Runtime 1.20.1, ResNet18); SiLite içinden İyi Parça Ekle + Öğret, ölçümde benzerlik % ve ısı haritası (3647c7c). — derleme 0 hata; test programıyla iyi parça %100, çizik/eksik delik/leke %37-47 (ANOMALİ), mevcut 4 `.ref` açıldı — gerçek kamerayla denenmedi.
+- **2026-12-10** — Ekibe katıldı: ekip tablosuna satır, bu kayıt dosyası ve `wip/fatihhselcukk` dalı açıldı. — belge — yok.
