@@ -26,6 +26,7 @@ Kod: `SiLite_Kaynak/SiLite/`. Gecmis degisiklikler: `SiLite_Kaynak/DEGISIKLIKLER
 
 ## Son Build/Test
 
+2026-12-10 wip/fatihhselcukk (253261e, bakma alani elips/cokgen/firca): MSBuild 0 hata / 177 uyari; tasima + hucre maskesi + HitTest scratch render.exe ile dogru, pencere 3 aracla cizdirildi.
 2026-12-10 wip/fatihhselcukk (75cb86c, anomali bakma alani + hassasiyet): MSBuild 0 hata / 177 uyari; maske/esik/hassasiyet yapay haritayla (scratch render.exe) dogru; AnomalyMaskForm ve FormAnomalyProperty DrawToBitmap ile kontrol edildi.
 2026-12-10 wip/fatihhselcukk (e30bd87, 39dcaa3, PiCam + kamera uyarisi): MSBuild 0 hata / 177 uyari, program acildi; uyari penceresi DrawToBitmap ile kontrol edildi; PiCam'e bu PC'den ulasilamiyor (3 sn zaman asimi).
 2026-12-10 wip/fatihhselcukk (eee2139, kamera): MSBuild 0 hata / 177 uyari, program acildi; kamera bagli degildi.
@@ -35,6 +36,7 @@ Program acildi, yeni acilis ekrani gercek acilista goruldu.
 
 ## Son Degisiklikler
 
+- 2026-12-10 - (wip/fatihhselcukk) Bakma alani: Dikdortgen/Elips/Cokgen/Firca (AnomalyIgnoreShape.cs, ignoreShapes; eski ignoreAreas yuklenince tasinir), Geri Al.
 - 2026-12-10 - (wip/fatihhselcukk) Anomali: Bakma Alani (AnomalyMaskForm; ignoreAreas oransal, 32x32 hucre maskesi, esik looMaps'ten yeniden) + Hassasiyet % (esik * 100 / hassasiyet).
 - 2026-12-10 - (wip/fatihhselcukk) PiCam: Trig ekrandaki PiCam'e gider; komutlar kamera basina sirayla, kisa zaman asimi, yeniden deneme, takilan serviste SSH restart; bos isik turu/renginde de cekim; bagli olmayan kamera ekranin ortasinda Tamam ile kapanan uyarida (CameraAlert.cs).
 - 2026-12-10 - (wip/fatihhselcukk) Kamera: Anomali/OCR dugmeleri acik; Cam listesinde USB+PiCam+Hikrobot + Trig (CameraSource.cs); acilista kamera hatasi yok, program secilince bagli olmayan kamera "[Program: X]" ile Run Info'ya.
