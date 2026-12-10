@@ -257,7 +257,8 @@ namespace SiLite
 
 	/// <summary>
 	/// Program (referans) seçilince kullandığı kameraları denetler. Bağlı olmayan kamera açılışta değil,
-	/// o programın hatası olarak Run Info'ya yazılır: "[Program: X] Kamera bağlı değil: Y (adımlar: ...)".
+	/// o programın hatası olarak Run Info'ya yazılır: "[Program: X] Kamera bağlı değil: Y (adımlar: ...)" ve ekranın
+	/// ortasında Tamam ile kapanan uyarı penceresi açılır (CameraAlert).
 	/// Takılı olmayan USB kamera bir kez sessizce yeniden açılmaya çalışılır; ağ kameraları arka planda sorgulanır.
 	/// </summary>
 	internal static class ReferenceCameraCheck
@@ -421,6 +422,7 @@ namespace SiLite
 		{
 			string stepText = (steps.Count > 0) ? ("  adımlar: " + string.Join(", ", steps)) : "";
 			UpdateErrorInfo.ShowOnRunInfo(tag + "Kamera bağlı değil: " + camera + " " + problem + stepText, clearBeforeText: false, isFault: true);
+			CameraAlert.Show(camera, tag + camera + " " + problem + ((steps.Count > 0) ? (Environment.NewLine + "Adımlar: " + string.Join(", ", steps)) : ""));
 		}
 	}
 }

@@ -606,12 +606,11 @@ namespace SiLite
 		{
 			isDeviceOnline = false;
 			_lastCaptureError = error;
-			string text = "[" + Name + "] Çekim yapılamadı: " + error;
-			if ((failure == Failure.Refused || failure == Failure.NoReply || failure == Failure.Transfer) && RestartInBackground())
-			{
-				text += " — servis yeniden başlatılıyor";
-			}
-			UpdateErrorInfo.ShowOnRunInfo(text, clearBeforeText: false, isFault: true);
+			bool restarting = (failure == Failure.Refused || failure == Failure.NoReply || failure == Failure.Transfer) && RestartInBackground();
+			string restartText = restarting ? " — servis yeniden başlatılıyor" : "";
+			UpdateErrorInfo.ShowOnRunInfo("[" + Name + "] Çekim yapılamadı: " + error + restartText, clearBeforeText: false, isFault: true);
+			// Ekranın ortasında, Tamam ile kapanan uyarı (aynı kamera tekrar hata verirse aynı pencerede güncellenir)
+			CameraAlert.Show(Name, Name + " çekim yapamadı: " + error + restartText);
 			return null;
 		}
 
