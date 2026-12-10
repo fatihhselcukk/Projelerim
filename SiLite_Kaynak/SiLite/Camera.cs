@@ -222,16 +222,26 @@ namespace SiLite
 
 		private string initFormat = "Y800 (3072x2048)";
 
+		/// <summary>Init tetik modunda istendi mi (açılışta bulunamayan kamera da Reconnect'te tetik modunda açılsın).</summary>
+		private bool initDeviceTrigger;
+
+		/// <summary>Son Init kamerayı bulup açarken hata verdiyse mesajı (takılı değilse null).</summary>
+		public string lastInitError;
+
 		/// <summary>USB bağlantısı koptu (DeviceLost geldi); sonraki tetikte kamera yeniden açılır.</summary>
 		private volatile bool deviceLost;
 
 		private int reconnectBusy;
 
-		public bool Init(bool isCropping = false, bool deviceTrigger = false, bool flipVertical = false, string format = "Y800 (3072x2048)", bool silent = false)
+		/// <param name="silent">Kamera yoksa kutu açma, Run Info'ya yaz.</param>
+		/// <param name="quiet">Kamera yoksa hiçbir şey yazma (açılış; hata programı seçince o programda verilir).</param>
+		public bool Init(bool isCropping = false, bool deviceTrigger = false, bool flipVertical = false, string format = "Y800 (3072x2048)", bool silent = false, bool quiet = false)
 		{
 			initCropping = isCropping;
 			initFlipVertical = flipVertical;
 			initFormat = format;
+			initDeviceTrigger = deviceTrigger;
+			lastInitError = null;
 			try
 			{
 				string[] array = new string[20];
@@ -253,7 +263,10 @@ namespace SiLite
 				if (icCamera.Devices.Length == 0 || camInfo.serial == null)
 				{
 					isCameraOnline = false;
-					if (silent)
+					if (quiet)
+					{
+					}
+					else if (silent)
 					{
 						UpdateErrorInfo.ShowOnRunInfo(camInfo.name + " bulunamadı: USB kablosunu kontrol edin.", clearBeforeText: true, isFault: true);
 					}
@@ -380,7 +393,11 @@ namespace SiLite
 			}
 			catch (Exception ex)
 			{
-				UpdateErrorInfo.ShowOnRunInfo(ex.Message, clearBeforeText: false, isFault: false);
+				lastInitError = ex.Message;
+				if (!quiet)
+				{
+					UpdateErrorInfo.ShowOnRunInfo(ex.Message, clearBeforeText: false, isFault: false);
+				}
 				return false;
 			}
 		}
@@ -691,7 +708,8 @@ namespace SiLite
 		/// Kamerayı aynı ayarlarla yeniden açar (USB kablosu çıkıp takıldığında eski bağlantı ölür ve
 		/// her ayar/tetik "A set operation on a VCDProperty object failed" verir). UI thread'inde çalışır.
 		/// </summary>
-		public bool Reconnect()
+		/// <param name="quiet">Kamera bulunamazsa Run Info'ya yazma (çağıran kendi mesajını verir).</param>
+		public bool Reconnect(bool quiet = false)
 		{
 			if (camInfo == null || camInfo.directShowCam)
 			{
@@ -703,7 +721,8 @@ namespace SiLite
 			}
 			try
 			{
-				bool trig = deviceTriggerEnable || icCamera == null;
+				// Açılışta bulunamayan kamerada deviceTriggerEnable hiç true olmadı: istenen tetik modu initDeviceTrigger'da
+				bool trig = deviceTriggerEnable || initDeviceTrigger || icCamera == null;
 				Func<bool> work = () =>
 				{
 					ICImagingControl old = icCamera;
@@ -715,19 +734,23 @@ namespace SiLite
 					}
 					isCameraOnline = false;
 					deviceTriggerEnable = false;
-					return Init(initCropping, trig, initFlipVertical, initFormat, silent: true);
+					return Init(initCropping, trig, initFlipVertical, initFormat, silent: true, quiet: quiet);
 				};
 				Control ui = (Application.OpenForms.Count > 0) ? Application.OpenForms[0] : null;
 				bool ok = (ui != null && ui.InvokeRequired) ? (bool)ui.Invoke(work) : work();
 				if (ok)
 				{
-					UpdateErrorInfo.ShowOnRunInfo(camInfo.name + " yeniden bağlandı.", clearBeforeText: true, isFault: false);
+					UpdateErrorInfo.ShowOnRunInfo(camInfo.name + " yeniden bağlandı.", clearBeforeText: !quiet, isFault: false);
 				}
 				return ok;
 			}
 			catch (Exception ex)
 			{
-				UpdateErrorInfo.ShowOnRunInfo(camInfo.name + " yeniden bağlanamadı: " + ex.Message, clearBeforeText: true, isFault: true);
+				lastInitError = ex.Message;
+				if (!quiet)
+				{
+					UpdateErrorInfo.ShowOnRunInfo(camInfo.name + " yeniden bağlanamadı: " + ex.Message, clearBeforeText: true, isFault: true);
+				}
 				return false;
 			}
 			finally

@@ -26,9 +26,10 @@ namespace SiLite
 			Location = lastPosition;
 			InitializeComponent();
 			formAI = form;
-			for (int i = 0; i < StartMeasurement.listCameras.Count; i++)
+			// USB kameralar + ağ kameraları (PiCam / Hikrobot)
+			foreach (string name in CameraSource.ListNames())
 			{
-				cbSelectedCam.Items.Add(StartMeasurement.listCameras[i].camInfo.name);
+				cbSelectedCam.Items.Add(name);
 			}
 		}
 
@@ -40,9 +41,19 @@ namespace SiLite
 			if (formAI.anomalyDetector != null)
 			{
 				tbAcceptenceLevel.Text = formAI.anomalyDetector.acceptenceLevel.ToString();
-				if (formAI.anomalyDetector.whichCamera != null)
+				string camName = CameraSource.StepCameraName(formAI.anomalyDetector.piCamIp, formAI.anomalyDetector.whichCamera);
+				if (string.IsNullOrEmpty(camName))
 				{
-					cbSelectedCam.SelectedItem = formAI.anomalyDetector.whichCamera.name;
+					// Adımın kamerası yoksa ana ekranda seçili kamera gelsin (liste boş görünmesin)
+					camName = CameraSource.Current()?.Name;
+				}
+				if (!string.IsNullOrEmpty(camName) && cbSelectedCam.Items.Contains(camName))
+				{
+					cbSelectedCam.SelectedItem = camName;
+				}
+				else if (cbSelectedCam.Items.Count == 1)
+				{
+					cbSelectedCam.SelectedIndex = 0;
 				}
 				tbMaskFileName.Text = formAI.anomalyDetector.mask_file_path;
 				cbGetNewImage.Checked = formAI.anomalyDetector.getNewImage;
@@ -107,10 +118,10 @@ namespace SiLite
 				_ = cbAccuracy.SelectedItem;
 				formAI.anomalyDetector.mask_file_path = tbMaskFileName.Text;
 				formAI.anomalyDetector.getNewImage = cbGetNewImage.Checked;
-				int num = StartMeasurement.listCameras.FindIndex((Camera x) => x.camInfo.name == (string)cbSelectedCam.SelectedItem);
-				if (num != -1)
+				CameraSource source = CameraSource.FromName(cbSelectedCam.SelectedItem as string);
+				if (source != null)
 				{
-					formAI.anomalyDetector.whichCamera = StartMeasurement.listCameras[num].camInfo;
+					source.SaveTo(out formAI.anomalyDetector.piCamIp, out formAI.anomalyDetector.whichCamera);
 				}
 			}
 			formAI.Name = tbFeatureName.Text;
@@ -137,8 +148,8 @@ namespace SiLite
 			NewReferenceForm.newReferenceForm.btnCreatePolygon.BackColor = Color.FromKnownColor(KnownColor.Transparent);
 		}
 
-		/// <summary>Seçili kamera (listeden; yoksa programın seçili kamerası).</summary>
-		private Camera TeachCamera => StartMeasurement.FindUsbCamera(cbSelectedCam.SelectedItem as string) ?? StartMeasurement.SelectedCamera;
+		/// <summary>Seçili kamera (listeden; yoksa ana ekranda seçili kamera).</summary>
+		private CameraSource TeachCamera => CameraSource.FromName(cbSelectedCam.SelectedItem as string) ?? CameraSource.Current();
 
 		private void UpdateAiStatus()
 		{
@@ -152,8 +163,55 @@ namespace SiLite
 			lblAiStatus.ForeColor = ad.IsTrained ? Color.LimeGreen : Color.Silver;
 		}
 
+		/// <summary>Trig: Cam'da seçili kameradan yeni görüntü alır; ana ekranda ve Yeni Referans'ta görünür (ROI çizmek için).</summary>
+		private void btnTrig_Click(object sender, EventArgs e)
+		{
+			CameraSource cam = TeachCamera;
+			if (cam == null)
+			{
+				MessageBox.Show("Kamera seçilmemiş. Cam listesinden kamerayı seçin.");
+				return;
+			}
+			cam.ShowOnScreen();
+			SetTeachButtonsEnabled(enabled: false);
+			lblAiStatus.Text = "Görüntü alınıyor (" + cam.Name + ")...";
+			Task.Run(() =>
+			{
+				string error = null;
+				Image<Gray, byte> image = null;
+				try
+				{
+					image = cam.Grab(newImage: true, out error);
+				}
+				catch (Exception ex)
+				{
+					error = ex.Message;
+				}
+				bool ok = image != null;
+				image?.Dispose();
+				try
+				{
+					BeginInvoke((MethodInvoker)(() =>
+					{
+						SetTeachButtonsEnabled(enabled: true);
+						UpdateAiStatus();
+						if (!ok)
+						{
+							MessageBox.Show("Görüntü alınamadı: " + error + ".");
+						}
+						DahsBoardForm.refreshDashBoardImage = true;
+						NewReferenceForm.newReferenceForm?.pBoxProfile.Invalidate();
+					}));
+				}
+				catch
+				{
+				}
+			});
+		}
+
 		private void SetTeachButtonsEnabled(bool enabled)
 		{
+			btnTrig.Enabled = enabled;
 			btnDefineModel.Enabled = enabled;
 			btnTrain.Enabled = enabled;
 			btnClearSamples.Enabled = enabled;
@@ -173,27 +231,31 @@ namespace SiLite
 				MessageBox.Show("Lütfen önce Roi seçimini yapınız.");
 				return;
 			}
-			Camera cam = TeachCamera;
-			if (cam == null || !cam.isCameraOnline)
+			CameraSource cam = TeachCamera;
+			if (cam == null)
 			{
-				MessageBox.Show("Kamera bağlı değil.");
+				MessageBox.Show("Kamera seçilmemiş. Cam listesinden kamerayı seçin.");
 				return;
 			}
-			ad.whichCamera = cam.camInfo;
-			StartMeasurement.SelectedCamera = cam;
+			if (cam.Usb != null && !cam.Usb.isCameraOnline)
+			{
+				MessageBox.Show(cam.Name + " bağlı değil.");
+				return;
+			}
+			cam.SaveTo(out ad.piCamIp, out ad.whichCamera);
+			cam.MakeCurrent();
 			SetTeachButtonsEnabled(enabled: false);
-			lblAiStatus.Text = "Görüntü alınıyor...";
+			lblAiStatus.Text = "Görüntü alınıyor (" + cam.Name + ")...";
 			Task.Run(() =>
 			{
 				string error = null;
 				double percent = -1.0;
 				try
 				{
-					cam.CaptureImage();
-					Image<Gray, byte> image = cam.getImage;
+					Image<Gray, byte> image = cam.Grab(newImage: true, out string grabError);
 					if (image == null)
 					{
-						error = "Görüntü alınamadı (" + cam.camInfo.name + ").";
+						error = "Görüntü alınamadı: " + grabError + ".";
 					}
 					else
 					{

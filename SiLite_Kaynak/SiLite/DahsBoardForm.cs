@@ -651,6 +651,8 @@ namespace SiLite
 				StartMeasurement.panelProgVerticalOffset = 1;
 				StartMeasurement.panelMeasVerticalOffset = 1;
 				StartMeasurement.startMeasurement.CreateFormFeatures(reff.listFeatures.ToList());
+				// Programın kullandığı kameralardan bağlı olmayan varsa hata bu programın adıyla yazılır
+				ReferenceCameraCheck.Run(reff);
 				if (reff.referenceBitmap != null)
 				{
 					pBoxRefPhoto.SizeMode = PictureBoxSizeMode.Zoom;

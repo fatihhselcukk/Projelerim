@@ -1533,26 +1533,17 @@ namespace SiLite
 				UpdateErrorInfo.ShowOnRunInfo(tag + "ROI seçilmemiş, adım atlandı.", clearBeforeText: false, isFault: true);
 				return 0.0;
 			}
-			Camera cam = ((ocr.whichCamera != null) ? FindUsbCamera(ocr.whichCamera.name) : null) ?? SelectedCamera;
-			if (cam == null || !cam.isCameraOnline)
+			CameraSource source = CameraSource.ForStep(ocr.piCamIp, ocr.whichCamera);
+			if (source == null)
 			{
-				UpdateErrorInfo.ShowOnRunInfo(tag + "Kamera bağlı değil, adım atlandı.", clearBeforeText: false, isFault: true);
+				UpdateErrorInfo.ShowOnRunInfo(tag + "Kamera bulunamadı (" + CameraSource.StepCameraName(ocr.piCamIp, ocr.whichCamera) + "), adım atlandı.", clearBeforeText: false, isFault: true);
 				return 0.0;
 			}
-			SelectedCamera = cam;
-			Image<Gray, byte> image = cam.getImage;
+			source.MakeCurrent();
+			Image<Gray, byte> image = source.Grab(newImage: false, out string grabError);
 			if (image == null)
 			{
-				if (!cam.CaptureImage())
-				{
-					UpdateErrorInfo.ShowOnRunInfo(tag + "Kamera görüntü alamadı, adım atlandı.", clearBeforeText: false, isFault: true);
-					return 0.0;
-				}
-				image = cam.getImage;
-			}
-			if (image == null)
-			{
-				UpdateErrorInfo.ShowOnRunInfo(tag + "Görüntü yok, adım atlandı.", clearBeforeText: false, isFault: true);
+				UpdateErrorInfo.ShowOnRunInfo(tag + grabError + ", adım atlandı.", clearBeforeText: false, isFault: true);
 				return 0.0;
 			}
 			using (image)
@@ -1595,26 +1586,17 @@ namespace SiLite
 				UpdateErrorInfo.ShowOnRunInfo(tag + "Model öğretilmemiş (Yeni Referans > adım özellikleri > İyi Parça Ekle + Öğret), adım atlandı.", clearBeforeText: false, isFault: true);
 				return 0.0;
 			}
-			Camera cam = ((ad.whichCamera != null) ? FindUsbCamera(ad.whichCamera.name) : null) ?? SelectedCamera;
-			if (cam == null || !cam.isCameraOnline)
+			CameraSource source = CameraSource.ForStep(ad.piCamIp, ad.whichCamera);
+			if (source == null)
 			{
-				UpdateErrorInfo.ShowOnRunInfo(tag + "Kamera bağlı değil, adım atlandı.", clearBeforeText: false, isFault: true);
+				UpdateErrorInfo.ShowOnRunInfo(tag + "Kamera bulunamadı (" + CameraSource.StepCameraName(ad.piCamIp, ad.whichCamera) + "), adım atlandı.", clearBeforeText: false, isFault: true);
 				return 0.0;
 			}
-			SelectedCamera = cam;
-			Image<Gray, byte> image = ad.getNewImage ? null : cam.getImage;
+			source.MakeCurrent();
+			Image<Gray, byte> image = source.Grab(ad.getNewImage, out string grabError);
 			if (image == null)
 			{
-				if (!cam.CaptureImage())
-				{
-					UpdateErrorInfo.ShowOnRunInfo(tag + "Kamera görüntü alamadı, adım atlandı.", clearBeforeText: false, isFault: true);
-					return 0.0;
-				}
-				image = cam.getImage;
-			}
-			if (image == null)
-			{
-				UpdateErrorInfo.ShowOnRunInfo(tag + "Görüntü yok, adım atlandı.", clearBeforeText: false, isFault: true);
+				UpdateErrorInfo.ShowOnRunInfo(tag + grabError + ", adım atlandı.", clearBeforeText: false, isFault: true);
 				return 0.0;
 			}
 			using (image)

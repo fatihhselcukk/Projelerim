@@ -46,6 +46,10 @@ namespace SiLite
 		[OptionalField]
 		public bool getNewImage;
 
+		/// <summary>Ağ kamerası (PiCam / Hikrobot) IP'si; doluysa görüntü whichCamera yerine bundan alınır.</summary>
+		[OptionalField]
+		public string piCamIp;
+
 		[NonSerialized]
 		private List<Image<Gray, byte>> teachSamples;
 

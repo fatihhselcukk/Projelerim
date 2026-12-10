@@ -122,12 +122,14 @@ namespace SiLite
 				Camera cam = new Camera(ci);
 				try
 				{
+					// Açılışta kamera yok/açılamadı hatası verilmez: program seçilince o programın kameraları
+					// denetlenir ve hata orada yazılır (ReferenceCameraCheck)
 					string format = string.Format("Y800 ({0}x{1})", ci.width, ci.height);
-					cam.Init(isCropping: false, deviceTrigger: true, flipVertical: ci.flipVertical, format: format);
+					cam.Init(isCropping: false, deviceTrigger: true, flipVertical: ci.flipVertical, format: format, quiet: true);
 				}
 				catch (Exception ex)
 				{
-					UpdateErrorInfo.ShowOnRunInfo(ci.name + " başlatılamadı: " + ex.Message, clearBeforeText: false, isFault: true);
+					cam.lastInitError = ex.Message;
 				}
 				StartMeasurement.listCameras.Add(cam);
 			}

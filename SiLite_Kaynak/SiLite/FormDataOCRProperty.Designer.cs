@@ -49,6 +49,7 @@ namespace SiLite
 			this.label3 = new System.Windows.Forms.Label();
 			this.label4 = new System.Windows.Forms.Label();
 			this.btnDefineModel = new System.Windows.Forms.Button();
+			this.btnTrig = new System.Windows.Forms.Button();
 			this.label6 = new System.Windows.Forms.Label();
 			this.tbModelResult = new System.Windows.Forms.TextBox();
 			this.cbUseHdrImage = new System.Windows.Forms.CheckBox();
@@ -176,6 +177,13 @@ namespace SiLite
 			this.btnDefineModel.Text = "Oku / Tanımla";
 			this.btnDefineModel.UseVisualStyleBackColor = true;
 			this.btnDefineModel.Click += new System.EventHandler(this.btnDefineModel_Click);
+			this.btnTrig.Location = new System.Drawing.Point(251, 49);
+			this.btnTrig.Name = "btnTrig";
+			this.btnTrig.Size = new System.Drawing.Size(66, 29);
+			this.btnTrig.TabIndex = 138;
+			this.btnTrig.Text = "Trig";
+			this.btnTrig.UseVisualStyleBackColor = true;
+			this.btnTrig.Click += new System.EventHandler(this.btnTrig_Click);
 			this.label6.AutoSize = true;
 			this.label6.BackColor = System.Drawing.Color.FromArgb(35, 35, 35);
 			this.label6.Font = new System.Drawing.Font("Segoe UI", 14.25f, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
@@ -273,6 +281,7 @@ namespace SiLite
 			this.tabOCR.Controls.Add(this.tbRoiID);
 			this.tabOCR.Controls.Add(this.label1);
 			this.tabOCR.Controls.Add(this.btnGetRoi);
+			this.tabOCR.Controls.Add(this.btnTrig);
 			this.tabOCR.Controls.Add(this.cbSelectedCam);
 			this.tabOCR.Controls.Add(this.label2);
 			this.tabOCR.Controls.Add(this.cbUseHdrImage);
@@ -365,6 +374,7 @@ namespace SiLite
 		private Label label3;
 		private Label label4;
 		private Button btnDefineModel;
+		private Button btnTrig;
 		private Label label6;
 		public TextBox tbModelResult;
 		private CheckBox cbUseHdrImage;
