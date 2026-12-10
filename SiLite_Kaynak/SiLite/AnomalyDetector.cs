@@ -1,10 +1,12 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
+using System.Runtime.Serialization;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
@@ -36,7 +38,104 @@ namespace SiLite
 
 		public string mask_file_path;
 
+		/// <summary>Öğretilmiş PatchCore modeli (hafıza bankası + eşik); referansla birlikte kaydedilir.</summary>
+		[OptionalField]
+		public PatchCoreModel model;
+
+		/// <summary>true: adım kendi görüntüsünü alır; false: kameranın son görüntüsü (yoksa yeni alır).</summary>
+		[OptionalField]
+		public bool getNewImage;
+
+		[NonSerialized]
+		private List<Image<Gray, byte>> teachSamples;
+
+		[NonSerialized]
+		public Bitmap heatmap;
+
+		[NonSerialized]
+		public Rectangle heatmapRect;
+
+		[NonSerialized]
+		public double lastRawScore;
+
 		private static readonly HttpClient client = new HttpClient();
+
+		public int TeachSampleCount => (teachSamples != null) ? teachSamples.Count : 0;
+
+		public bool IsTrained => model != null && model.IsTrained;
+
+		/// <summary>ROI'yi görüntü sınırına kırpıp kopyalar.</summary>
+		public Image<Gray, byte> CropRoi(Image<Gray, byte> image)
+		{
+			if (roi == null)
+			{
+				throw new InvalidOperationException("ROI seçilmemiş.");
+			}
+			Rectangle rect = Rectangle.Intersect(roi.getRect, new Rectangle(0, 0, image.Width, image.Height));
+			if (rect.Width < 16 || rect.Height < 16)
+			{
+				throw new InvalidOperationException("ROI görüntünün dışında ya da çok küçük.");
+			}
+			return image.Copy(rect);
+		}
+
+		/// <summary>İyi parça görüntüsünün ROI'sini öğretme listesine ekler; listedeki örnek sayısını döndürür.</summary>
+		public int AddTeachSample(Image<Gray, byte> image)
+		{
+			if (teachSamples == null)
+			{
+				teachSamples = new List<Image<Gray, byte>>();
+			}
+			if (teachSamples.Count >= PatchCoreModel.MaxSamples)
+			{
+				throw new InvalidOperationException("En fazla " + PatchCoreModel.MaxSamples + " örnek eklenebilir.");
+			}
+			teachSamples.Add(CropRoi(image));
+			return teachSamples.Count;
+		}
+
+		public void ClearTeachSamples()
+		{
+			if (teachSamples != null)
+			{
+				foreach (Image<Gray, byte> sample in teachSamples)
+				{
+					sample.Dispose();
+				}
+				teachSamples.Clear();
+			}
+		}
+
+		/// <summary>Eklenen iyi parça örnekleriyle modeli öğretir (uzun sürebilir, arka planda çağırın).</summary>
+		public string Train(Action<string> progress)
+		{
+			if (TeachSampleCount < PatchCoreModel.MinSamples)
+			{
+				throw new InvalidOperationException("En az " + PatchCoreModel.MinSamples + " iyi parça örneği ekleyin (önerilen 10 ve üzeri).");
+			}
+			PatchCoreModel trained = new PatchCoreModel();
+			string summary = trained.Train(teachSamples, progress);
+			model = trained;
+			return summary;
+		}
+
+		/// <summary>Görüntüyü öğretilmiş iyi parçalarla karşılaştırır; benzerlik yüzdesini (0-100) result'a yazar.</summary>
+		public double Check(Image<Gray, byte> image)
+		{
+			if (!IsTrained)
+			{
+				throw new InvalidOperationException("Model öğretilmemiş.");
+			}
+			using (Image<Gray, byte> crop = CropRoi(image))
+			{
+				lastRawScore = model.Score(crop, out float[] map);
+				result = PatchCoreModel.ToPercent(lastRawScore, model.threshold);
+				// Eski bitmap burada Dispose edilmez: ekran çizimi o an onu kullanıyor olabilir (GC toplar).
+				heatmapRect = Rectangle.Intersect(roi.getRect, new Rectangle(0, 0, image.Width, image.Height));
+				heatmap = model.CreateHeatmap(crop, map);
+			}
+			return result;
+		}
 
 		public static async Task<string> SendImageForPredictionAsync(string imagePath)
 		{

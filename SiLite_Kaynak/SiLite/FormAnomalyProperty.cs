@@ -1,7 +1,10 @@
 ﻿using System;
 using System.ComponentModel;
 using System.Drawing;
+using System.Threading.Tasks;
 using System.Windows.Forms;
+using Emgu.CV;
+using Emgu.CV.Structure;
 using SiLite.Properties;
 
 namespace SiLite
@@ -37,8 +40,14 @@ namespace SiLite
 			if (formAI.anomalyDetector != null)
 			{
 				tbAcceptenceLevel.Text = formAI.anomalyDetector.acceptenceLevel.ToString();
-				cbSelectedCam.SelectedText = formAI.anomalyDetector.whichCamera.name;
+				if (formAI.anomalyDetector.whichCamera != null)
+				{
+					cbSelectedCam.SelectedItem = formAI.anomalyDetector.whichCamera.name;
+				}
 				tbMaskFileName.Text = formAI.anomalyDetector.mask_file_path;
+				cbGetNewImage.Checked = formAI.anomalyDetector.getNewImage;
+				tbModelResult.Text = formAI.anomalyDetector.result.ToString("F1");
+				UpdateAiStatus();
 				if (formAI.anomalyDetector.useHdrImage)
 				{
 					cbUseHdrImage.Checked = true;
@@ -97,6 +106,7 @@ namespace SiLite
 				}
 				_ = cbAccuracy.SelectedItem;
 				formAI.anomalyDetector.mask_file_path = tbMaskFileName.Text;
+				formAI.anomalyDetector.getNewImage = cbGetNewImage.Checked;
 				int num = StartMeasurement.listCameras.FindIndex((Camera x) => x.camInfo.name == (string)cbSelectedCam.SelectedItem);
 				if (num != -1)
 				{
@@ -127,24 +137,177 @@ namespace SiLite
 			NewReferenceForm.newReferenceForm.btnCreatePolygon.BackColor = Color.FromKnownColor(KnownColor.Transparent);
 		}
 
-		private void btnDefineModel_Click(object sender, EventArgs e)
+		/// <summary>Seçili kamera (listeden; yoksa programın seçili kamerası).</summary>
+		private Camera TeachCamera => StartMeasurement.FindUsbCamera(cbSelectedCam.SelectedItem as string) ?? StartMeasurement.SelectedCamera;
+
+		private void UpdateAiStatus()
 		{
-			if (formAI.anomalyDetector == null)
+			AnomalyDetector ad = formAI.anomalyDetector;
+			if (ad == null)
 			{
 				return;
 			}
-			if (formAI.anomalyDetector.roi == null)
+			tbNfoundModel.Text = ad.TeachSampleCount.ToString();
+			lblAiStatus.Text = "Model: " + ((ad.model != null) ? ad.model.ToString() : "öğretilmedi") + "  |  bekleyen örnek: " + ad.TeachSampleCount;
+			lblAiStatus.ForeColor = ad.IsTrained ? Color.LimeGreen : Color.Silver;
+		}
+
+		private void SetTeachButtonsEnabled(bool enabled)
+		{
+			btnDefineModel.Enabled = enabled;
+			btnTrain.Enabled = enabled;
+			btnClearSamples.Enabled = enabled;
+			btnOK.Enabled = enabled;
+		}
+
+		/// <summary>İyi Parça Ekle: kameradan yeni görüntü alır, ROI'sini öğretme listesine ekler. Model öğretilmişse benzerliği de gösterir.</summary>
+		private void btnDefineModel_Click(object sender, EventArgs e)
+		{
+			AnomalyDetector ad = formAI.anomalyDetector;
+			if (ad == null)
+			{
+				return;
+			}
+			if (ad.roi == null)
 			{
 				MessageBox.Show("Lütfen önce Roi seçimini yapınız.");
 				return;
 			}
-			double num = 0.0;
-			if (StartMeasurement.SelectedCamera != null && StartMeasurement.SelectedCamera != null)
+			Camera cam = TeachCamera;
+			if (cam == null || !cam.isCameraOnline)
 			{
-				_ = StartMeasurement.SelectedCamera.isCameraOnline;
+				MessageBox.Show("Kamera bağlı değil.");
+				return;
 			}
-			formAI.anomalyDetector.whichCamera = StartMeasurement.SelectedCamera.camInfo;
-			tbModelResult.Text = num.ToString();
+			ad.whichCamera = cam.camInfo;
+			StartMeasurement.SelectedCamera = cam;
+			SetTeachButtonsEnabled(enabled: false);
+			lblAiStatus.Text = "Görüntü alınıyor...";
+			Task.Run(() =>
+			{
+				string error = null;
+				double percent = -1.0;
+				try
+				{
+					cam.CaptureImage();
+					Image<Gray, byte> image = cam.getImage;
+					if (image == null)
+					{
+						error = "Görüntü alınamadı (" + cam.camInfo.name + ").";
+					}
+					else
+					{
+						using (image)
+						{
+							ad.AddTeachSample(image);
+							if (ad.IsTrained)
+							{
+								percent = ad.Check(image);
+							}
+						}
+					}
+				}
+				catch (Exception ex)
+				{
+					error = ex.Message;
+				}
+				try
+				{
+					BeginInvoke((MethodInvoker)(() =>
+					{
+						SetTeachButtonsEnabled(enabled: true);
+						UpdateAiStatus();
+						if (percent >= 0.0)
+						{
+							tbModelResult.Text = percent.ToString("F1");
+						}
+						if (error != null)
+						{
+							MessageBox.Show(error);
+						}
+						NewReferenceForm.newReferenceForm?.pBoxProfile.Invalidate();
+					}));
+				}
+				catch
+				{
+				}
+			});
+		}
+
+		/// <summary>Öğret: eklenen iyi parça örnekleriyle PatchCore modelini kurar (arka planda).</summary>
+		private void btnTrain_Click(object sender, EventArgs e)
+		{
+			AnomalyDetector ad = formAI.anomalyDetector;
+			if (ad == null)
+			{
+				return;
+			}
+			if (ad.TeachSampleCount < PatchCoreModel.MinSamples)
+			{
+				MessageBox.Show("En az " + PatchCoreModel.MinSamples + " iyi parça örneği ekleyin (önerilen 10 ve üzeri).\nHer örnekte farklı bir İYİ parça kullanın.");
+				return;
+			}
+			if (ad.IsTrained && MessageBox.Show("Mevcut model yeni örneklerle değiştirilecek. Devam edilsin mi?", "Öğret", MessageBoxButtons.YesNo) != DialogResult.Yes)
+			{
+				return;
+			}
+			SetTeachButtonsEnabled(enabled: false);
+			Task.Run(() =>
+			{
+				string summary = null;
+				string error = null;
+				try
+				{
+					summary = ad.Train((string step) =>
+					{
+						try
+						{
+							BeginInvoke((MethodInvoker)(() => lblAiStatus.Text = step));
+						}
+						catch
+						{
+						}
+					});
+				}
+				catch (Exception ex)
+				{
+					error = ex.Message;
+				}
+				try
+				{
+					BeginInvoke((MethodInvoker)(() =>
+					{
+						SetTeachButtonsEnabled(enabled: true);
+						UpdateAiStatus();
+						if (error != null)
+						{
+							MessageBox.Show("Öğretme başarısız: " + error);
+						}
+						else
+						{
+							tbModelResult.Text = "";
+							UpdateErrorInfo.ShowOnRunInfo("[Anomali:" + ad.name + "] Öğretildi: " + summary, clearBeforeText: false, isFault: false);
+						}
+					}));
+				}
+				catch
+				{
+				}
+			});
+		}
+
+		private void btnClearSamples_Click(object sender, EventArgs e)
+		{
+			AnomalyDetector ad = formAI.anomalyDetector;
+			if (ad == null || ad.TeachSampleCount == 0)
+			{
+				return;
+			}
+			if (MessageBox.Show("Bekleyen " + ad.TeachSampleCount + " örnek silinecek (öğretilmiş model kalır). Emin misiniz?", "Sıfırla", MessageBoxButtons.YesNo) == DialogResult.Yes)
+			{
+				ad.ClearTeachSamples();
+				UpdateAiStatus();
+			}
 		}
 
 		private void cbAccuracy_SelectedIndexChanged(object sender, EventArgs e)

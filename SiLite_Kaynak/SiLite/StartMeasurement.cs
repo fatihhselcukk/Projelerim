@@ -1537,9 +1537,55 @@ namespace SiLite
 			return 0;
 		}
 
-		private async Task<double> AnomalyChecker(AnomalyDetector ad)
+		/// <summary>Yapay zekâ anomali tespiti (PatchCore, ONNX): adımın kamerası (yoksa seçili kamera), ROI, öğretilmiş iyi parça bankası.</summary>
+		private double AnomalyChecker(AnomalyDetector ad)
 		{
-			return 0.0;
+			string tag = "[Anomali:" + ad.name + "] ";
+			ad.result = 0.0;
+			if (!ad.IsTrained)
+			{
+				UpdateErrorInfo.ShowOnRunInfo(tag + "Model öğretilmemiş (Yeni Referans > adım özellikleri > İyi Parça Ekle + Öğret), adım atlandı.", clearBeforeText: false, isFault: true);
+				return 0.0;
+			}
+			Camera cam = ((ad.whichCamera != null) ? FindUsbCamera(ad.whichCamera.name) : null) ?? SelectedCamera;
+			if (cam == null || !cam.isCameraOnline)
+			{
+				UpdateErrorInfo.ShowOnRunInfo(tag + "Kamera bağlı değil, adım atlandı.", clearBeforeText: false, isFault: true);
+				return 0.0;
+			}
+			SelectedCamera = cam;
+			Image<Gray, byte> image = ad.getNewImage ? null : cam.getImage;
+			if (image == null)
+			{
+				if (!cam.CaptureImage())
+				{
+					UpdateErrorInfo.ShowOnRunInfo(tag + "Kamera görüntü alamadı, adım atlandı.", clearBeforeText: false, isFault: true);
+					return 0.0;
+				}
+				image = cam.getImage;
+			}
+			if (image == null)
+			{
+				UpdateErrorInfo.ShowOnRunInfo(tag + "Görüntü yok, adım atlandı.", clearBeforeText: false, isFault: true);
+				return 0.0;
+			}
+			using (image)
+			{
+				try
+				{
+					Stopwatch sw = Stopwatch.StartNew();
+					double percent = ad.Check(image);
+					bool anomaly = percent < (double)ad.acceptenceLevel;
+					UpdateErrorInfo.ShowOnRunInfo(tag + $"Benzerlik %{percent:F1} (skor {ad.lastRawScore:F3} / eşik {ad.model.threshold:F3}, {sw.ElapsedMilliseconds} ms)" + (anomaly ? "  ANOMALİ" : ""), clearBeforeText: false, anomaly);
+					DahsBoardForm.refreshDashBoardImage = true;
+					return percent;
+				}
+				catch (Exception ex)
+				{
+					UpdateErrorInfo.ShowOnRunInfo(tag + "Hata: " + ex.Message, clearBeforeText: false, isFault: true);
+					return 0.0;
+				}
+			}
 		}
 
 		public void GoPos(Position pos)
@@ -1706,7 +1752,7 @@ namespace SiLite
 					if (feature.anomalyDetector != null && !interruptReset)
 					{
 						double num9 = 0.0;
-						num9 = AnomalyChecker(feature.anomalyDetector).GetAwaiter().GetResult();
+						num9 = AnomalyChecker(feature.anomalyDetector);
 						feature.lblResult.Text = num9.ToString();
 					}
 					break;
