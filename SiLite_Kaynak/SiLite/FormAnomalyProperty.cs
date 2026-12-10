@@ -31,6 +31,9 @@ namespace SiLite
 			{
 				cbSelectedCam.Items.Add(name);
 			}
+			ToolTip tips = new ToolTip();
+			tips.SetToolTip(nudSensitivity, "100 = öğretilen eşik. Büyüttükçe daha küçük farklar da anomali sayılır\n(çok büyütülürse iyi parçalar da hatalı çıkabilir). Kabul % ile birlikte çalışır.");
+			tips.SetToolTip(btnIgnoreAreas, "ROI içinde bakılmayacak alanları fareyle çizin (yazı, parlama, değişken bölgeler).\nBu alanlar skora ve eşiğe katılmaz; eşik düşer, model daha hassas olur.");
 		}
 
 		private void formAIProperty_Load(object sender, EventArgs e)
@@ -57,6 +60,8 @@ namespace SiLite
 				}
 				tbMaskFileName.Text = formAI.anomalyDetector.mask_file_path;
 				cbGetNewImage.Checked = formAI.anomalyDetector.getNewImage;
+				nudSensitivity.Value = formAI.anomalyDetector.SensitivityPercent;
+				UpdateIgnoreText();
 				tbModelResult.Text = formAI.anomalyDetector.result.ToString("F1");
 				UpdateAiStatus();
 				if (formAI.anomalyDetector.useHdrImage)
@@ -118,6 +123,7 @@ namespace SiLite
 				_ = cbAccuracy.SelectedItem;
 				formAI.anomalyDetector.mask_file_path = tbMaskFileName.Text;
 				formAI.anomalyDetector.getNewImage = cbGetNewImage.Checked;
+				formAI.anomalyDetector.sensitivity = (int)nudSensitivity.Value;
 				CameraSource source = CameraSource.FromName(cbSelectedCam.SelectedItem as string);
 				if (source != null)
 				{
@@ -369,6 +375,98 @@ namespace SiLite
 			{
 				ad.ClearTeachSamples();
 				UpdateAiStatus();
+			}
+		}
+
+		private void UpdateIgnoreText()
+		{
+			int count = formAI.anomalyDetector?.ignoreAreas?.Count ?? 0;
+			tbIgnoreAreas.Text = (count == 0) ? "Yok" : (count + " alan");
+		}
+
+		/// <summary>Kamera listesinde seçili kameranın son görüntüsü (yeni çekim yapmaz); yoksa null. Kopyadır.</summary>
+		private Image<Gray, byte> LastCameraImage()
+		{
+			CameraSource cam = TeachCamera;
+			if (cam == null)
+			{
+				return null;
+			}
+			if (cam.Pi != null)
+			{
+				return cam.Pi.getImage;
+			}
+			return (cam.Usb != null && cam.Usb.isCameraOnline) ? cam.Usb.getImage : null;
+		}
+
+		/// <summary>Bakma Alanı > Düzenle: ROI görüntüsü üstünde bakılmayacak alanları çizdirir.</summary>
+		private void btnIgnoreAreas_Click(object sender, EventArgs e)
+		{
+			AnomalyDetector ad = formAI.anomalyDetector;
+			if (ad == null)
+			{
+				return;
+			}
+			if (ad.roi == null)
+			{
+				MessageBox.Show("Lütfen önce Roi seçimini yapınız.");
+				return;
+			}
+			Image<Gray, byte> crop = null;
+			try
+			{
+				using (Image<Gray, byte> image = LastCameraImage())
+				{
+					if (image != null)
+					{
+						crop = ad.CropRoi(image);
+					}
+				}
+			}
+			catch (Exception)
+			{
+				crop = null;
+			}
+			if (crop == null)
+			{
+				crop = ad.LastTeachSampleCopy();
+			}
+			if (crop == null)
+			{
+				MessageBox.Show("Önce Trig ile görüntü alın: bakılmayacak alanlar ROI görüntüsünün üstüne çizilir.");
+				return;
+			}
+			Bitmap heat = null;
+			try
+			{
+				Bitmap last = ad.heatmap;
+				if (last != null && ad.heatmapRect.Size == crop.Size)
+				{
+					heat = new Bitmap(last);
+				}
+			}
+			catch (Exception)
+			{
+				heat = null;
+			}
+			using (crop)
+			using (heat)
+			using (AnomalyMaskForm form = new AnomalyMaskForm(ad, crop, heat))
+			{
+				if (form.ShowDialog(this) != DialogResult.OK)
+				{
+					return;
+				}
+				ad.ignoreAreas = form.Areas;
+				UpdateIgnoreText();
+				string text = "[Anomali:" + ad.name + "] Bakılmayacak alan: " + ((ad.ignoreAreas == null) ? "yok" : (ad.ignoreAreas.Count + " alan"));
+				if (ad.IsTrained)
+				{
+					text += ad.model.CanRethreshold
+						? $", eşik {ad.model.threshold:F3} → {ad.model.ThresholdFor(ad.IgnoreCells()):F3}"
+						: " (model bu özellikten önce öğretildi: eşiğin düşmesi için örnekleri ekleyip yeniden öğretin)";
+				}
+				UpdateErrorInfo.ShowOnRunInfo(text, clearBeforeText: false, isFault: false);
 			}
 		}
 

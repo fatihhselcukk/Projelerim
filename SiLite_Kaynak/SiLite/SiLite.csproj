@@ -137,6 +137,9 @@
     </Compile>
     <Compile Include="CallMeasure.cs" />
     <Compile Include="Camera.cs" />
+    <Compile Include="AnomalyMaskForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="CameraAlert.cs" />
     <Compile Include="CameraSource.cs" />
     <Compile Include="CameraInfo.cs" />

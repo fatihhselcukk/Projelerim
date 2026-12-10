@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
+using System.Runtime.Serialization;
 using System.Threading.Tasks;
 using Emgu.CV;
 using Emgu.CV.CvEnum;
@@ -52,7 +53,24 @@ namespace SiLite
 
 		public DateTime trainedAt;
 
+		/// <summary>
+		/// Öğretmedeki her iyi örneğin dışarıda bırakılarak ölçülen anomali haritası (sampleCount x MapSize²).
+		/// Bakılmayacak alan değişince eşik bunlardan yeniden hesaplanır; yeniden öğretmek gerekmez.
+		/// Bu alandan önce öğretilmiş modellerde null.
+		/// </summary>
+		[OptionalField]
+		public float[] looMaps;
+
+		[OptionalField]
+		public int looCount;
+
 		public bool IsTrained => bank != null && bankCount > 0 && threshold > 0.0;
+
+		/// <summary>Bakılmayacak alan için eşik yeniden hesaplanabilir mi (eski modellerde hayır).</summary>
+		public bool CanRethreshold => looMaps != null && looCount > 0 && looMaps.Length >= looCount * PatchesPerImage;
+
+		/// <summary>Harita hücre sayısı (MapSize x MapSize).</summary>
+		public static int CellCount => PatchesPerImage;
 
 		public override string ToString()
 		{
@@ -80,6 +98,7 @@ namespace SiLite
 			progress?.Invoke($"Hafıza bankası seçiliyor ({target} yama)");
 			int[] selected = GreedyCoreset(all, total, target);
 			double maxScore = 0.0;
+			float[] maps = new float[n * PatchesPerImage];
 			for (int i = 0; i < n; i++)
 			{
 				progress?.Invoke($"Eşik ölçülüyor {i + 1}/{n}");
@@ -92,6 +111,7 @@ namespace SiLite
 				float[] query = new float[imageFloats];
 				Buffer.BlockCopy(all, i * imageFloats * 4, query, 0, imageFloats * 4);
 				float[] map = Smooth(MinDistances(query, PatchesPerImage, Gather(all, others), others.Length));
+				Buffer.BlockCopy(map, 0, maps, i * PatchesPerImage * 4, PatchesPerImage * 4);
 				maxScore = Math.Max(maxScore, map.Max());
 			}
 			if (maxScore <= 0.0)
@@ -101,20 +121,91 @@ namespace SiLite
 			bank = Gather(all, selected);
 			bankCount = selected.Length;
 			threshold = maxScore;
+			looMaps = maps;
+			looCount = n;
 			sampleCount = n;
 			trainedAt = DateTime.Now;
 			return ToString();
 		}
 
-		/// <summary>Ham anomali skoru (büyük = iyi parçalardan farklı) ve MapSize x MapSize anomali haritası.</summary>
-		public double Score(Image<Gray, byte> crop, out float[] map)
+		/// <summary>
+		/// Bakılmayacak hücreler dışındaki en yüksek iyi örnek skoru (eşik). ignore null ya da model eskiyse öğretmedeki eşik.
+		/// Değişken bölgeler (yazı, parlama) dışarıda kalınca eşik düşer, model daha küçük farkları yakalar.
+		/// </summary>
+		public double ThresholdFor(bool[] ignore)
+		{
+			if (ignore == null || !CanRethreshold)
+			{
+				return threshold;
+			}
+			double max = 0.0;
+			for (int s = 0; s < looCount; s++)
+			{
+				int b = s * PatchesPerImage;
+				for (int c = 0; c < PatchesPerImage; c++)
+				{
+					if (!ignore[c] && looMaps[b + c] > max)
+					{
+						max = looMaps[b + c];
+					}
+				}
+			}
+			return (max > 0.0) ? max : threshold;
+		}
+
+		/// <summary>
+		/// Ham anomali skoru (büyük = iyi parçalardan farklı) ve MapSize x MapSize anomali haritası.
+		/// ignore: bakılmayacak hücreler (true) skora katılmaz ve haritada sıfırlanır.
+		/// </summary>
+		public double Score(Image<Gray, byte> crop, bool[] ignore, out float[] map)
 		{
 			if (!IsTrained)
 			{
 				throw new InvalidOperationException("Anomali modeli öğretilmemiş.");
 			}
 			map = Smooth(MinDistances(Embed(crop), PatchesPerImage, bank, bankCount));
+			if (ignore != null)
+			{
+				for (int c = 0; c < map.Length && c < ignore.Length; c++)
+				{
+					if (ignore[c])
+					{
+						map[c] = 0f;
+					}
+				}
+			}
 			return map.Max();
+		}
+
+		/// <summary>
+		/// ROI'ye göre oransal (0-1) dikdörtgenlerden bakılmayacak hücreler; hücrenin en az %25'i alanın içindeyse
+		/// bakılmaz. Alan yoksa null.
+		/// </summary>
+		public static bool[] IgnoreCells(IList<RectangleF> areas)
+		{
+			if (areas == null || areas.Count == 0)
+			{
+				return null;
+			}
+			bool[] ignore = new bool[PatchesPerImage];
+			float cell = 1f / MapSize;
+			for (int y = 0; y < MapSize; y++)
+			{
+				for (int x = 0; x < MapSize; x++)
+				{
+					RectangleF c = new RectangleF(x * cell, y * cell, cell, cell);
+					foreach (RectangleF a in areas)
+					{
+						RectangleF i = RectangleF.Intersect(a, c);
+						if (!i.IsEmpty && i.Width * i.Height >= 0.25f * cell * cell)
+						{
+							ignore[y * MapSize + x] = true;
+							break;
+						}
+					}
+				}
+			}
+			return ignore;
 		}
 
 		public static double ToPercent(double raw, double threshold)
@@ -126,12 +217,12 @@ namespace SiLite
 			return Math.Round(100.0 * threshold / raw, 1);
 		}
 
-		/// <summary>Kırpıntı üstüne ısı haritası: eşik yeşil, 2 x eşik ve üstü kırmızı.</summary>
-		public Bitmap CreateHeatmap(Image<Gray, byte> crop, float[] map)
+		/// <summary>Kırpıntı üstüne ısı haritası: eşik (thr) yeşil, 2 x eşik ve üstü kırmızı.</summary>
+		public Bitmap CreateHeatmap(Image<Gray, byte> crop, float[] map, double thr)
 		{
 			using (Image<Gray, byte> small = new Image<Gray, byte>(MapSize, MapSize))
 			{
-				double scale = 255.0 / (2.0 * threshold);
+				double scale = 255.0 / (2.0 * ((thr > 0.0) ? thr : threshold));
 				for (int y = 0; y < MapSize; y++)
 				{
 					for (int x = 0; x < MapSize; x++)
