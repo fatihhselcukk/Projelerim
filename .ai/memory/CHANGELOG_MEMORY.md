@@ -5,6 +5,14 @@ dosyasina tasi.
 
 ## 2026-12-02
 
+### 2026-12-10 - (wip/fatihhselcukk) Bakma alani: elips, cokgen, firca (253261e)
+
+- Istek: "bakilmayacak alanlari kare ya da dikdortgen disinda secimlerle de secelim".
+- AnomalyIgnoreShape.cs (yeni): [Serializable] IgnoreShape { kind (Rectangle/Ellipse/Polygon/Brush), PointF[] points (ROI'ye gore 0-1), width (firca, ROI kisa kenarina gore) }; ToPath/Paint/HitTest/RoundPen. IgnoreMask.Cells(shapes, roiSize): sekiller uzun kenari 256 px bitmap'e (en-boy korunur) beyaz dokulur, hucrenin >= %25'i beyazsa bakilmaz.
+- AnomalyDetector: [OptionalField] List<IgnoreShape> ignoreShapes; ignoreAreas yalniz eski kayit icin, [OnDeserialized] ile dikdortgen sekle tasinip null yapilir. IgnoreCells(Size roiSize), IgnoreShapeCount. PatchCoreModel.IgnoreCells(dikdortgen) kaldirildi.
+- AnomalyMaskForm yeniden: arac satiri (RadioButton dugme gorunumu, secili Accent) Dikdortgen/Elips/Cokgen/Firca + Firca % (1-30, vars. 5); araca gore yardim yazisi; Shift kare/daire; cokgen ilk noktaya <= 8 px tik / cift tik (ust uste noktalar atilir) / Enter ile biter, Backspace/sag tik son kose, Esc vazgec, arac degisince ya da Tamam'da gecerliyse eklenir; firca surukle (>= 3 px aralik), imlecte kalinlik dairesi; sag tik ustteki sekli siler (HitTest); Geri Al (Ctrl+Z, anlik kopya yigini), Hepsini Sil. Duzenleme kopyada, Iptal'de asil liste degismez.
+- Test (scratch render.exe): BinaryFormatter gidis-donus eski ignoreAreas -> 1 dikdortgen; dikdortgen 83 hucre (eski yontem 84); 4 sekil 220 hucre, esik 0.9 -> 0.2; HitTest elips/firca dogru. 3 arac durumu DrawToBitmap ile kontrol (930x849).
+
 ### 2026-12-10 - (wip/fatihhselcukk) Anomali bakma alani + hassasiyet (75cb86c)
 
 - Istek: "anomalide ROI'de bazi noktalara bakmak istemiyorum, daha hassas yapmak istiyorum".
