@@ -2,15 +2,20 @@
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
+using System.Linq;
+using System.Runtime.Serialization;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Emgu.CV;
-using Emgu.CV.OCR;
 using Emgu.CV.Structure;
 
 namespace SiLite
 {
+	/// <summary>
+	/// OCR adımı. Sınıf adı kayıt uyumluluğu için korunur (BinaryFormatter); okuma artık Tesseract değil,
+	/// açık kaynak PaddleOCR (PP-OCRv4, ONNX) ile yapılır: <see cref="PaddleOcr"/>.
+	/// </summary>
 	[Serializable]
 	public class TesseractOcr
 	{
@@ -52,6 +57,23 @@ namespace SiLite
 
 		public List<TesseractOcr> listOcrForCombining = new List<TesseractOcr>();
 
+		/// <summary>Beklenen metin: boş = herhangi bir metin; "?" tek karakter, "*" herhangi dizi; "regex:" ile düzenli ifade.</summary>
+		[OptionalField]
+		public string expectedText;
+
+		/// <summary>Son okumanın ortalama karakter güveni (0-1).</summary>
+		[OptionalField]
+		public float lastConfidence;
+
+		[NonSerialized]
+		public bool lastMatch;
+
+		[NonSerialized]
+		public List<PaddleOcr.Line> lastLines;
+
+		[NonSerialized]
+		public Rectangle lastRoiRect;
+
 		public string getText => text;
 
 		public TesseractOcr()
@@ -64,62 +86,64 @@ namespace SiLite
 			this.roi = roi;
 		}
 
-		public double DefineOCR(Image<Gray, byte> image)
+		/// <summary>ROI'deki yazıyı okur (text, lastConfidence, lastLines); okunan metni (boşluksuz) döndürür.</summary>
+		public string ReadText(Image<Gray, byte> source)
 		{
-			double num = 0.0;
+			if (roi == null)
+			{
+				throw new InvalidOperationException("ROI seçilmemiş.");
+			}
+			Rectangle rect = Rectangle.Intersect(roi.getRect, new Rectangle(0, 0, source.Width, source.Height));
+			if (rect.Width < 8 || rect.Height < 8)
+			{
+				throw new InvalidOperationException("ROI görüntünün dışında ya da çok küçük.");
+			}
+			List<PaddleOcr.Line> lines;
+			using (Image<Gray, byte> crop = source.Copy(rect))
+			{
+				lines = PaddleOcr.Read(crop);
+			}
+			lastRoiRect = rect;
+			lastLines = lines;
+			text = string.Concat(lines.Select((PaddleOcr.Line l) => Regex.Replace(l.Text, "\\s+", "")));
+			lastConfidence = (lines.Count > 0) ? lines.Average((PaddleOcr.Line l) => l.Confidence) : 0f;
+			return text;
+		}
+
+		/// <summary>Tanımla: ROI'deki yazıyı okur. 1 = okundu, 0 = okunamadı.</summary>
+		public double DefineOCR(Image<Gray, byte> source)
+		{
 			try
 			{
-				image.ROI = roi.getRect;
-				Image<Gray, byte> image2 = image.Clone();
-				image2.Save("tesseractImage.bmp");
-				Tesseract tesseract = new Tesseract(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "tessdata"), "eng", OcrEngineMode.Default);
-				tesseract.SetImage(image2);
-				tesseract.Recognize();
-				string value = (text = Regex.Replace(tesseract.GetUTF8Text(), "\\s+", ""));
-				num = ((!string.IsNullOrEmpty(value)) ? 1.0 : 0.0);
-				MessageBox.Show(value);
-				return num;
+				return string.IsNullOrEmpty(ReadText(source)) ? 0.0 : 1.0;
 			}
 			catch (Exception ex)
 			{
 				Exception ex2 = ex;
-				Exception ex3 = ex2;
 				Task.Run(() =>
 				{
-					UpdateErrorInfo.ShowOnRunInfo(ex3.Message, clearBeforeText: false, isFault: false);
+					UpdateErrorInfo.ShowOnRunInfo("[OCR:" + name + "] " + ex2.Message, clearBeforeText: false, isFault: true);
 				});
 				return 0.0;
 			}
 		}
 
-		public double FindOCRText(Image<Gray, byte> image, out string data)
+		/// <summary>
+		/// Ölçüm: okur, beklenen metinle (ve bağlıysa Data Matrix koduyla) karşılaştırır.
+		/// result = uyuyorsa okuma güveni yüzdesi (0-100), uymuyorsa ya da okunamadıysa 0.
+		/// </summary>
+		public double FindOCRText(Image<Gray, byte> source, out string data)
 		{
-			double num = 0.0;
-			data = "";
-			try
+			data = ReadText(source);
+			bool match = PaddleOcr.Matches(data, expectedText);
+			if (match && dataMatrix != null && !string.IsNullOrEmpty(dataMatrix.CodeStr))
 			{
-				image.ROI = roi.getRect;
-				Image<Gray, byte> image2 = image.Clone();
-				Tesseract tesseract = new Tesseract(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "tessdata"), "eng", OcrEngineMode.Default);
-				tesseract.SetImage(image2);
-				tesseract.Recognize();
-				string uTF8Text = tesseract.GetUTF8Text();
-				text = Regex.Replace(uTF8Text, "\\s+", "");
-				data = text;
-				num = ((!string.IsNullOrEmpty(text)) ? 1.0 : 0.0);
-				UpdateErrorInfo.ShowOnRunInfo("OCR Text : " + text, clearBeforeText: false, isFault: false);
+				string code = Regex.Replace(dataMatrix.CodeStr, "\\s+", "");
+				match = data.Length > 0 && (code.Contains(data) || data.Contains(code));
 			}
-			catch (Exception ex)
-			{
-				Exception ex2 = ex;
-				Exception ex3 = ex2;
-				Task.Run(() =>
-				{
-					UpdateErrorInfo.ShowOnRunInfo(ex3.Message, clearBeforeText: false, isFault: false);
-				});
-				result = 0.0;
-			}
-			return num;
+			lastMatch = match;
+			result = match ? Math.Round((double)lastConfidence * 100.0, 1) : 0.0;
+			return result;
 		}
 	}
 }

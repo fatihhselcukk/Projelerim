@@ -1760,6 +1760,45 @@ namespace SiLite
 							}
 							break;
 						}
+						case FeatureType.data_ocr:
+						{
+							// PaddleOCR: ROI, bulunan satır kutuları ve okunan metin
+							List<Feature> listOcr = reff.listFeatures.FindAll((Feature x) => x.dataOCR != null && x.dataOCR.roi != null);
+							foreach (Feature ocrFeature in listOcr)
+							{
+								TesseractOcr ocr = ocrFeature.dataOCR;
+								Rectangle or = (ocr.lastRoiRect.Width > 0) ? ocr.lastRoiRect : ocr.roi.getRect;
+								float ox = (float)or.X * num;
+								float oy = (float)or.Y * num;
+								if (!IsValidDrawRect(ox, oy, (float)or.Width * num, (float)or.Height * num))
+								{
+									continue;
+								}
+								bool read = !string.IsNullOrEmpty(ocr.text) && ocr.lastRoiRect.Width > 0;
+								bool pass = read && ocr.lastMatch && ocr.result >= (double)ocr.acceptenceLevel;
+								Color color = (!read) ? Color.Yellow : (pass ? Color.LimeGreen : Color.OrangeRed);
+								using (Pen pen = new Pen(color, 2f))
+								{
+									e.Graphics.DrawRectangle(pen, ox, oy, (float)or.Width * num, (float)or.Height * num);
+									List<PaddleOcr.Line> lines = ocr.lastLines;
+									if (lines != null)
+									{
+										foreach (PaddleOcr.Line line in lines)
+										{
+											if (line.Box != null && line.Box.Length == 4)
+											{
+												e.Graphics.DrawPolygon(Pens.DeepSkyBlue, line.Box.Select((PointF p) => new PointF(ox + p.X * num, oy + p.Y * num)).ToArray());
+											}
+										}
+									}
+								}
+								using (SolidBrush brush = new SolidBrush(color))
+								{
+									e.Graphics.DrawString(ocr.name + (read ? ("  \"" + ocr.text + "\"") : ""), SystemFonts.StatusFont, brush, new PointF(ox, oy - 14f));
+								}
+							}
+							break;
+						}
 						case FeatureType.anomaly_detector:
 						{
 							List<Feature> list = reff.listFeatures.FindAll((Feature x) => x.anomalyDetector != null);

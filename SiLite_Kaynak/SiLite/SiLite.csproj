@@ -590,6 +590,7 @@
       <DependentUpon>OriginForm.cs</DependentUpon>
     </Compile>
     <Compile Include="patternAccuracy.cs" />
+    <Compile Include="PaddleOcr.cs" />
     <Compile Include="PatchCoreModel.cs" />
     <Compile Include="PatternMatcher.cs" />
     <Compile Include="PerformanceInfo.cs" />

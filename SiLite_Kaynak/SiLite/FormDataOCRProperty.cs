@@ -2,7 +2,10 @@
 using System.ComponentModel;
 using System.Drawing;
 using System.IO;
+using System.Threading.Tasks;
 using System.Windows.Forms;
+using Emgu.CV;
+using Emgu.CV.Structure;
 using SiLite.Properties;
 
 namespace SiLite
@@ -41,7 +44,12 @@ namespace SiLite
 				return;
 			}
 			tbAcceptenceLevel.Text = formDataOCR.dataOCR.acceptenceLevel.ToString();
-			cbSelectedCam.SelectedText = formDataOCR.dataOCR.whichCamera.name;
+			if (formDataOCR.dataOCR.whichCamera != null)
+			{
+				cbSelectedCam.SelectedItem = formDataOCR.dataOCR.whichCamera.name;
+			}
+			tbModelPathName.Text = formDataOCR.dataOCR.expectedText ?? "";
+			tbModelResult.Text = formDataOCR.dataOCR.text ?? "";
 			if (formDataOCR.dataOCR.roi != null)
 			{
 				tbRoiID.Text = formDataOCR.dataOCR.roi.getRoiID;
@@ -107,6 +115,7 @@ namespace SiLite
 			{
 				formDataOCR.lblSearchResult.Text = formDataOCR.dataOCR.result.ToString();
 				formDataOCR.dataOCR.acceptenceLevel = int.Parse(tbAcceptenceLevel.Text);
+				formDataOCR.dataOCR.expectedText = tbModelPathName.Text.Trim();
 				if (cbUseHdrImage.Checked)
 				{
 					formDataOCR.dataOCR.useHdrImage = true;
@@ -170,27 +179,86 @@ namespace SiLite
 			}
 		}
 
+		/// <summary>Seçili kamera (listeden; yoksa programın seçili kamerası).</summary>
+		private Camera TeachCamera => StartMeasurement.FindUsbCamera(cbSelectedCam.SelectedItem as string) ?? StartMeasurement.SelectedCamera;
+
+		/// <summary>Oku / Tanımla: kameradan yeni görüntü alır, ROI'deki yazıyı PaddleOCR ile okur; Beklenen boşsa okunanla doldurur.</summary>
 		private void btnDefineModel_Click(object sender, EventArgs e)
 		{
-			if (formDataOCR.dataOCR == null)
+			TesseractOcr ocr = formDataOCR.dataOCR;
+			if (ocr == null)
 			{
 				return;
 			}
-			double num = 0.0;
-			if (formDataOCR.dataOCR.roi == null)
+			if (ocr.roi == null)
 			{
+				MessageBox.Show("Lütfen önce Roi seçimini yapınız.");
 				return;
 			}
-			if (StartMeasurement.SelectedCamera != null && StartMeasurement.SelectedCamera != null && StartMeasurement.SelectedCamera.isCameraOnline)
+			Camera cam = TeachCamera;
+			if (cam == null || !cam.isCameraOnline)
 			{
-				num = formDataOCR.dataOCR.DefineOCR(StartMeasurement.SelectedCamera.getImage);
-				if (num != 0.0)
+				MessageBox.Show("Kamera bağlı değil.");
+				return;
+			}
+			ocr.whichCamera = cam.camInfo;
+			StartMeasurement.SelectedCamera = cam;
+			btnDefineModel.Enabled = false;
+			btnOK.Enabled = false;
+			Task.Run(() =>
+			{
+				string read = null;
+				string error = null;
+				try
 				{
-					formDataOCR.dataOCR.isPatternNeedUpdate = true;
+					cam.CaptureImage();
+					Image<Gray, byte> image = cam.getImage;
+					if (image == null)
+					{
+						error = "Görüntü alınamadı (" + cam.camInfo.name + ").";
+					}
+					else
+					{
+						using (image)
+						{
+							read = ocr.ReadText(image);
+						}
+					}
 				}
-			}
-			formDataOCR.dataOCR.whichCamera = StartMeasurement.SelectedCamera.camInfo;
-			tbModelResult.Text = num.ToString();
+				catch (Exception ex)
+				{
+					error = ex.Message;
+				}
+				try
+				{
+					BeginInvoke((MethodInvoker)(() =>
+					{
+						btnDefineModel.Enabled = true;
+						btnOK.Enabled = true;
+						NewReferenceForm.newReferenceForm?.pBoxProfile.Invalidate();
+						if (error != null)
+						{
+							MessageBox.Show("OCR: " + error);
+							return;
+						}
+						tbModelResult.Text = read;
+						if (string.IsNullOrEmpty(read))
+						{
+							MessageBox.Show("ROI içinde yazı okunamadı. ROI'yi yazıya göre ayarlayın, ışığı/odağı kontrol edin.");
+							return;
+						}
+						ocr.isPatternNeedUpdate = true;
+						if (string.IsNullOrWhiteSpace(tbModelPathName.Text))
+						{
+							tbModelPathName.Text = read;
+						}
+						MessageBox.Show("Okunan: " + read + "\nGüven: %" + (ocr.lastConfidence * 100f).ToString("F1") + "\n\nBeklenen kutusunda değişken kısımları ? (tek karakter) ya da * (herhangi) ile değiştirebilirsiniz.\nDüzenli ifade için regex: ile başlayın. Boş bırakılırsa her okunan metin kabul edilir.");
+					}));
+				}
+				catch
+				{
+				}
+			});
 		}
 
 		private void btnLoadModel_Click(object sender, EventArgs e)

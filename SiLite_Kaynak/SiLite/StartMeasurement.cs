@@ -1522,9 +1522,57 @@ namespace SiLite
 			return result;
 		}
 
+		/// <summary>OCR (PaddleOCR, ONNX): adımın kamerası (yoksa seçili kamera), ROI, beklenen metinle karşılaştırma.</summary>
 		private double DataOCRSearch(TesseractOcr ocr)
 		{
-			return 0.0;
+			string tag = "[OCR:" + ocr.name + "] ";
+			ocr.result = 0.0;
+			ocr.lastMatch = false;
+			if (ocr.roi == null)
+			{
+				UpdateErrorInfo.ShowOnRunInfo(tag + "ROI seçilmemiş, adım atlandı.", clearBeforeText: false, isFault: true);
+				return 0.0;
+			}
+			Camera cam = ((ocr.whichCamera != null) ? FindUsbCamera(ocr.whichCamera.name) : null) ?? SelectedCamera;
+			if (cam == null || !cam.isCameraOnline)
+			{
+				UpdateErrorInfo.ShowOnRunInfo(tag + "Kamera bağlı değil, adım atlandı.", clearBeforeText: false, isFault: true);
+				return 0.0;
+			}
+			SelectedCamera = cam;
+			Image<Gray, byte> image = cam.getImage;
+			if (image == null)
+			{
+				if (!cam.CaptureImage())
+				{
+					UpdateErrorInfo.ShowOnRunInfo(tag + "Kamera görüntü alamadı, adım atlandı.", clearBeforeText: false, isFault: true);
+					return 0.0;
+				}
+				image = cam.getImage;
+			}
+			if (image == null)
+			{
+				UpdateErrorInfo.ShowOnRunInfo(tag + "Görüntü yok, adım atlandı.", clearBeforeText: false, isFault: true);
+				return 0.0;
+			}
+			using (image)
+			{
+				try
+				{
+					Stopwatch sw = Stopwatch.StartNew();
+					double percent = ocr.FindOCRText(image, out string data);
+					bool pass = ocr.lastMatch && percent >= (double)ocr.acceptenceLevel;
+					string expected = string.IsNullOrWhiteSpace(ocr.expectedText) ? "" : ("  beklenen \"" + ocr.expectedText + "\"");
+					UpdateErrorInfo.ShowOnRunInfo(tag + "\"" + data + "\"  güven %" + (ocr.lastConfidence * 100f).ToString("F1") + expected + $"  ({sw.ElapsedMilliseconds} ms)" + (pass ? "" : (ocr.lastMatch ? "  DÜŞÜK GÜVEN" : "  UYMUYOR")), clearBeforeText: false, !pass);
+					DahsBoardForm.refreshDashBoardImage = true;
+					return percent;
+				}
+				catch (Exception ex)
+				{
+					UpdateErrorInfo.ShowOnRunInfo(tag + "Hata: " + ex.Message, clearBeforeText: false, isFault: true);
+					return 0.0;
+				}
+			}
 		}
 
 		private double ExportGettingImage(SaveImage sm)
