@@ -13,6 +13,7 @@ Commit geçmişini görmek için (repo kökünden): `git log --all --author=fase
 
 En yeni en üstte. Her satır: tarih — ne yapıldı — doğrulama/kanıt — açık kalan.
 
+- **2026-12-11** — Test programı `Database/5.ref` (anomali + OCR + çokgen bakma alanı) depoya eklendi (21e97a9). — veri, kod değişmedi — yok.
 - **2026-12-10** — Anomali Bakma Alanı: dikdörtgenin yanında Elips/daire, Çokgen ve Fırça ile seçim; Shift ile kare/daire, Geri Al (Ctrl+Z), sağ tık siler; eski dikdörtgen kayıtları kendiliğinden taşınır (253261e). — derleme 0 hata / 177 uyarı; taşıma, hücre maskesi ve isabet testi test programıyla doğru, pencere resme çizdirildi — gerçek kamerayla denenmedi.
 
 - **2026-12-10** — Anomali: Bakma Alanı (ROI içinde fareyle bakılmayacak alanlar; skor ve eşik dışında, eşik yeniden öğretmeden düşer) + Hassasiyet % (50–300) (75cb86c). — derleme 0 hata; yapay haritayla eşik 0,9 → 0,2, hassasiyet %150 → eşik/1,5; pencereler resme çizdirildi — gerçek kamerayla denenmedi; eski modellerde eşik için yeniden öğretmek gerekir.
