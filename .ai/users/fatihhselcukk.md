@@ -13,6 +13,7 @@ Commit geçmişini görmek için (repo kökünden): `git log --all --author=fase
 
 En yeni en üstte. Her satır: tarih — ne yapıldı — doğrulama/kanıt — açık kalan.
 
+- **2026-12-14** — Yeni proje `DebugToVS/` eklendi (0a9ae67): Debug klasöründen VS çözümü üreten araç. — `tests/testleri-calistir.ps1` 10/10; SiLite + YeniNesilRadyator 0 hata, kaynaklar aynı adla — formların VS tasarımcısında elle denenmesi.
 - **2026-12-11** — Test programı `Database/5.ref` (anomali + OCR + çokgen bakma alanı) depoya eklendi (21e97a9). — veri, kod değişmedi — yok.
 - **2026-12-10** — Anomali Bakma Alanı: dikdörtgenin yanında Elips/daire, Çokgen ve Fırça ile seçim; Shift ile kare/daire, Geri Al (Ctrl+Z), sağ tık siler; eski dikdörtgen kayıtları kendiliğinden taşınır (253261e). — derleme 0 hata / 177 uyarı; taşıma, hücre maskesi ve isabet testi test programıyla doğru, pencere resme çizdirildi — gerçek kamerayla denenmedi.
 
