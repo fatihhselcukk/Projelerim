@@ -13,6 +13,7 @@ Commit geçmişini görmek için (repo kökünden): `git log --all --author=fase
 
 En yeni en üstte. Her satır: tarih — ne yapıldı — doğrulama/kanıt — açık kalan.
 
+- **2026-12-14** — `UrunBulmaProjeListeleme`: listeden malzeme silme (onaylı, `silinen-malzemeler.json`) + onaysız marka yazısı artık kaydedilmez (49d4e50). — derleme 0/0; program içi test 23/23 — silinenleri geri getirme yok.
 - **2026-12-14** — Yeni proje `UrunBulmaProjeListeleme/` eklendi (62ff80d): "Bilinmiyor" markaya tıklayıp yazma, onay + kilit, kayıt `marka-duzeltmeleri.json`. — derleme 0 hata/0 uyarı; elle girilen marka yeniden açılışta geri geldi — onay/kilit elle denenmedi.
 - **2026-12-14** — Yeni proje `DebugToVS/` eklendi (0a9ae67): Debug klasöründen VS çözümü üreten araç. — `tests/testleri-calistir.ps1` 10/10; SiLite + YeniNesilRadyator 0 hata, kaynaklar aynı adla — formların VS tasarımcısında elle denenmesi.
 - **2026-12-11** — Test programı `Database/5.ref` (anomali + OCR + çokgen bakma alanı) depoya eklendi (21e97a9). — veri, kod değişmedi — yok.
