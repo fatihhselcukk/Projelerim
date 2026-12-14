@@ -1,0 +1,13 @@
+bin/
+obj/
+.vs/
+*.user
+*.suo
+
+# Şirket verisi depoya girmez (depo herkese açık): Excel listeleri ve önbellekler
+*.xlsx
+*.xls
+*.xlsm
+*.csv
+*.json
+Depo Malzeme Listesi/
