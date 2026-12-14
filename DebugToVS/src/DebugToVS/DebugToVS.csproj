@@ -1,0 +1,17 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ICSharpCode.BamlDecompiler" Version="11.3.0.10298" />
+    <PackageReference Include="ICSharpCode.Decompiler" Version="11.3.0.10298" />
+    <PackageReference Include="ICSharpCode.ILSpyX" Version="11.3.0.10298" />
+  </ItemGroup>
+
+</Project>
