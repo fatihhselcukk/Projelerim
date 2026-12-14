@@ -20,10 +20,16 @@ public partial class Form1 : Form
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "UrunBulmaProjeListeleme",
         "marka-duzeltmeleri.json");
+    private readonly string _deletedItemsPath = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "UrunBulmaProjeListeleme",
+        "silinen-malzemeler.json");
+    private Dictionary<string, DeletedItem> _deletedItems = new(StringComparer.Ordinal);
+    private readonly Button _deleteButton = new();
     private const string UnknownBrand = "Bilinmiyor";
     private const int BrandColumnIndex = 4;
     private Dictionary<string, BrandOverride> _brandOverrides = new(StringComparer.Ordinal);
-    private bool _discardBrandEdit;
+    private string? _confirmedBrand;
 
     private readonly TextBox _searchBox = new();
     private readonly ComboBox _categoryFilter = new();
@@ -229,6 +235,18 @@ public partial class Form1 : Form
         _clearSelectionsButton.Enabled = false;
         _clearSelectionsButton.FlatAppearance.BorderSize = 0;
         _clearSelectionsButton.Click += (_, _) => ClearSelectedItems();
+        headerActions.Controls.Add(_deleteButton);
+
+        _deleteButton.Text = "Listeden Sil";
+        _deleteButton.AutoSize = true;
+        _deleteButton.Margin = new Padding(3, 5, 3, 5);
+        _deleteButton.BackColor = Color.FromArgb(120, 40, 40);
+        _deleteButton.ForeColor = Color.White;
+        _deleteButton.FlatStyle = FlatStyle.Flat;
+        _deleteButton.Padding = new Padding(12, 6, 12, 6);
+        _deleteButton.Enabled = false;
+        _deleteButton.FlatAppearance.BorderSize = 0;
+        _deleteButton.Click += (_, _) => DeleteItems();
         headerActions.Controls.Add(_exportButton);
 
         var loadButton = new Button
@@ -444,14 +462,17 @@ public partial class Form1 : Form
 
             if (e.ColumnIndex == BrandColumnIndex)
             {
-                if (_discardBrandEdit)
+                // Onaysız yazı hiçbir yoldan (filtre, yenileme, kapanış) kaydedilmez.
+                var pushed = (Convert.ToString(e.Value) ?? string.Empty).Trim();
+                var confirmed = _confirmedBrand;
+                _confirmedBrand = null;
+                if (confirmed is null || !string.Equals(pushed, confirmed, StringComparison.Ordinal))
                 {
-                    _discardBrandEdit = false;
                     _grid.InvalidateCell(e.ColumnIndex, e.RowIndex);
                     return;
                 }
 
-                SetManualBrand(_visibleItems[e.RowIndex], Convert.ToString(e.Value) ?? string.Empty);
+                SetManualBrand(_visibleItems[e.RowIndex], pushed);
                 return;
             }
 
@@ -488,6 +509,15 @@ public partial class Form1 : Form
         AddGridColumn("Birim", nameof(MaterialItem.Unit), 8);
         AddGridColumn("Proje / Liste", nameof(MaterialItem.Project), 28);
         ConfigureBrandEditing();
+        _grid.SelectionChanged += (_, _) => UpdateDeleteButton();
+        _grid.KeyDown += (_, e) =>
+        {
+            if (e.KeyCode == Keys.Delete && !_grid.IsCurrentCellInEditMode)
+            {
+                e.Handled = true;
+                DeleteItems();
+            }
+        };
         _grid.ColumnHeaderMouseClick += (_, e) =>
         {
             if (e.ColumnIndex == 0)
@@ -525,7 +555,7 @@ public partial class Form1 : Form
 
         _grid.CellBeginEdit += (_, e) =>
         {
-            _discardBrandEdit = false;
+            _confirmedBrand = null;
             if (e.ColumnIndex == BrandColumnIndex && !CanEditBrand(e.RowIndex))
             {
                 e.Cancel = true;
@@ -554,14 +584,15 @@ public partial class Form1 : Form
                 MessageBoxButtons.YesNoCancel,
                 MessageBoxIcon.Question,
                 MessageBoxDefaultButton.Button2);
-            if (answer == DialogResult.No)
+            if (answer == DialogResult.Yes)
+            {
+                _confirmedBrand = text; // yalnız onaylanan metin kaydedilir (CellValuePushed)
+            }
+            else if (answer == DialogResult.No)
             {
                 e.Cancel = true; // yazmaya devam: düzeltip tekrar Enter
             }
-            else if (answer == DialogResult.Cancel)
-            {
-                _discardBrandEdit = true; // vazgeç: yazılan atılır, "Bilinmiyor" kalır
-            }
+            // İptal: onay yok → yazılan atılır, "Bilinmiyor" kalır.
         };
         _grid.CellClick += (_, e) =>
         {
@@ -677,7 +708,7 @@ public partial class Form1 : Form
 
     private void SetManualBrand(MaterialItem item, string text)
     {
-        var key = item.BrandKey;
+        var key = item.ItemKey;
         if (key.Length == 0)
         {
             _statusLabel.Text = "Bu satırın kodu ve adı boş olduğu için marka kaydedilemedi.";
@@ -699,7 +730,7 @@ public partial class Form1 : Form
             UpdatedAt = DateTime.Now
         };
 
-        foreach (var target in _items.Where(other => other.BrandKey == key).Append(item).Distinct())
+        foreach (var target in _items.Where(other => other.ItemKey == key).Append(item).Distinct())
         {
             ApplyBrand(target, brand);
         }
@@ -758,41 +789,19 @@ public partial class Form1 : Form
         string path, List<MaterialItem> items)
     {
         var overrides = new Dictionary<string, BrandOverride>(StringComparer.Ordinal);
-        string? error = null;
-        if (File.Exists(path))
+        var file = ReadUserFile<BrandOverrideFile>(path, "Marka düzeltmeleri", out var error);
+        foreach (var (key, value) in file?.Overrides ?? [])
         {
-            try
+            if (!string.IsNullOrWhiteSpace(key) && !IsUnknownBrand(value?.Brand))
             {
-                var file = JsonSerializer.Deserialize<BrandOverrideFile>(File.ReadAllText(path));
-                foreach (var (key, value) in file?.Overrides ?? [])
-                {
-                    if (!string.IsNullOrWhiteSpace(key) && !IsUnknownBrand(value?.Brand))
-                    {
-                        overrides[key] = value!;
-                    }
-                }
-            }
-            catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
-            {
-                // Bozuk dosyanın üstüne yazıp elle girilenleri kaybetmemek için kenara al.
-                var backup = Path.ChangeExtension(path, $".bozuk-{DateTime.Now:yyyyMMdd-HHmmss}.json");
-                try
-                {
-                    File.Move(path, backup);
-                }
-                catch (Exception moveError) when (moveError is IOException or UnauthorizedAccessException)
-                {
-                    backup = path;
-                }
-
-                error = $"Marka düzeltmeleri okunamadı, dosya kenara alındı ({backup}): {ex.Message}";
+                overrides[key] = value!;
             }
         }
 
         var applied = 0;
         foreach (var item in items)
         {
-            if (overrides.TryGetValue(item.BrandKey, out var entry))
+            if (overrides.TryGetValue(item.ItemKey, out var entry))
             {
                 ApplyBrand(item, entry.Brand.Trim());
                 applied++;
@@ -802,27 +811,175 @@ public partial class Form1 : Form
         return (overrides, applied, error);
     }
 
-    private void SaveBrandOverrides()
+    private void SaveBrandOverrides() =>
+        WriteUserFile(_brandOverridesPath, new BrandOverrideFile
+        {
+            Version = 1,
+            Overrides = _brandOverrides
+                .OrderBy(pair => pair.Key, StringComparer.Ordinal)
+                .ToDictionary(pair => pair.Key, pair => pair.Value)
+        });
+
+    // Listeden silinen malzemeler: Excel'e dokunulmaz, her yüklemede listeden çıkarılır.
+    private static (Dictionary<string, DeletedItem> Deleted, int Removed, string? Error) LoadDeletedItems(
+        string path, List<MaterialItem> items)
     {
-        var directory = Path.GetDirectoryName(_brandOverridesPath)
-            ?? throw new InvalidOperationException("Marka düzeltmeleri klasörü belirlenemedi.");
+        var deleted = new Dictionary<string, DeletedItem>(StringComparer.Ordinal);
+        var file = ReadUserFile<DeletedItemFile>(path, "Silinen malzemeler", out var error);
+        foreach (var (key, value) in file?.Items ?? [])
+        {
+            if (!string.IsNullOrWhiteSpace(key) && value is not null)
+            {
+                deleted[key] = value;
+            }
+        }
+
+        var removed = deleted.Count == 0 ? 0 : items.RemoveAll(item => deleted.ContainsKey(item.ItemKey));
+        return (deleted, removed, error);
+    }
+
+    private void SaveDeletedItems() =>
+        WriteUserFile(_deletedItemsPath, new DeletedItemFile
+        {
+            Version = 1,
+            Items = _deletedItems
+                .OrderBy(pair => pair.Key, StringComparer.Ordinal)
+                .ToDictionary(pair => pair.Key, pair => pair.Value)
+        });
+
+    private void DeleteItems()
+    {
+        if (_isLoading || _items.Count == 0)
+        {
+            return;
+        }
+
+        if (_grid.IsCurrentCellInEditMode && !_grid.EndEdit())
+        {
+            _grid.CancelEdit();
+            _grid.EndEdit();
+        }
+
+        // İşaretli (Seç) malzemeler; işaretli yoksa listede seçili satırlar.
+        var targets = _selectedItems.Count > 0
+            ? _selectedItems.ToList()
+            : _grid.SelectedRows.Cast<DataGridViewRow>()
+                .Select(row => row.Index)
+                .Where(index => index >= 0 && index < _visibleItems.Count)
+                .OrderBy(index => index)
+                .Select(index => _visibleItems[index])
+                .ToList();
+        if (targets.Count == 0)
+        {
+            _statusLabel.Text = "Silmek için malzemeyi işaretleyin ya da satırını seçin.";
+            return;
+        }
+
+        var preview = string.Join(Environment.NewLine,
+            targets.Take(8).Select(item => $"• {item.Material}  ({item.Code})"));
+        if (targets.Count > 8)
+        {
+            preview += $"{Environment.NewLine}... ve {targets.Count - 8} malzeme daha";
+        }
+
+        var answer = MessageBox.Show(
+            this,
+            $"{targets.Count} malzeme listeden silinsin mi?\r\n\r\n{preview}\r\n\r\n" +
+            "Silinenler bir daha listede görünmez. Depo Excel dosyalarına dokunulmaz.",
+            "Malzeme sil",
+            MessageBoxButtons.YesNo,
+            MessageBoxIcon.Warning,
+            MessageBoxDefaultButton.Button2);
+        if (answer != DialogResult.Yes)
+        {
+            return;
+        }
+
+        var keys = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var item in targets)
+        {
+            if (item.ItemKey.Length == 0)
+            {
+                continue;
+            }
+
+            keys.Add(item.ItemKey);
+            _deletedItems[item.ItemKey] = new DeletedItem
+            {
+                Code = item.Code,
+                Material = item.Material,
+                Brand = item.Brand,
+                DeletedAt = DateTime.Now
+            };
+        }
+
+        var targetSet = targets.ToHashSet();
+        var removed = _items.RemoveAll(item => targetSet.Contains(item) || keys.Contains(item.ItemKey));
+        _selectedItems.RemoveWhere(item => targetSet.Contains(item) || keys.Contains(item.ItemKey));
+        foreach (var item in targetSet)
+        {
+            item.IsSelected = false;
+        }
+
+        var culture = CultureInfo.GetCultureInfo("tr-TR");
+        try
+        {
+            SaveDeletedItems();
+            _statusLabel.Text = $"{removed.ToString("N0", culture)} malzeme listeden silindi.";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _statusLabel.Text = $"Malzeme listeden çıktı ama silme kaydedilemedi ({_deletedItemsPath}): {ex.Message}";
+        }
+
+        Text = $"Ürün Bulma ve Proje Listesi - {_items.Count.ToString("N0", culture)} ürün";
+        _grid.ClearSelection();
+        ApplyFilters();
+    }
+
+    private static T? ReadUserFile<T>(string path, string label, out string? error) where T : class
+    {
+        error = null;
+        if (!File.Exists(path))
+        {
+            return null;
+        }
+
+        try
+        {
+            return JsonSerializer.Deserialize<T>(File.ReadAllText(path));
+        }
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
+        {
+            // Bozuk dosyanın üstüne yazıp kayıtları kaybetmemek için kenara al.
+            var backup = Path.ChangeExtension(path, $".bozuk-{DateTime.Now:yyyyMMdd-HHmmss}.json");
+            try
+            {
+                File.Move(path, backup);
+            }
+            catch (Exception moveError) when (moveError is IOException or UnauthorizedAccessException)
+            {
+                backup = path;
+            }
+
+            error = $"{label} okunamadı, dosya kenara alındı ({backup}): {ex.Message}";
+            return null;
+        }
+    }
+
+    private static void WriteUserFile<T>(string path, T value)
+    {
+        var directory = Path.GetDirectoryName(path)
+            ?? throw new InvalidOperationException($"Klasör belirlenemedi: {path}");
         Directory.CreateDirectory(directory);
-        var json = JsonSerializer.Serialize(
-            new BrandOverrideFile
-            {
-                Version = 1,
-                Overrides = _brandOverrides
-                    .OrderBy(pair => pair.Key, StringComparer.Ordinal)
-                    .ToDictionary(pair => pair.Key, pair => pair.Value)
-            },
-            new JsonSerializerOptions
-            {
-                WriteIndented = true,
-                Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
-            });
-        var temporaryPath = _brandOverridesPath + ".tmp";
+        var json = JsonSerializer.Serialize(value, new JsonSerializerOptions
+        {
+            WriteIndented = true,
+            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+        });
+        var temporaryPath = path + ".tmp";
         File.WriteAllText(temporaryPath, json, new UTF8Encoding(false));
-        File.Move(temporaryPath, _brandOverridesPath, true);
+        File.Move(temporaryPath, path, true);
     }
 
     private async void LoadDepotLists()
@@ -846,6 +1003,13 @@ public partial class Form1 : Form
             UseWaitCursor = true;
             _statusLabel.Text = "Depo malzeme dosyaları okunuyor...";
             var (loadedItems, fileErrors, loadedFromCache) = await LoadMaterialDataAsync();
+            var deletedPath = _deletedItemsPath;
+            var deletedItems = await Task.Run(() => LoadDeletedItems(deletedPath, loadedItems));
+            if (deletedItems.Error is not null)
+            {
+                fileErrors.Add(deletedItems.Error);
+            }
+
             var overridesPath = _brandOverridesPath;
             var brandOverrides = await Task.Run(() => LoadBrandOverrides(overridesPath, loadedItems));
             if (brandOverrides.Error is not null)
@@ -860,6 +1024,7 @@ public partial class Form1 : Form
             }
 
             _brandOverrides = brandOverrides.Overrides;
+            _deletedItems = deletedItems.Deleted;
             _items = loadedItems;
             _selectedItems.Clear();
             _hasStockCardItems = loadedItems.Any(item => item.IsStockCardRecord);
@@ -875,6 +1040,11 @@ public partial class Form1 : Form
             if (brandOverrides.Applied > 0)
             {
                 _statusLabel.Text += $" Elle girilen marka: {brandOverrides.Applied.ToString("N0", culture)}.";
+            }
+
+            if (deletedItems.Removed > 0)
+            {
+                _statusLabel.Text += $" Listeden silinmiş: {deletedItems.Removed.ToString("N0", culture)}.";
             }
 
             if (fileErrors.Count > 0)
@@ -911,6 +1081,7 @@ public partial class Form1 : Form
             if (!IsDisposed)
             {
                 UseWaitCursor = false;
+                UpdateDeleteButton();
             }
         }
     }
@@ -1246,6 +1417,15 @@ public partial class Form1 : Form
         _selectionLabel.Text = $"{selectedCount} seçildi";
         _exportButton.Enabled = selectedCount > 0;
         _clearSelectionsButton.Enabled = selectedCount > 0;
+        UpdateDeleteButton();
+    }
+
+    private void UpdateDeleteButton()
+    {
+        var marked = _selectedItems.Count;
+        _deleteButton.Text = marked > 0 ? $"İşaretlileri Sil ({marked})" : "Seçili Satırı Sil";
+        _deleteButton.Enabled = !_isLoading && _items.Count > 0 &&
+                                (marked > 0 || _grid.SelectedRows.Count > 0);
     }
 
     private void SelectVisibleItems()
@@ -2704,6 +2884,20 @@ public partial class Form1 : Form
         public DateTime UpdatedAt { get; set; }
     }
 
+    private sealed class DeletedItemFile
+    {
+        public int Version { get; set; }
+        public Dictionary<string, DeletedItem> Items { get; set; } = [];
+    }
+
+    private sealed class DeletedItem
+    {
+        public string Code { get; set; } = string.Empty;
+        public string Material { get; set; } = string.Empty;
+        public string Brand { get; set; } = string.Empty;
+        public DateTime DeletedAt { get; set; }
+    }
+
     private sealed class MaterialItem
     {
         public MaterialItem()
@@ -2736,11 +2930,11 @@ public partial class Form1 : Form
 
         // Elle girilen markanın hangi ürüne ait olduğu: önce stok kodu, kod yoksa malzeme adı.
         [JsonIgnore]
-        public string BrandKey => _brandKey ??= CreateBrandKey();
+        public string ItemKey => _itemKey ??= CreateItemKey();
 
-        private string? _brandKey;
+        private string? _itemKey;
 
-        private string CreateBrandKey()
+        private string CreateItemKey()
         {
             var code = NormalizeKey(Code);
             if (code.Length > 0)
