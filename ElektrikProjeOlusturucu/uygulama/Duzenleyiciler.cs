@@ -1,0 +1,555 @@
+using System.Text.Json.Nodes;
+
+namespace ElektrikProjeOlusturucu;
+
+public enum Tur { Metin, CokSatir, Secim, Onay }
+
+/// <summary>Bir form alanı veya tablo sütunu: JSON anahtarı, görünen başlık, tür.</summary>
+public sealed record Alan(string Anahtar, string Baslik, Tur Tur = Tur.Metin, string[]? Secenekler = null, int Genislik = 110);
+
+public interface IDuzenleyici
+{
+    void Kaydet();
+    event EventHandler? Degisti;
+}
+
+/// <summary>Bir JSON nesnesinin alanlarını iki sütunlu formda düzenler (değişiklik anında yazılır).</summary>
+public sealed class FormDuzenleyici : GroupBox, IDuzenleyici
+{
+    public event EventHandler? Degisti;
+
+    public FormDuzenleyici(string baslik, JsonObject hedef, IReadOnlyList<Alan> alanlar, int sutun = 2)
+    {
+        Text = baslik;
+        Dock = DockStyle.Top;
+        Padding = new Padding(8, 6, 8, 6);
+        var t = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = sutun * 2 };
+        for (int c = 0; c < sutun; c++)
+        {
+            t.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 150));
+            t.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f / sutun));
+        }
+        int col = 0, row = 0, yukseklik = 0;
+        void YeniSatir(int h) { t.RowStyles.Add(new RowStyle(SizeType.Absolute, h)); yukseklik += h; }
+        YeniSatir(30);
+        foreach (var a in alanlar)
+        {
+            bool genis = a.Tur == Tur.CokSatir;
+            if (genis && col != 0) { row++; col = 0; YeniSatir(30); }
+            if (genis) { t.RowStyles[row].Height = 62; yukseklik += 32; }
+            var lbl = new Label { Text = a.Baslik, AutoSize = false, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft };
+            Control k;
+            switch (a.Tur)
+            {
+                case Tur.Onay:
+                    var cb = new CheckBox { Checked = J.Bool(hedef, a.Anahtar), Dock = DockStyle.Fill };
+                    cb.CheckedChanged += (_, _) => { hedef[a.Anahtar] = cb.Checked; Degisti?.Invoke(this, EventArgs.Empty); };
+                    k = cb;
+                    break;
+                case Tur.Secim:
+                    var cmb = new ComboBox { Dock = DockStyle.Fill, DropDownStyle = ComboBoxStyle.DropDown };
+                    cmb.Items.AddRange(a.Secenekler ?? Array.Empty<string>());
+                    cmb.Text = J.Oku(hedef, a.Anahtar);
+                    cmb.TextChanged += (_, _) => { hedef[a.Anahtar] = cmb.Text; Degisti?.Invoke(this, EventArgs.Empty); };
+                    k = cmb;
+                    break;
+                default:
+                    var tb = new TextBox { Dock = DockStyle.Fill, Text = J.Oku(hedef, a.Anahtar), Multiline = genis, ScrollBars = genis ? ScrollBars.Vertical : ScrollBars.None };
+                    tb.TextChanged += (_, _) => { hedef[a.Anahtar] = tb.Text; Degisti?.Invoke(this, EventArgs.Empty); };
+                    k = tb;
+                    break;
+            }
+            t.Controls.Add(lbl, col * 2, row);
+            t.Controls.Add(k, col * 2 + 1, row);
+            if (genis) { t.SetColumnSpan(k, sutun * 2 - 1); col = sutun; }
+            else col++;
+            if (col >= sutun) { col = 0; row++; YeniSatir(30); }
+        }
+        t.RowCount = t.RowStyles.Count;
+        Controls.Add(t);
+        Height = yukseklik + 30;
+    }
+
+    public void Kaydet() { }
+}
+
+/// <summary>Bir JSON dizisini tablo olarak düzenler. Excel'den kopyala-yapıştır desteklenir.</summary>
+public sealed class TabloDuzenleyici : GroupBox, IDuzenleyici
+{
+    readonly JsonObject _ebeveyn;
+    readonly string _anahtar;
+    readonly Alan[] _sutunlar;
+    public DataGridView Izgara { get; } = new();
+    public event EventHandler? Degisti;
+
+    public TabloDuzenleyici(string baslik, JsonObject ebeveyn, string anahtar, Alan[] sutunlar, int yukseklik = 300, string? aciklama = null)
+    {
+        _ebeveyn = ebeveyn; _anahtar = anahtar; _sutunlar = sutunlar;
+        Text = baslik;
+        Dock = DockStyle.Top;
+        Height = yukseklik;
+        Padding = new Padding(6);
+
+        var arac = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 32, WrapContents = false };
+        Button Dugme(string metin, Action is_)
+        {
+            var b = new Button { Text = metin, AutoSize = true, Height = 26, Margin = new Padding(0, 2, 4, 2) };
+            b.Click += (_, _) => is_();
+            arac.Controls.Add(b);
+            return b;
+        }
+        Dugme("+ Satır ekle", () => { int i = Izgara.Rows.Count - (Izgara.AllowUserToAddRows ? 1 : 0); Izgara.Rows.Insert(i, 1); Sec(i); Bildir(); });
+        Dugme("Araya ekle", () => { int i = Izgara.CurrentCell?.RowIndex ?? 0; if (i < 0) i = 0; Izgara.Rows.Insert(Math.Min(i, Izgara.Rows.Count - 1), 1); Sec(i); Bildir(); });
+        Dugme("Sil", SatirSil);
+        Dugme("▲", () => Tasi(-1));
+        Dugme("▼", () => Tasi(1));
+        arac.Controls.Add(new Label { Text = aciklama ?? "İpucu: Excel'den satırları kopyalayıp bir hücreye tıklayıp Ctrl+V ile yapıştırabilirsiniz.", AutoSize = true, ForeColor = Color.DimGray, Padding = new Padding(8, 7, 0, 0) });
+
+        var g = Izgara;
+        g.Dock = DockStyle.Fill;
+        g.AllowUserToAddRows = true;
+        g.AllowUserToDeleteRows = true;
+        g.AllowUserToResizeRows = false;
+        g.SelectionMode = DataGridViewSelectionMode.RowHeaderSelect;
+        g.RowHeadersWidth = 30;
+        g.BackgroundColor = SystemColors.Window;
+        g.BorderStyle = BorderStyle.FixedSingle;
+        g.EditMode = DataGridViewEditMode.EditOnKeystrokeOrF2;
+        g.ClipboardCopyMode = DataGridViewClipboardCopyMode.EnableWithoutHeaderText;
+        g.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+        g.AlternatingRowsDefaultCellStyle.BackColor = Color.FromArgb(247, 248, 250);
+        foreach (var a in sutunlar)
+        {
+            DataGridViewColumn c = a.Tur switch
+            {
+                Tur.Onay => new DataGridViewCheckBoxColumn(),
+                Tur.Secim => new DataGridViewComboBoxColumn { FlatStyle = FlatStyle.Flat, DisplayStyle = DataGridViewComboBoxDisplayStyle.ComboBox },
+                _ => new DataGridViewTextBoxColumn()
+            };
+            if (c is DataGridViewComboBoxColumn cc) { cc.Items.Add(""); foreach (var s in a.Secenekler ?? Array.Empty<string>()) if (s != "") cc.Items.Add(s); }
+            c.Name = a.Anahtar;
+            c.HeaderText = a.Baslik;
+            c.Width = a.Genislik;
+            c.SortMode = DataGridViewColumnSortMode.NotSortable;
+            g.Columns.Add(c);
+        }
+        Yukle();
+        g.CellValueChanged += (_, _) => Bildir();
+        g.RowsRemoved += (_, _) => Bildir();
+        g.UserAddedRow += (_, _) => Bildir();
+        g.CurrentCellDirtyStateChanged += (_, _) => { if (g.CurrentCell is DataGridViewCheckBoxCell or DataGridViewComboBoxCell) g.CommitEdit(DataGridViewDataErrorContexts.Commit); };
+        g.DataError += (_, e) => e.ThrowException = false;
+        g.KeyDown += IzgaraTus;
+
+        Controls.Add(g);
+        Controls.Add(arac);
+    }
+
+    void Bildir() => Degisti?.Invoke(this, EventArgs.Empty);
+
+    void Sec(int satir)
+    {
+        if (satir < 0 || satir >= Izgara.Rows.Count || Izgara.ColumnCount == 0) return;
+        Izgara.CurrentCell = Izgara.Rows[satir].Cells[0];
+    }
+
+    object HucreDegeri(int sutun, string metin)
+    {
+        if (Izgara.Columns[sutun] is DataGridViewCheckBoxColumn) return metin.Trim() is "1" or "true" or "evet" or "x" or "X" or "Evet";
+        if (Izgara.Columns[sutun] is DataGridViewComboBoxColumn cc && !cc.Items.Contains(metin)) cc.Items.Add(metin);
+        return metin;
+    }
+
+    void Yukle()
+    {
+        Izgara.Rows.Clear();
+        foreach (var n in J.Dizi(_ebeveyn, _anahtar))
+        {
+            if (n is not JsonObject o) continue;
+            var degerler = new object[_sutunlar.Length];
+            for (int i = 0; i < _sutunlar.Length; i++)
+                degerler[i] = _sutunlar[i].Tur == Tur.Onay ? J.Bool(o, _sutunlar[i].Anahtar) : HucreDegeri(i, J.Oku(o, _sutunlar[i].Anahtar));
+            int r = Izgara.Rows.Add(degerler);
+            Izgara.Rows[r].Tag = o;
+        }
+    }
+
+    public JsonObject SatirNesnesi(DataGridViewRow r)
+    {
+        if (r.Tag is JsonObject o) return o;
+        o = new JsonObject();
+        r.Tag = o;
+        return o;
+    }
+
+    public void Kaydet()
+    {
+        if (Izgara.IsCurrentCellInEditMode) Izgara.EndEdit();
+        var yeni = new JsonArray();
+        foreach (DataGridViewRow r in Izgara.Rows)
+        {
+            if (r.IsNewRow) continue;
+            var o = r.Tag is JsonObject eski ? (JsonObject)eski.DeepClone() : new JsonObject();
+            bool bos = true;
+            for (int i = 0; i < _sutunlar.Length; i++)
+            {
+                var a = _sutunlar[i];
+                var v = r.Cells[i].Value;
+                if (a.Tur == Tur.Onay)
+                {
+                    bool b = v is bool bb && bb;
+                    o[a.Anahtar] = b;
+                    if (b) bos = false;
+                }
+                else
+                {
+                    var s = Convert.ToString(v) ?? "";
+                    o[a.Anahtar] = s;
+                    if (s.Length > 0) bos = false;
+                }
+            }
+            if (bos && r.Tag is null) continue;
+            yeni.Add(o);
+            r.Tag = o;
+        }
+        _ebeveyn[_anahtar] = yeni;
+    }
+
+    void SatirSil()
+    {
+        var satirlar = Izgara.SelectedRows.Cast<DataGridViewRow>().Where(r => !r.IsNewRow).ToList();
+        if (satirlar.Count == 0 && Izgara.CurrentCell is { } c && !Izgara.Rows[c.RowIndex].IsNewRow) satirlar.Add(Izgara.Rows[c.RowIndex]);
+        foreach (var r in satirlar) Izgara.Rows.Remove(r);
+        Bildir();
+    }
+
+    void Tasi(int yon)
+    {
+        if (Izgara.CurrentCell is null) return;
+        int i = Izgara.CurrentCell.RowIndex, j = i + yon, col = Izgara.CurrentCell.ColumnIndex;
+        int son = Izgara.Rows.Count - (Izgara.AllowUserToAddRows ? 2 : 1);
+        if (Izgara.Rows[i].IsNewRow || j < 0 || j > son) return;
+        if (Izgara.IsCurrentCellInEditMode) Izgara.EndEdit();
+        var r = Izgara.Rows[i];
+        Izgara.Rows.RemoveAt(i);
+        Izgara.Rows.Insert(j, r);
+        Izgara.CurrentCell = Izgara.Rows[j].Cells[col];
+        Bildir();
+    }
+
+    void IzgaraTus(object? sender, KeyEventArgs e)
+    {
+        if (e.Control && e.KeyCode == Keys.V)
+        {
+            Yapistir();
+            e.Handled = true;
+        }
+        else if (e.KeyCode == Keys.Delete && Izgara.SelectedRows.Count == 0 && !Izgara.IsCurrentCellInEditMode)
+        {
+            foreach (DataGridViewCell c in Izgara.SelectedCells)
+                if (c.OwningRow is { IsNewRow: false } && !c.ReadOnly) c.Value = c is DataGridViewCheckBoxCell ? false : "";
+            e.Handled = true;
+        }
+    }
+
+    void Yapistir()
+    {
+        var metin = Clipboard.GetText();
+        if (string.IsNullOrEmpty(metin)) return;
+        var satirlar = metin.Replace("\r\n", "\n").TrimEnd('\n').Split('\n');
+        int r0 = Math.Max(0, Izgara.CurrentCell?.RowIndex ?? 0), c0 = Math.Max(0, Izgara.CurrentCell?.ColumnIndex ?? 0);
+        for (int i = 0; i < satirlar.Length; i++)
+        {
+            int r = r0 + i;
+            while (r >= Izgara.Rows.Count - (Izgara.AllowUserToAddRows ? 1 : 0)) Izgara.Rows.Insert(Izgara.Rows.Count - (Izgara.AllowUserToAddRows ? 1 : 0), 1);
+            var hucreler = satirlar[i].Split('\t');
+            for (int j = 0; j < hucreler.Length && c0 + j < Izgara.ColumnCount; j++)
+                if (!Izgara.Columns[c0 + j].ReadOnly) Izgara.Rows[r].Cells[c0 + j].Value = HucreDegeri(c0 + j, hucreler[j]);
+        }
+        Bildir();
+    }
+}
+
+/// <summary>Metin listesi (her satır bir madde).</summary>
+public sealed class ListeDuzenleyici : GroupBox, IDuzenleyici
+{
+    public event EventHandler? Degisti;
+
+    public ListeDuzenleyici(string baslik, JsonObject ebeveyn, string anahtar, int yukseklik = 220, string? aciklama = null)
+    {
+        Text = baslik;
+        Dock = DockStyle.Top;
+        Height = yukseklik;
+        Padding = new Padding(8, 6, 8, 8);
+        var tb = new TextBox { Dock = DockStyle.Fill, Multiline = true, ScrollBars = ScrollBars.Vertical, AcceptsReturn = true, WordWrap = true };
+        tb.Lines = J.Dizi(ebeveyn, anahtar).Select(n => n?.ToString() ?? "").ToArray();
+        tb.TextChanged += (_, _) =>
+        {
+            var a = new JsonArray();
+            foreach (var s in tb.Lines) if (s.Trim().Length > 0) a.Add(s.Trim());
+            ebeveyn[anahtar] = a;
+            Degisti?.Invoke(this, EventArgs.Empty);
+        };
+        Controls.Add(tb);
+        if (aciklama != null) Controls.Add(new Label { Text = aciklama, Dock = DockStyle.Top, Height = 22, ForeColor = Color.DimGray });
+    }
+
+    public void Kaydet() { }
+}
+
+/// <summary>Uzak G/Ç modülleri ve seçili modülün 16 biti.</summary>
+public sealed class UzakDuzenleyici : Panel, IDuzenleyici
+{
+    readonly TabloDuzenleyici _moduller;
+    readonly DataGridView _bitler = new();
+    bool _yukleniyor;
+    public event EventHandler? Degisti;
+
+    public UzakDuzenleyici(JsonObject proje)
+    {
+        Dock = DockStyle.Top;
+        Height = 760;
+        _moduller = new TabloDuzenleyici("Uzak giriş modülleri (her modül bir şema sayfası)", proje, "remote", new[]
+        {
+            new Alan("word", "Veri kelimesi", Genislik: 80), new Alan("modul", "Modül BMK", Genislik: 80), new Alan("tip", "Tip", Genislik: 100),
+            new Alan("baglanti", "Bağlantı açıklaması", Genislik: 170), new Alan("master", "Bağlı olduğu modül", Genislik: 90), new Alan("port", "Port", Genislik: 45),
+            new Alan("kablo", "Kablo", Genislik: 60), new Alan("kabloTip", "Kablo tipi", Genislik: 130),
+            new Alan("kanal", "Kanal adı", Tur.Secim, new[] { "ch", "m12" }, 70), new Alan("bg", "Sensör no öneki", Genislik: 70),
+            new Alan("silindirTip", "Silindir sensörü tipi", Genislik: 110), new Alan("not", "Sayfa notu", Genislik: 220)
+        }, 300, "Modülü seçin, bitlerini aşağıda yazın. 'Bağlı olduğu modül' valf adasındaki master modülün BMK'sıdır (ör. -A4.2).");
+        _moduller.Degisti += (_, _) => Degisti?.Invoke(this, EventArgs.Empty);
+
+        var grup = new GroupBox { Text = "Seçili modülün girişleri (16 bit)", Dock = DockStyle.Top, Height = 450, Padding = new Padding(6) };
+        var b = _bitler;
+        b.Dock = DockStyle.Fill;
+        b.AllowUserToAddRows = false;
+        b.AllowUserToDeleteRows = false;
+        b.RowHeadersVisible = false;
+        b.BackgroundColor = SystemColors.Window;
+        b.EditMode = DataGridViewEditMode.EditOnKeystrokeOrF2;
+        b.Columns.Add(new DataGridViewTextBoxColumn { Name = "bit", HeaderText = "Bit", Width = 90, ReadOnly = true });
+        b.Columns.Add(new DataGridViewTextBoxColumn { Name = "aciklama", HeaderText = "Açıklama (boş = yedek)", Width = 360 });
+        b.Columns.Add(new DataGridViewCheckBoxColumn { Name = "silindir", HeaderText = "Silindir sensörü", Width = 110 });
+        b.CurrentCellDirtyStateChanged += (_, _) => { if (b.CurrentCell is DataGridViewCheckBoxCell) b.CommitEdit(DataGridViewDataErrorContexts.Commit); };
+        b.CellValueChanged += (_, _) => BitleriYaz();
+        b.KeyDown += (_, e) =>
+        {
+            if (!(e.Control && e.KeyCode == Keys.V) || b.CurrentCell is null) return;
+            var satirlar = Clipboard.GetText().Replace("\r\n", "\n").TrimEnd('\n').Split('\n');
+            for (int i = 0; i < satirlar.Length && b.CurrentCell.RowIndex + i < b.Rows.Count; i++)
+                b.Rows[b.CurrentCell.RowIndex + i].Cells[1].Value = satirlar[i].Split('\t')[0];
+            e.Handled = true;
+        };
+        grup.Controls.Add(b);
+
+        _moduller.Izgara.CurrentCellChanged += (_, _) => BitleriYukle();
+        Controls.Add(grup);
+        Controls.Add(_moduller);
+        BitleriYukle();
+    }
+
+    DataGridViewRow? SeciliModul()
+    {
+        var c = _moduller.Izgara.CurrentCell;
+        if (c is null) return null;
+        var r = _moduller.Izgara.Rows[c.RowIndex];
+        return r.IsNewRow ? null : r;
+    }
+
+    void BitleriYukle()
+    {
+        _yukleniyor = true;
+        _bitler.Rows.Clear();
+        var r = SeciliModul();
+        if (r != null)
+        {
+            var o = _moduller.SatirNesnesi(r);
+            var word = Convert.ToString(r.Cells["word"].Value) ?? "";
+            var bits = o["bits"] as JsonArray;
+            var sil = (o["silindir"] as JsonArray ?? new JsonArray()).Select(n => int.TryParse(n?.ToString(), out var v) ? v : -1).ToHashSet();
+            for (int i = 0; i < 16; i++)
+                _bitler.Rows.Add(word + "." + i, bits != null && i < bits.Count ? bits[i]?.ToString() ?? "" : "", sil.Contains(i));
+        }
+        _bitler.Enabled = r != null;
+        _yukleniyor = false;
+    }
+
+    void BitleriYaz()
+    {
+        if (_yukleniyor) return;
+        var r = SeciliModul();
+        if (r is null) return;
+        var o = _moduller.SatirNesnesi(r);
+        var bits = new JsonArray();
+        var sil = new JsonArray();
+        for (int i = 0; i < _bitler.Rows.Count; i++)
+        {
+            bits.Add(Convert.ToString(_bitler.Rows[i].Cells[1].Value) ?? "");
+            if (_bitler.Rows[i].Cells[2].Value is true) sil.Add(i);
+        }
+        o["bits"] = bits;
+        o["silindir"] = sil;
+        Degisti?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void Kaydet() => _moduller.Kaydet();
+}
+
+/// <summary>Makine görselleri: proje klasörüne kopyalanır, şemada ayrı sayfa olur.</summary>
+public sealed class GorselDuzenleyici : Panel, IDuzenleyici
+{
+    readonly JsonObject _proje;
+    readonly Func<string?> _klasor;
+    readonly ListBox _liste = new() { Dock = DockStyle.Fill, IntegralHeight = false };
+    readonly PictureBox _resim = new() { Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.Zoom, BorderStyle = BorderStyle.FixedSingle, BackColor = Color.White };
+    readonly TextBox _aciklama = new() { Dock = DockStyle.Fill };
+    readonly TextBox _yer = new() { Dock = DockStyle.Fill };
+    bool _yukleniyor;
+    public event EventHandler? Degisti;
+
+    JsonArray Dizi => J.Dizi(_proje, "gorseller");
+
+    public GorselDuzenleyici(JsonObject proje, Func<string?> projeKlasoru)
+    {
+        _proje = proje; _klasor = projeKlasoru;
+        Dock = DockStyle.Top;
+        Height = 620;
+        var sol = new Panel { Dock = DockStyle.Left, Width = 330, Padding = new Padding(0, 0, 8, 0) };
+        var arac = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 36, WrapContents = false };
+        void Dugme(string t, Action a) { var b = new Button { Text = t, AutoSize = t.Length > 1, Width = 36 }; b.Click += (_, _) => a(); arac.Controls.Add(b); }
+        Dugme("Görsel ekle…", Ekle);
+        Dugme("Kaldır", Kaldir);
+        Dugme("▲", () => Tasi(-1));
+        Dugme("▼", () => Tasi(1));
+        sol.Controls.Add(_liste);
+        sol.Controls.Add(arac);
+        sol.Controls.Add(new Label { Dock = DockStyle.Top, Height = 54, ForeColor = Color.DimGray, Text = "Her görsel şemada ayrı bir sayfa olur (A3, açıklamasıyla). Dosyalar proje klasöründeki 'gorseller' klasörüne kopyalanır." });
+
+        var sag = new Panel { Dock = DockStyle.Fill };
+        var form = new TableLayoutPanel { Dock = DockStyle.Bottom, Height = 64, ColumnCount = 2 };
+        form.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 120));
+        form.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        form.Controls.Add(new Label { Text = "Açıklama", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft }, 0, 0);
+        form.Controls.Add(_aciklama, 1, 0);
+        form.Controls.Add(new Label { Text = "Yer kodu", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft }, 0, 1);
+        form.Controls.Add(_yer, 1, 1);
+        sag.Controls.Add(_resim);
+        sag.Controls.Add(form);
+        Controls.Add(sag);
+        Controls.Add(sol);
+
+        _liste.SelectedIndexChanged += (_, _) => Goster();
+        _aciklama.TextChanged += (_, _) => AlanYaz("aciklama", _aciklama.Text);
+        _yer.TextChanged += (_, _) => AlanYaz("yer", _yer.Text);
+        Listele(0);
+    }
+
+    void Listele(int sec)
+    {
+        _liste.Items.Clear();
+        foreach (var g in Dizi.OfType<JsonObject>())
+        {
+            var a = J.Oku(g, "aciklama");
+            _liste.Items.Add(a.Length > 0 ? a : Path.GetFileName(J.Oku(g, "dosya")));
+        }
+        if (_liste.Items.Count > 0) _liste.SelectedIndex = Math.Clamp(sec, 0, _liste.Items.Count - 1);
+        else Goster();
+    }
+
+    JsonObject? Secili => _liste.SelectedIndex >= 0 && _liste.SelectedIndex < Dizi.Count ? Dizi[_liste.SelectedIndex] as JsonObject : null;
+
+    void Goster()
+    {
+        _yukleniyor = true;
+        var g = Secili;
+        _aciklama.Text = J.Oku(g, "aciklama");
+        _yer.Text = J.Oku(g, "yer");
+        _aciklama.Enabled = _yer.Enabled = g != null;
+        var eski = _resim.Image;
+        _resim.Image = null;
+        eski?.Dispose();
+        var yol = g is null ? null : TamYol(J.Oku(g, "dosya"));
+        if (yol != null && File.Exists(yol))
+        {
+            try
+            {
+                using var fs = File.OpenRead(yol);
+                using var img = Image.FromStream(fs);
+                _resim.Image = new Bitmap(img);
+            }
+            catch { }
+        }
+        _yukleniyor = false;
+    }
+
+    string? TamYol(string rel)
+    {
+        if (rel.Length == 0) return null;
+        if (Path.IsPathRooted(rel)) return rel;
+        var k = _klasor();
+        return k is null ? null : Path.Combine(k, rel.Replace('/', Path.DirectorySeparatorChar));
+    }
+
+    void AlanYaz(string k, string v)
+    {
+        if (_yukleniyor || Secili is not { } g) return;
+        g[k] = v;
+        if (k == "aciklama" && _liste.SelectedIndex >= 0)
+        {
+            _yukleniyor = true;
+            _liste.Items[_liste.SelectedIndex] = v.Length > 0 ? v : Path.GetFileName(J.Oku(g, "dosya"));
+            _yukleniyor = false;
+        }
+        Degisti?.Invoke(this, EventArgs.Empty);
+    }
+
+    void Ekle()
+    {
+        var k = _klasor();
+        if (k is null)
+        {
+            MessageBox.Show(FindForm(), "Görsel eklemeden önce projeyi kaydedin (görseller proje klasörüne kopyalanır).", "Makine görselleri", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+        using var d = new OpenFileDialog { Multiselect = true, Filter = "Resimler|*.jpg;*.jpeg;*.png;*.bmp;*.gif|Tüm dosyalar|*.*", Title = "Makine görseli seç" };
+        if (d.ShowDialog(FindForm()) != DialogResult.OK) return;
+        var hedefKlasor = Path.Combine(k, "gorseller");
+        Directory.CreateDirectory(hedefKlasor);
+        foreach (var f in d.FileNames)
+        {
+            var ad = string.Concat(Path.GetFileNameWithoutExtension(f).Select(c => char.IsLetterOrDigit(c) || c is '-' or '_' ? c : '_'));
+            var uz = Path.GetExtension(f).ToLowerInvariant();
+            var hedef = Path.Combine(hedefKlasor, ad + uz);
+            if (!string.Equals(Path.GetFullPath(f), Path.GetFullPath(hedef), StringComparison.OrdinalIgnoreCase))
+            {
+                for (int n = 2; File.Exists(hedef); n++) hedef = Path.Combine(hedefKlasor, ad + "_" + n + uz);
+                File.Copy(f, hedef);
+            }
+            Dizi.Add(new JsonObject { ["dosya"] = "gorseller/" + Path.GetFileName(hedef), ["aciklama"] = "", ["yer"] = "+MAK" });
+        }
+        Listele(Dizi.Count - 1);
+        Degisti?.Invoke(this, EventArgs.Empty);
+    }
+
+    void Kaldir()
+    {
+        int i = _liste.SelectedIndex;
+        if (i < 0) return;
+        Dizi.RemoveAt(i);
+        Listele(i);
+        Degisti?.Invoke(this, EventArgs.Empty);
+    }
+
+    void Tasi(int yon)
+    {
+        int i = _liste.SelectedIndex, j = i + yon;
+        if (i < 0 || j < 0 || j >= Dizi.Count) return;
+        var n = Dizi[i]!;
+        Dizi.RemoveAt(i);
+        Dizi.Insert(j, n);
+        Listele(j);
+        Degisti?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void Kaydet() { }
+}

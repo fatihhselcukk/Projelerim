@@ -1,0 +1,62 @@
+{
+  "surum": 1,
+  "meta": { "proje": "", "projeNo": "", "kod": "", "belge": "Elektrik Şeması", "tarih": "", "hazirlayan": "", "kontrol": "", "onay": "", "rev": "00", "durum": "TASLAK", "revNot": "", "tesis": "=A1", "kaynaklar": "malzeme listesi ve PLC sembol tablosu" },
+  "kapak": [
+    { "baslik": "Kontrol ünitesi", "deger": "" },
+    { "baslik": "Operatör paneli", "deger": "" },
+    { "baslik": "Besleme", "deger": "230 VAC 1~ 50 Hz / 24 VDC" }
+  ],
+  "yerKodlari": [
+    { "kod": "+PANO", "aciklama": "Elektrik panosu" },
+    { "kod": "+MAK", "aciklama": "Makine üzerinde" },
+    { "kod": "+SAHA", "aciklama": "Pano dışı (fiş, kablolar)" }
+  ],
+  "telRenkleri": [
+    { "ad": "Faz L (230 VAC)", "renk": "siyah", "hex": "#111111" },
+    { "ad": "Nötr N", "renk": "mavi", "hex": "#2563eb" },
+    { "ad": "+24 VDC", "renk": "koyu mavi", "hex": "#1e3a8a" },
+    { "ad": "0 V DC", "renk": "açık mavi", "hex": "#7dd3fc" },
+    { "ad": "PLC ↔ klemens (G/Ç)", "renk": "koyu mavi", "hex": "#1e3a8a" },
+    { "ad": "Koruma PE", "renk": "sarı-yeşil", "hex": "#16a34a" }
+  ],
+  "besleme": {
+    "faz": "1", "gerilim": "230 VAC", "altBaslik": "Fiş, ana şalter, kaçak akım rölesi, sigortalar, güç kaynağı",
+    "girisBmk": "-X0", "girisSatir1": "Fiş 230 V 1~", "girisSatir2": "", "girisKablo": "-W1", "girisKabloTip": "H05VV-F 3G1,5", "girisKlemens": "-X1",
+    "anaSalterBmk": "-Q1", "anaSalterSatir1": "Ana şalter", "anaSalterSatir2": "", "anaSalterNot": "",
+    "kacakAkimBmk": "-F1", "kacakAkimSatir1": "Kaçak akım rölesi 1P+N", "kacakAkimSatir2": "16 A · IΔn 30 mA",
+    "baraNotu": "L'", "cikisKlemens": "-X5", "telGiris": "1", "telSalter": "2", "telBara": "3",
+    "not": "Tel renkleri: L siyah, N mavi, PE sarı-yeşil. Kırmızı işaretli sayılar tel (potansiyel) numarasıdır."
+  },
+  "devreler": [
+    { "sigorta": "-F2", "deger": "C6", "kutup": "1", "faz": "L1", "tip": "", "yuk": "guc", "yukBmk": "-T1", "yukSatir1": "Güç kaynağı", "yukSatir2": "24 VDC", "kablo": "", "kabloTip": "", "roleBmk": "", "roleTip": "", "tel": "4", "telRole": "" }
+  ],
+  "dc": {
+    "klemensSeri": "-X2", "peKlemens": true, "not": "",
+    "tuketiciler": [
+      { "bmk": "-A1", "satir1": "PLC", "satir2": "besleme", "satir3": "", "uc1": "24V", "uc2": "0V", "sadece0": false, "klemensNot": "-A1 PLC besleme (24V / 0V)", "ref": "" },
+      { "bmk": "-A1", "satir1": "S/S (giriş ortağı)", "satir2": "çıkış ortakları", "satir3": "", "uc1": "", "uc2": "S/S, C0", "sadece0": true, "klemensNot": "üst: yedek ; alt: -A1 S/S ve çıkış ortakları", "ref": "" },
+      { "bmk": "Saha", "satir1": "butonlar,", "satir2": "sensörler, lambalar", "satir3": "", "uc1": "+24V", "uc2": "0V", "sadece0": false, "klemensNot": "Saha: butonlar, sensörler, lambalar", "ref": "" }
+    ]
+  },
+  "guvenlik": [],
+  "plc": { "bmk": "-A1", "model": "", "girisBaslik": "dijital girişler (PNP)", "cikisBaslik": "transistör çıkışlar (PNP)", "girisOrtak": "S/S", "cikisOrtaklar": "C0", "klemensSeri": "-X3", "klemensDuzen": "cift" },
+  "plcIn": [],
+  "plcOut": [],
+  "ag": { "switchBmk": "", "switchAd": "Ethernet switch", "switchModel": "", "switchNot": "", "portSayisi": "8", "maske": "255.255.255.0", "not": "" },
+  "network": [],
+  "valfAdasi": { "bmk": "", "moduller": [], "gucPinler": [], "notlar": [] },
+  "valves": [],
+  "remote": [],
+  "klemensSerileri": [
+    { "seri": "-X1", "aciklama": "230 VAC giriş" },
+    { "seri": "-X2", "aciklama": "24 VDC dağıtım · çift katlı (üst +24 V, alt 0 V)" },
+    { "seri": "-X5", "aciklama": "230 VAC çıkışlar" },
+    { "seri": "-X3", "aciklama": "PLC G/Ç · çift katlı" }
+  ],
+  "terminals": [],
+  "cables": [],
+  "teller": [],
+  "devices": [],
+  "kontrol": [],
+  "gorseller": []
+}

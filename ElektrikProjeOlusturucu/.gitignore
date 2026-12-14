@@ -1,0 +1,14 @@
+# Derleme çıktıları
+bin/
+obj/
+Program/
+
+# Müşteri verisi depoya girmez (depo herkese açık): örnek projeler, saha fotoğrafları, üretilen çıktılar
+ornek/
+ornek_proje/
+cikti/
+*.pdf
+*.xlsx
+*.jpg
+*.jpeg
+*.png

@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>ElektrikProjeOlusturucu</AssemblyName>
+    <RootNamespace>ElektrikProjeOlusturucu</RootNamespace>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationVisualStyles>true</ApplicationVisualStyles>
+    <ApplicationDefaultFont>Segoe UI, 9pt</ApplicationDefaultFont>
+    <Version>1.0.0</Version>
+    <Product>Elektrik Proje Oluşturucu</Product>
+    <SatelliteResourceLanguages>tr</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <!-- Örnek proje müşteri verisi içerdiği için depoda yok. Varsa programın "ornek" klasörüne kopyalanır:
+       ElektrikProjeOlusturucu\ornek_proje\ (git'e girmez) ya da  dotnet publish ... -p:OrnekProje=<klasör> -->
+  <PropertyGroup>
+    <OrnekProje Condition="'$(OrnekProje)' == ''">$(MSBuildProjectDirectory)\..\ornek_proje</OrnekProje>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="sablonlar\**" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(OrnekProje)\**" Exclude="$(OrnekProje)\cikti\**" LinkBase="ornek" CopyToOutputDirectory="PreserveNewest" Condition="Exists('$(OrnekProje)')" />
+  </ItemGroup>
+
+</Project>

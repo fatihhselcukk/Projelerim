@@ -1,0 +1,538 @@
+using System.Diagnostics;
+using System.Text;
+using System.Text.Json.Nodes;
+
+namespace ElektrikProjeOlusturucu;
+
+public sealed class AnaForm : Form
+{
+    JsonObject _proje = new();
+    string? _dosya;
+    bool _degisti;
+    bool _calisiyor;
+    readonly ListBox _bolumler = new() { Dock = DockStyle.Fill, IntegralHeight = false, Font = new Font("Segoe UI", 10f), ItemHeight = 26, DrawMode = DrawMode.OwnerDrawFixed };
+    readonly Panel _icerik = new() { Dock = DockStyle.Fill, AutoScroll = true, Padding = new Padding(10) };
+    readonly List<IDuzenleyici> _aktif = new();
+    readonly ToolStripStatusLabel _durum = new() { Spring = true, TextAlign = ContentAlignment.MiddleLeft };
+    readonly ToolStrip _arac = new() { GripStyle = ToolStripGripStyle.Hidden, Padding = new Padding(6, 2, 6, 2), ImageScalingSize = new Size(20, 20) };
+    string? _sonCikti;
+
+    static readonly string[] Bolumler =
+    {
+        "Proje bilgileri", "İşaretler ve renkler", "Ana besleme", "24 VDC dağıtım", "Güvenlik", "PLC giriş / çıkış",
+        "Ethernet", "Valf adası", "Uzak G/Ç", "Klemensler", "Kablolar", "Teller", "Cihaz listesi", "Notlar", "Makine görselleri"
+    };
+
+    public AnaForm(string? acilacak)
+    {
+        Text = "Elektrik Proje Oluşturucu";
+        Size = new Size(1400, 900);
+        MinimumSize = new Size(1000, 650);
+        StartPosition = FormStartPosition.CenterScreen;
+        Font = new Font("Segoe UI", 9f);
+
+        ToolStripButton Dugme(string metin, string ipucu, Action is_)
+        {
+            var b = new ToolStripButton(metin) { ToolTipText = ipucu, DisplayStyle = ToolStripItemDisplayStyle.Text, Padding = new Padding(4, 2, 4, 2) };
+            b.Click += (_, _) => { if (!_calisiyor) is_(); };
+            _arac.Items.Add(b);
+            return b;
+        }
+        Dugme("Yeni", "Boş bir proje başlat", Yeni);
+        Dugme("Aç…", "proje.json aç", Ac);
+        Dugme("Kaydet", "Projeyi kaydet (Ctrl+S)", () => Kaydet(false));
+        Dugme("Farklı kaydet…", "Projeyi yeni bir klasöre kaydet", () => Kaydet(true));
+        _arac.Items.Add(new ToolStripSeparator());
+        Dugme("Örnek projeyi aç", "OTM 26-96-0001 örneğini aç", OrnekAc);
+        _arac.Items.Add(new ToolStripSeparator());
+        var onizle = Dugme("Önizle", "Şemayı tarayıcıda aç (PDF yazmadan)", Onizle);
+        var olustur = Dugme("Oluştur (PDF + Excel)", "Elektrik şeması PDF'i ve Excel listelerini üret", Olustur);
+        olustur.Font = new Font(Font, FontStyle.Bold);
+        olustur.ForeColor = Color.FromArgb(0, 90, 160);
+        Dugme("Çıktı klasörü", "Üretilen dosyaların klasörünü aç", CiktiAc);
+
+        _bolumler.Items.AddRange(Bolumler);
+        _bolumler.DrawItem += (_, e) =>
+        {
+            if (e.Index < 0) return;
+            bool sec = (e.State & DrawItemState.Selected) != 0;
+            using var arka = new SolidBrush(sec ? Color.FromArgb(0, 90, 160) : Color.FromArgb(245, 246, 248));
+            e.Graphics.FillRectangle(arka, e.Bounds);
+            TextRenderer.DrawText(e.Graphics, Bolumler[e.Index], _bolumler.Font, new Rectangle(e.Bounds.X + 12, e.Bounds.Y, e.Bounds.Width - 12, e.Bounds.Height), sec ? Color.White : Color.FromArgb(30, 30, 30), TextFormatFlags.VerticalCenter | TextFormatFlags.Left);
+        };
+        _bolumler.BackColor = Color.FromArgb(245, 246, 248);
+        _bolumler.BorderStyle = BorderStyle.None;
+        _bolumler.SelectedIndexChanged += (_, _) => BolumGoster();
+
+        var sol = new Panel { Dock = DockStyle.Left, Width = 210, Padding = new Padding(0, 8, 0, 0), BackColor = Color.FromArgb(245, 246, 248) };
+        sol.Controls.Add(_bolumler);
+        var durum = new StatusStrip();
+        durum.Items.Add(_durum);
+
+        Controls.Add(_icerik);
+        Controls.Add(sol);
+        Controls.Add(_arac);
+        Controls.Add(durum);
+
+        KeyPreview = true;
+        KeyDown += (_, e) => { if (e.Control && e.KeyCode == Keys.S) { Kaydet(false); e.SuppressKeyPress = true; } };
+        FormClosing += (_, e) => { if (!KaydetsinMi()) e.Cancel = true; };
+
+        if (acilacak != null && File.Exists(acilacak)) Yukle(acilacak);
+        else ProjeAyarla(BosProje(), null);
+        if (Uretici.TarayiciYolu() is null) Durum("Uyarı: Microsoft Edge bulunamadı; PDF üretilemez.");
+    }
+
+    // ---------------- proje dosyası ----------------
+    static JsonObject BosProje()
+    {
+        var yol = Path.Combine(Uretici.SablonKlasoru, "bos_proje.json");
+        if (File.Exists(yol)) return JsonNode.Parse(File.ReadAllText(yol))!.AsObject();
+        return new JsonObject { ["surum"] = 1, ["meta"] = new JsonObject { ["belge"] = "Elektrik Şeması", ["durum"] = "TASLAK", ["rev"] = "00" } };
+    }
+
+    void ProjeAyarla(JsonObject p, string? dosya)
+    {
+        _proje = p;
+        _dosya = dosya;
+        _degisti = false;
+        BaslikGuncelle();
+        int i = Math.Max(0, _bolumler.SelectedIndex);
+        _bolumler.SelectedIndex = -1;
+        _bolumler.SelectedIndex = i;
+        Durum(dosya is null ? "Yeni proje. Kaydedince proje klasörü oluşur; çıktılar 'cikti' alt klasörüne yazılır." : "Açıldı: " + dosya);
+    }
+
+    void BaslikGuncelle()
+    {
+        var ad = J.Oku(_proje["meta"] as JsonObject, "projeNo");
+        Text = (ad.Length > 0 ? ad + " — " : "") + (_dosya ?? "kaydedilmemiş proje") + (_degisti ? " *" : "") + " — Elektrik Proje Oluşturucu";
+    }
+
+    void Degisti(object? s, EventArgs e)
+    {
+        if (_degisti) return;
+        _degisti = true;
+        BaslikGuncelle();
+    }
+
+    void Durum(string m) => _durum.Text = m;
+
+    void DuzenleyicileriKaydet()
+    {
+        foreach (var d in _aktif) d.Kaydet();
+    }
+
+    bool KaydetsinMi()
+    {
+        if (!_degisti) return true;
+        var r = MessageBox.Show(this, "Projede kaydedilmemiş değişiklikler var. Kaydedilsin mi?", "Elektrik Proje Oluşturucu", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+        if (r == DialogResult.Cancel) return false;
+        if (r == DialogResult.Yes) return Kaydet(false);
+        return true;
+    }
+
+    void Yeni()
+    {
+        if (!KaydetsinMi()) return;
+        ProjeAyarla(BosProje(), null);
+    }
+
+    void Ac()
+    {
+        if (!KaydetsinMi()) return;
+        using var d = new OpenFileDialog { Filter = "Proje dosyası (proje.json)|*.json", Title = "Proje aç" };
+        if (d.ShowDialog(this) == DialogResult.OK) Yukle(d.FileName);
+    }
+
+    void OrnekAc()
+    {
+        if (!KaydetsinMi()) return;
+        var yol = Path.Combine(AppContext.BaseDirectory, "ornek", "proje.json");
+        if (!File.Exists(yol)) { MessageBox.Show(this, "Örnek proje bulunamadı: " + yol, Text); return; }
+        Yukle(yol);
+    }
+
+    void Yukle(string yol)
+    {
+        try
+        {
+            var p = JsonNode.Parse(File.ReadAllText(yol, Encoding.UTF8))!.AsObject();
+            ProjeAyarla(p, Path.GetFullPath(yol));
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, "Proje açılamadı:\n" + ex.Message, "Elektrik Proje Oluşturucu", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+
+    bool Kaydet(bool farkli)
+    {
+        DuzenleyicileriKaydet();
+        var hedef = _dosya;
+        if (farkli || hedef is null)
+        {
+            using var d = new SaveFileDialog
+            {
+                Filter = "Proje dosyası|proje.json",
+                FileName = "proje.json",
+                Title = "Projeyi kaydet — her proje için ayrı bir klasör seçin",
+                InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)
+            };
+            if (d.ShowDialog(this) != DialogResult.OK) return false;
+            var eskiKlasor = _dosya is null ? null : Path.GetDirectoryName(_dosya);
+            hedef = d.FileName;
+            GorselleriTasi(eskiKlasor, Path.GetDirectoryName(hedef)!);
+        }
+        try
+        {
+            File.WriteAllText(hedef, J.Yaz(_proje), new UTF8Encoding(false));
+            _dosya = hedef;
+            _degisti = false;
+            BaslikGuncelle();
+            Durum("Kaydedildi: " + hedef);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, "Kaydedilemedi:\n" + ex.Message, "Elektrik Proje Oluşturucu", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return false;
+        }
+    }
+
+    // Farklı kaydette görseller yeni proje klasörüne kopyalanır (göreli yollar korunur)
+    void GorselleriTasi(string? eski, string yeni)
+    {
+        if (eski is null || string.Equals(Path.GetFullPath(eski), Path.GetFullPath(yeni), StringComparison.OrdinalIgnoreCase)) return;
+        foreach (var g in J.Dizi(_proje, "gorseller").OfType<JsonObject>())
+        {
+            var rel = J.Oku(g, "dosya");
+            if (rel.Length == 0 || Path.IsPathRooted(rel)) continue;
+            var src = Path.Combine(eski, rel.Replace('/', '\\'));
+            var dst = Path.Combine(yeni, rel.Replace('/', '\\'));
+            if (!File.Exists(src) || File.Exists(dst)) continue;
+            Directory.CreateDirectory(Path.GetDirectoryName(dst)!);
+            File.Copy(src, dst);
+        }
+    }
+
+    // ---------------- üretim ----------------
+    bool KayitliOlsun()
+    {
+        DuzenleyicileriKaydet();
+        if (_dosya is null || _degisti) return Kaydet(false);
+        return true;
+    }
+
+    void Onizle()
+    {
+        if (!KayitliOlsun()) return;
+        try
+        {
+            var html = Uretici.HtmlYaz(_proje, _dosya!, out var cikti);
+            _sonCikti = cikti;
+            Process.Start(new ProcessStartInfo(html) { UseShellExecute = true });
+            Durum("Önizleme tarayıcıda açıldı: " + html);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, "Önizleme açılamadı:\n" + ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+
+    async void Olustur()
+    {
+        if (!KayitliOlsun()) return;
+        _calisiyor = true;
+        UseWaitCursor = true;
+        _arac.Enabled = false;
+        try
+        {
+            var sonuc = await Uretici.Uret(_proje, _dosya!, true, true, new Progress<string>(Durum));
+            _sonCikti = sonuc.CiktiKlasoru;
+            var sb = new StringBuilder();
+            if (sonuc.Basarili)
+            {
+                sb.AppendLine($"Elektrik şeması hazır ({sonuc.SayfaSayisi} sayfa).");
+                sb.AppendLine();
+                if (sonuc.Pdf != null) sb.AppendLine("PDF:   " + sonuc.Pdf);
+                if (sonuc.Excel != null) sb.AppendLine("Liste: " + sonuc.Excel);
+            }
+            else sb.AppendLine("Oluşturma tamamlanamadı.");
+            if (sonuc.Mesajlar.Count > 0) { sb.AppendLine(); foreach (var m in sonuc.Mesajlar) sb.AppendLine("• " + m); }
+            if (sonuc.Basarili) sb.AppendLine().AppendLine("Çıktı klasörü açılsın mı?");
+            Durum(sonuc.Basarili ? "Oluşturuldu: " + sonuc.CiktiKlasoru : "Oluşturma tamamlanamadı.");
+            var r = MessageBox.Show(this, sb.ToString(), "Oluştur", sonuc.Basarili ? MessageBoxButtons.YesNo : MessageBoxButtons.OK, sonuc.Basarili ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
+            if (r == DialogResult.Yes) CiktiAc();
+        }
+        catch (Exception ex)
+        {
+            Durum("Hata: " + ex.Message);
+            MessageBox.Show(this, "Oluşturma sırasında hata:\n" + ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+        finally
+        {
+            _calisiyor = false;
+            UseWaitCursor = false;
+            _arac.Enabled = true;
+        }
+    }
+
+    void CiktiAc()
+    {
+        var k = _sonCikti ?? (_dosya is null ? null : Path.Combine(Path.GetDirectoryName(_dosya)!, "cikti"));
+        if (k is null || !Directory.Exists(k)) { MessageBox.Show(this, "Henüz çıktı yok. Önce 'Oluştur'a basın.", Text); return; }
+        Process.Start(new ProcessStartInfo(k) { UseShellExecute = true });
+    }
+
+    // ---------------- bölümler ----------------
+    void BolumGoster()
+    {
+        DuzenleyicileriKaydet();
+        _aktif.Clear();
+        _icerik.SuspendLayout();
+        foreach (Control c in _icerik.Controls) c.Dispose();
+        _icerik.Controls.Clear();
+        _icerik.AutoScrollPosition = Point.Empty;
+        if (_bolumler.SelectedIndex >= 0)
+        {
+            var parcalar = BolumOlustur(_bolumler.SelectedIndex);
+            var baslik = new Label { Text = Bolumler[_bolumler.SelectedIndex], Dock = DockStyle.Top, Height = 40, Font = new Font("Segoe UI Semibold", 14f), ForeColor = Color.FromArgb(0, 70, 130) };
+            parcalar.Insert(0, baslik);
+            for (int i = parcalar.Count - 1; i >= 0; i--)
+            {
+                var c = parcalar[i];
+                c.Dock = DockStyle.Top;
+                _icerik.Controls.Add(c);
+                if (i > 0) _icerik.Controls.Add(new Panel { Dock = DockStyle.Top, Height = 8 });
+                if (c is IDuzenleyici d) { _aktif.Add(d); d.Degisti += Degisti; }
+            }
+        }
+        _icerik.ResumeLayout();
+    }
+
+    static Label Bilgi(string metin) => new() { Text = metin, Height = 40, ForeColor = Color.FromArgb(70, 70, 70), Padding = new Padding(2, 0, 0, 0) };
+
+    List<Control> BolumOlustur(int i)
+    {
+        var p = _proje;
+        var l = new List<Control>();
+        switch (i)
+        {
+            case 0:
+                l.Add(new FormDuzenleyici("Antet ve kapak", J.Nesne(p, "meta"), new[]
+                {
+                    new Alan("proje", "Proje / makine adı"), new Alan("projeNo", "Proje no"),
+                    new Alan("belge", "Belge adı"), new Alan("kod", "Ek kod (isteğe bağlı)"),
+                    new Alan("tarih", "Tarih"), new Alan("rev", "Revizyon"),
+                    new Alan("hazirlayan", "Hazırlayan"), new Alan("kontrol", "Kontrol"),
+                    new Alan("onay", "Onay"), new Alan("durum", "Durum", Tur.Secim, new[] { "ONAYLI", "TASLAK" }),
+                    new Alan("tesis", "Tesis (=)"), new Alan("kaynaklar", "Kaynaklar (taslakta kapağa yazılır)"),
+                    new Alan("revNot", "Revizyon notu (kapakta)", Tur.CokSatir)
+                }));
+                l.Add(new TabloDuzenleyici("Kapak satırları (ör. Kontrol ünitesi, Operatör paneli, Besleme)", p, "kapak", new[] { new Alan("baslik", "Başlık", Genislik: 200), new Alan("deger", "Değer", Genislik: 700) }, 260));
+                l.Add(Bilgi("TASLAK durumunda kapakta uyarı kutusu çıkar ve öneriler mavi, doğrulanacaklar kırmızı yazılır. ONAYLI'da normal çizim kullanılır."));
+                break;
+            case 1:
+                l.Add(new TabloDuzenleyici("Yer kodları (notlar sayfasında listelenir)", p, "yerKodlari", new[] { new Alan("kod", "Kod", Genislik: 100), new Alan("aciklama", "Açıklama", Genislik: 600) }, 240));
+                l.Add(new TabloDuzenleyici("Pano içi tel renkleri", p, "telRenkleri", new[] { new Alan("ad", "Potansiyel", Genislik: 220), new Alan("renk", "Renk adı", Genislik: 140), new Alan("hex", "Renk kodu (#rrggbb)", Genislik: 140) }, 260, "'G/Ç' geçen satırın rengi otomatik PLC tellerine yazılır."));
+                break;
+            case 2:
+                l.Add(new FormDuzenleyici("Giriş, ana şalter, kaçak akım", J.Nesne(p, "besleme"), new[]
+                {
+                    new Alan("faz", "Faz (1 veya 3)", Tur.Secim, new[] { "1", "3" }), new Alan("gerilim", "Gerilim (başlıkta)"),
+                    new Alan("girisBmk", "Giriş BMK (fiş)"), new Alan("girisSatir1", "Giriş açıklaması"),
+                    new Alan("girisSatir2", "Giriş tipi"), new Alan("girisKlemens", "Giriş klemensi (ör. -X1)"),
+                    new Alan("girisKablo", "Giriş kablosu"), new Alan("girisKabloTip", "Giriş kablo tipi"),
+                    new Alan("anaSalterBmk", "Ana şalter BMK"), new Alan("anaSalterSatir1", "Ana şalter açıklaması"),
+                    new Alan("anaSalterSatir2", "Ana şalter tipi"), new Alan("anaSalterNot", "Ana şalter notu"),
+                    new Alan("kacakAkimBmk", "Kaçak akım BMK (boş = yok)"), new Alan("kacakAkimSatir1", "Kaçak akım açıklaması"),
+                    new Alan("kacakAkimSatir2", "Kaçak akım tipi / değer"), new Alan("cikisKlemens", "Dış devre klemensi (ör. -X5)"),
+                    new Alan("baraNotu", "Faz barası etiketi"), new Alan("telGiris", "Tel no: giriş"),
+                    new Alan("telSalter", "Tel no: şalter çıkışı"), new Alan("telBara", "Tel no: bara"),
+                    new Alan("altBaslik", "Sayfa alt başlığı", Tur.CokSatir), new Alan("not", "Sayfa notu", Tur.CokSatir)
+                }));
+                l.Add(new TabloDuzenleyici("Sigortalı devreler (sayfa başına 5 devre)", p, "devreler", new[]
+                {
+                    new Alan("sigorta", "Sigorta BMK", Genislik: 70), new Alan("deger", "Değer", Genislik: 50), new Alan("kutup", "Kutup", Tur.Secim, new[] { "1", "3" }, 50),
+                    new Alan("faz", "Faz (3~)", Tur.Secim, new[] { "L1", "L2", "L3" }, 60), new Alan("tip", "Sigorta tipi", Genislik: 90),
+                    new Alan("yuk", "Yük türü", Tur.Secim, new[] { "guc", "prizIc", "disari", "fan", "motor", "diger" }, 75),
+                    new Alan("yukBmk", "Yük BMK", Genislik: 60), new Alan("yukSatir1", "Yük açıklaması", Genislik: 160), new Alan("yukSatir2", "Yük tipi", Genislik: 120),
+                    new Alan("kablo", "Kablo", Genislik: 55), new Alan("roleBmk", "Röle BMK", Genislik: 60), new Alan("roleTip", "Röle tipi", Genislik: 100),
+                    new Alan("tel", "Tel no", Genislik: 50), new Alan("telRole", "Tel no (röle sonrası)", Genislik: 70)
+                }, 300, "Yük türü: guc = 24 V güç kaynağı, prizIc = pano içi priz, disari = klemensle dışarı, fan / motor = motor sembolü, diger = pano içi kutu."));
+                break;
+            case 3:
+                l.Add(new FormDuzenleyici("24 VDC klemensleri", J.Nesne(p, "dc"), new[]
+                {
+                    new Alan("klemensSeri", "Klemens şeridi (ör. -X2)"), new Alan("peKlemens", "PE klemensi var", Tur.Onay),
+                    new Alan("not", "Sayfa notu", Tur.CokSatir)
+                }));
+                l.Add(new TabloDuzenleyici("24 V tüketiciler (her biri bir çift katlı klemens: üst +24 V, alt 0 V)", J.Nesne(p, "dc"), "tuketiciler", new[]
+                {
+                    new Alan("bmk", "BMK", Genislik: 70), new Alan("satir1", "Satır 1", Genislik: 130), new Alan("satir2", "Satır 2", Genislik: 130), new Alan("satir3", "Satır 3", Genislik: 80),
+                    new Alan("uc1", "+ ucu", Genislik: 55), new Alan("uc2", "− ucu", Genislik: 70), new Alan("sadece0", "Yalnız 0 V", Tur.Onay, Genislik: 70),
+                    new Alan("klemensNot", "Klemens planı açıklaması", Genislik: 300), new Alan("ref", "Referans (boş = otomatik)", Genislik: 120)
+                }, 380, "Güvenlik röleleri, bariyer ve 'Saha' satırı klemens numarasını buradan alır. BMK'sı 'Saha' olan satır butonlar/sensörler içindir."));
+                break;
+            case 4:
+                l.Add(Bilgi("Yalnız doğrulanmış bağlantılar çizilir (Pilz PNOZ X2.8P, kılavuz 1004082-EN-26 s.13-14): acilstop1 = tek kanal acil stop, bariyer = OSSD1/OSSD2, kapi = seri kapı switchleri → PLC girişi. Röle yalnız PLC girişi verir."));
+                l.Add(new TabloDuzenleyici("Güvenlik devreleri", p, "guvenlik", new[]
+                {
+                    new Alan("tur", "Tür", Tur.Secim, new[] { "acilstop1", "bariyer", "kapi" }, 80),
+                    new Alan("roleBmk", "Röle BMK", Genislik: 60), new Alan("roleTip", "Röle tipi", Genislik: 130),
+                    new Alan("cihazBmk", "Cihaz BMK", Genislik: 80), new Alan("cihazAciklama", "Cihaz açıklaması", Genislik: 140), new Alan("cihazTip", "Cihaz tipi", Genislik: 120),
+                    new Alan("cihazYer", "Yer", Genislik: 55), new Alan("kablo", "Kablo(lar)", Genislik: 80), new Alan("sahaKlemens", "Saha klemensi (ör. -X4:5,6)", Genislik: 130),
+                    new Alan("plcGiris", "PLC girişi", Genislik: 60), new Alan("teller", "Tel no'ları", Genislik: 80)
+                }, 280, "Birden çok kapı switchi: '-B2, -B3' gibi virgülle yazın. Tel no'ları sırayla: acil stop S11, S12, S21-22 köprüsü; bariyer S21-22, OSSD2, OSSD1."));
+                break;
+            case 5:
+                l.Add(new FormDuzenleyici("PLC", J.Nesne(p, "plc"), new[]
+                {
+                    new Alan("bmk", "PLC BMK"), new Alan("model", "Model"),
+                    new Alan("girisBaslik", "Giriş kutusu yazısı"), new Alan("cikisBaslik", "Çıkış kutusu yazısı"),
+                    new Alan("girisOrtak", "Giriş ortağı (ör. S/S)"), new Alan("cikisOrtaklar", "Çıkış ortakları (ör. C0, C1)"),
+                    new Alan("klemensSeri", "G/Ç klemens şeridi"), new Alan("klemensDuzen", "Klemens düzeni", Tur.Secim, new[] { "cift", "ayri" })
+                }));
+                var adres = new Button { Text = "Adres listesi oluştur…", AutoSize = true };
+                adres.Click += (_, _) => AdresOlustur();
+                var ap = new FlowLayoutPanel { Height = 34 };
+                ap.Controls.Add(adres);
+                ap.Controls.Add(new Label { Text = "Boş giriş/çıkış listesini adreslerle doldurur (ör. X0.0 … X0.15).", AutoSize = true, ForeColor = Color.DimGray, Padding = new Padding(6, 8, 0, 0) });
+                l.Add(ap);
+                l.Add(new TabloDuzenleyici("Girişler (sayfa başına 16)", p, "plcIn", new[]
+                {
+                    new Alan("adr", "Adres", Genislik: 60), new Alan("tel", "Tel no", Genislik: 55), new Alan("sembol", "Sembol", Genislik: 140), new Alan("aciklama", "Açıklama", Genislik: 260),
+                    new Alan("cihaz", "Cihaz BMK", Genislik: 70), new Alan("tur", "Cihaz türü", Tur.Secim, new[] { "buton", "anahtar", "sensor", "kontak", "guvenlik" }, 80),
+                    new Alan("cihazYer", "Cihaz yeri", Genislik: 60), new Alan("cihazTip", "Cihaz tipi", Genislik: 90), new Alan("eskiAdr", "Eski adres", Genislik: 65)
+                }, 420, "Tür 'guvenlik' olan giriş güvenlik sayfasından gelir. Tel no çoğunlukla adresle aynıdır."));
+                l.Add(new TabloDuzenleyici("Çıkışlar (sayfa başına 12)", p, "plcOut", new[]
+                {
+                    new Alan("adr", "Adres", Genislik: 60), new Alan("tel", "Tel no", Genislik: 55), new Alan("sembol", "Sembol", Genislik: 140), new Alan("aciklama", "Açıklama", Genislik: 260),
+                    new Alan("cihaz", "Cihaz BMK", Genislik: 80), new Alan("tur", "Cihaz türü", Tur.Secim, new[] { "lamba", "role", "valf", "diger" }, 70),
+                    new Alan("cihazTip", "Cihaz tipi", Genislik: 110), new Alan("eskiAdr", "Eski adres", Genislik: 65)
+                }, 360, "'role' türü pano içinde doğrudan bobine bağlanır (klemens yok); kontağı Ana besleme'deki 'Röle BMK' ile eşleşir."));
+                break;
+            case 6:
+                l.Add(new FormDuzenleyici("Switch", J.Nesne(p, "ag"), new[]
+                {
+                    new Alan("switchBmk", "Switch BMK"), new Alan("switchAd", "Switch adı"),
+                    new Alan("switchModel", "Model"), new Alan("switchNot", "Not"),
+                    new Alan("portSayisi", "Port sayısı"), new Alan("maske", "Alt ağ maskesi"),
+                    new Alan("not", "Sayfa notu", Tur.CokSatir)
+                }));
+                l.Add(new TabloDuzenleyici("Ağ cihazları (şemada ilk 5 çizilir, tabloda hepsi)", p, "network", new[]
+                {
+                    new Alan("bmk", "BMK", Genislik: 60), new Alan("ad", "Ad", Genislik: 110), new Alan("model", "Model", Genislik: 170), new Alan("ip", "IP", Genislik: 100),
+                    new Alan("port", "Switch portu", Genislik: 70), new Alan("kablo", "Kablo", Genislik: 60), new Alan("kabloTip", "Kablo tipi", Genislik: 150), new Alan("not", "Not", Genislik: 220)
+                }, 300));
+                break;
+            case 7:
+                var va = J.Nesne(p, "valfAdasi");
+                l.Add(new FormDuzenleyici("Valf adası", va, new[]
+                {
+                    new Alan("bmk", "Ada BMK (SI ünitesi)"), new Alan("tip", "SI tipi"),
+                    new Alan("baslik", "Başlık"), new Alan("ethPort", "Ethernet portu adı"),
+                    new Alan("manifoldBmk", "Manifold BMK"), new Alan("manifoldTip", "Manifold tipi"),
+                    new Alan("valfTip", "Valf tipi"), new Alan("valfAciklama", "Valf açıklaması"),
+                    new Alan("gucModul", "Besleme modülü BMK"), new Alan("gucKablo", "Besleme kablosu"),
+                    new Alan("gucKabloTip", "Besleme kablo tipi"), new Alan("aciklama", "Açıklama satırı"),
+                    new Alan("gucNot", "Besleme notu", Tur.CokSatir)
+                }));
+                l.Add(new TabloDuzenleyici("Modüller (soldan sağa)", va, "moduller", new[]
+                {
+                    new Alan("bmk", "BMK", Genislik: 70), new Alan("tip", "Tip", Genislik: 110), new Alan("satir1", "Satır 1", Genislik: 120), new Alan("satir2", "Satır 2", Genislik: 110),
+                    new Alan("satir3", "Satır 3", Genislik: 100), new Alan("genislik", "Çizim genişliği (mm)", Genislik: 110), new Alan("portlar", "Port sayısı (IO-Link vb.)", Genislik: 130)
+                }, 230));
+                l.Add(new TabloDuzenleyici("Besleme konnektörü pinleri", va, "gucPinler", new[]
+                {
+                    new Alan("pin", "Pin", Genislik: 50), new Alan("ad", "Ad", Genislik: 120), new Alan("dc", "24 V tüketici sırası", Genislik: 130), new Alan("kutup", "Kutup", Tur.Secim, new[] { "+", "0" }, 60)
+                }, 200, "'24 V tüketici sırası': 24 VDC dağıtım tablosundaki satır numarası (1'den başlar)."));
+                l.Add(new ListeDuzenleyici("Valf adası notları (her satır bir not)", va, "notlar", 120));
+                l.Add(new TabloDuzenleyici("Valfler (sayfa başına 10)", p, "valves", new[]
+                {
+                    new Alan("ist", "İst.", Genislik: 40), new Alan("bmk", "BMK", Genislik: 55), new Alan("a", "Bobin A adres", Genislik: 80), new Alan("aFonk", "A fonksiyon", Genislik: 130), new Alan("aSembol", "A sembol", Genislik: 140),
+                    new Alan("b", "Bobin B adres (boş = tek bobin)", Genislik: 90), new Alan("bFonk", "B fonksiyon", Genislik: 130), new Alan("bSembol", "B sembol", Genislik: 140), new Alan("hmi", "Not", Genislik: 150)
+                }, 340));
+                break;
+            case 8:
+                l.Add(new UzakDuzenleyici(p));
+                break;
+            case 9:
+                l.Add(new TabloDuzenleyici("Klemens şeritleri (klemens planında bu sırayla)", p, "klemensSerileri", new[] { new Alan("seri", "Şerit", Genislik: 70), new Alan("aciklama", "Açıklama", Genislik: 700) }, 220));
+                l.Add(new TabloDuzenleyici("Elle girilen klemensler (24 V ve PLC klemensleri otomatik oluşur)", p, "terminals", new[]
+                {
+                    new Alan("seri", "Şerit", Genislik: 55), new Alan("no", "No", Genislik: 45), new Alan("kat", "Kat", Genislik: 45), new Alan("tel", "Tel", Genislik: 45), new Alan("pot", "Potansiyel", Genislik: 100),
+                    new Alan("ic", "İç bağlantı", Genislik: 110), new Alan("dis", "Dış bağlantı", Genislik: 260), new Alan("tip", "Tip", Genislik: 170), new Alan("sayfa", "Sayfa (boş = otomatik)", Genislik: 90)
+                }, 460));
+                break;
+            case 10:
+                l.Add(new TabloDuzenleyici("Kablolar", p, "cables", new[]
+                {
+                    new Alan("bmk", "Kablo", Genislik: 60), new Alan("tip", "Tip", Genislik: 220), new Alan("nereden", "Nereden", Genislik: 250), new Alan("nereye", "Nereye", Genislik: 300), new Alan("sayfa", "Sayfa (boş = otomatik)", Genislik: 110)
+                }, 640));
+                break;
+            case 11:
+                l.Add(new TabloDuzenleyici("Teller (PLC G/Ç telleri otomatik eklenir)", p, "teller", new[]
+                {
+                    new Alan("no", "Tel", Genislik: 50), new Alan("pot", "Potansiyel / açıklama", Genislik: 220), new Alan("renk", "Renk", Genislik: 90), new Alan("kesit", "Kesit", Genislik: 150),
+                    new Alan("baglanti", "Bağlantı noktaları", Genislik: 420), new Alan("sayfa", "Sayfa (boş = otomatik)", Genislik: 110)
+                }, 640));
+                break;
+            case 12:
+                l.Add(new TabloDuzenleyici("Cihaz listesi", p, "devices", new[]
+                {
+                    new Alan("bmk", "BMK", Genislik: 80), new Alan("yer", "Yer", Genislik: 60), new Alan("aciklama", "Açıklama", Genislik: 300), new Alan("uretici", "Üretici", Genislik: 100),
+                    new Alan("tip", "Tip / sipariş kodu", Genislik: 160), new Alan("kart", "Sistem kartı", Genislik: 110), new Alan("adet", "Adet", Genislik: 45), new Alan("sayfa", "Sayfa (boş = otomatik)", Genislik: 90), new Alan("not", "Not", Genislik: 180)
+                }, 680, "Sayfa boşsa BMK'nın geçtiği şema sayfaları otomatik yazılır."));
+                break;
+            case 13:
+                l.Add(new ListeDuzenleyici("Notlar / doğrulanacak noktalar (her satır bir madde, notlar sayfasında numaralı)", p, "kontrol", 420));
+                break;
+            case 14:
+                l.Add(new GorselDuzenleyici(p, () => _dosya is null ? null : Path.GetDirectoryName(_dosya)));
+                break;
+        }
+        return l;
+    }
+
+    void AdresOlustur()
+    {
+        DuzenleyicileriKaydet();
+        using var f = new Form { Text = "Adres listesi oluştur", FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, StartPosition = FormStartPosition.CenterParent, ClientSize = new Size(420, 210), Font = Font };
+        var t = new TableLayoutPanel { Dock = DockStyle.Top, Height = 150, ColumnCount = 2, Padding = new Padding(10) };
+        t.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 170));
+        t.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        TextBox Kutu(string etiket, string deger) { t.Controls.Add(new Label { Text = etiket, AutoSize = true, Anchor = AnchorStyles.Left }); var tb = new TextBox { Text = deger, Dock = DockStyle.Fill }; t.Controls.Add(tb); return tb; }
+        var gOn = Kutu("Giriş öneki", "X0.");
+        var gSay = Kutu("Giriş sayısı", "16");
+        var cOn = Kutu("Çıkış öneki", "Y0.");
+        var cSay = Kutu("Çıkış sayısı", "12");
+        var bayt = new CheckBox { Text = "Bayt.bit (I0.0 … I0.7, I1.0 …) — önek yalnız harf", AutoSize = true };
+        t.Controls.Add(bayt);
+        t.SetColumnSpan(bayt, 2);
+        var tamam = new Button { Text = "Oluştur", DialogResult = DialogResult.OK, Location = new Point(230, 170), Width = 85 };
+        var iptal = new Button { Text = "Vazgeç", DialogResult = DialogResult.Cancel, Location = new Point(322, 170), Width = 85 };
+        f.Controls.AddRange(new Control[] { t, tamam, iptal });
+        f.AcceptButton = tamam;
+        f.CancelButton = iptal;
+        if (f.ShowDialog(this) != DialogResult.OK) return;
+        string Adr(string on, int i) => bayt.Checked ? on + (i / 8) + "." + (i % 8) : on + i;
+        void Doldur(string key, string on, string sayi)
+        {
+            if (!int.TryParse(sayi, out var n) || n <= 0) return;
+            var dizi = J.Dizi(_proje, key);
+            if (dizi.Count > 0 && MessageBox.Show(this, (key == "plcIn" ? "Giriş" : "Çıkış") + " listesi dolu. Silinip yeniden oluşturulsun mu?", "Adres listesi", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            var a = new JsonArray();
+            for (int i = 0; i < n; i++) a.Add(new JsonObject { ["adr"] = Adr(on, i), ["tel"] = "", ["sembol"] = "", ["aciklama"] = "Yedek", ["cihaz"] = "", ["tur"] = "" });
+            _proje[key] = a;
+        }
+        Doldur("plcIn", gOn.Text, gSay.Text);
+        Doldur("plcOut", cOn.Text, cSay.Text);
+        _aktif.Clear();
+        Degisti(this, EventArgs.Empty);
+        int s = _bolumler.SelectedIndex;
+        _bolumler.SelectedIndex = -1;
+        _bolumler.SelectedIndex = s;
+    }
+}
