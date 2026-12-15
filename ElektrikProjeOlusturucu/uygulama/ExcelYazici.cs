@@ -52,6 +52,27 @@ static class ExcelYazici
             new double[] { 12, 40, 50, 50, 12 },
             Liste(l, "kablo").Select(d => new object[] { S(d, "bmk"), S(d, "tip"), S(d, "nereden"), S(d, "nereye"), S(d, "sayfa") }).ToList()));
 
+        var motor = Liste(l, "motor").ToList();
+        if (motor.Count > 0)
+            r.Add(new("Motorlar",
+                new[] { "Motor (BMK)", "Ad", "Yol verme", "Motor koruma", "Kontaktör", "Sürücü / yol verici", "Klemens", "Kablo", "Motor verisi", "Şema sayfası" },
+                new double[] { 11, 26, 12, 34, 30, 30, 18, 24, 40, 12 },
+                motor.Select(d => new object[] { S(d, "bmk"), S(d, "ad"), S(d, "tur"), S(d, "koruma"), S(d, "kontaktor"), S(d, "surucu"), S(d, "klemens"), S(d, "kablo"), S(d, "motor"), S(d, "sayfa") }).ToList()));
+
+        var servo = Liste(l, "servo").ToList();
+        if (servo.Count > 0)
+            r.Add(new("Servo sinyalleri",
+                new[] { "Sürücü", "Model", "Pin", "Sinyal", "Açıklama", "Yön", "PLC / bağlantı", "Kablo rengi", "Şema sayfası" },
+                new double[] { 14, 26, 7, 14, 28, 16, 16, 18, 12 },
+                servo.Select(d => new object[] { S(d, "surucu"), S(d, "model"), S(d, "pin"), S(d, "ad"), S(d, "aciklama"), S(d, "yon"), S(d, "plc"), S(d, "renk"), S(d, "sayfa") }).ToList()));
+
+        var fis = Liste(l, "fis").ToList();
+        if (fis.Count > 0)
+            r.Add(new("Fiş bağlantıları",
+                new[] { "Fiş", "Başlık", "Pin", "Kablo rengi", "G/Ç", "G/Ç adı / açıklama", "Not" },
+                new double[] { 9, 30, 6, 22, 8, 50, 30 },
+                fis.Select(d => new object[] { S(d, "fis"), S(d, "baslik"), S(d, "pin"), S(d, "renk"), S(d, "io"), S(d, "ad"), S(d, "not") }).ToList()));
+
         var ag = Liste(l, "ag").ToList();
         if (ag.Count > 0)
             r.Add(new("Ağ (IP)", new[] { "Cihaz", "IP adresi", "Not" }, new double[] { 40, 16, 60 },

@@ -11,6 +11,7 @@
     { "kod": "+MAK", "aciklama": "Makine üzerinde" },
     { "kod": "+SAHA", "aciklama": "Pano dışı (fiş, kablolar)" }
   ],
+  "renkTablosu": true,
   "telRenkleri": [
     { "ad": "Faz L (230 VAC)", "renk": "siyah", "hex": "#111111" },
     { "ad": "Nötr N", "renk": "mavi", "hex": "#2563eb" },
@@ -30,6 +31,8 @@
   "devreler": [
     { "sigorta": "-F2", "deger": "C6", "kutup": "1", "faz": "L1", "tip": "", "yuk": "guc", "yukBmk": "-T1", "yukSatir1": "Güç kaynağı", "yukSatir2": "24 VDC", "kablo": "", "kabloTip": "", "roleBmk": "", "roleTip": "", "tel": "4", "telRole": "" }
   ],
+  "motorlar": [],
+  "servolar": [],
   "dc": {
     "klemensSeri": "-X2", "peKlemens": true, "not": "",
     "tuketiciler": [
@@ -39,7 +42,7 @@
     ]
   },
   "guvenlik": [],
-  "plc": { "bmk": "-A1", "model": "", "girisBaslik": "dijital girişler (PNP)", "cikisBaslik": "transistör çıkışlar (PNP)", "girisOrtak": "S/S", "cikisOrtaklar": "C0", "klemensSeri": "-X3", "klemensDuzen": "cift" },
+  "plc": { "bmk": "-A1", "model": "", "girisBaslik": "dijital girişler (PNP)", "cikisBaslik": "transistör çıkışlar (PNP)", "girisOrtak": "S/S", "cikisOrtaklar": "C0", "klemensSeri": "-X3", "klemensDuzen": "cift", "moduller": [], "hmiBmk": "", "hmiModel": "", "hmiBaglanti": "", "hmiNot": "" },
   "plcIn": [],
   "plcOut": [],
   "ag": { "switchBmk": "", "switchAd": "Ethernet switch", "switchModel": "", "switchNot": "", "portSayisi": "8", "maske": "255.255.255.0", "not": "" },
@@ -55,6 +58,7 @@
   ],
   "terminals": [],
   "cables": [],
+  "fisler": [],
   "teller": [],
   "devices": [],
   "kontrol": [],

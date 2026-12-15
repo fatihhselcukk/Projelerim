@@ -20,8 +20,9 @@ Program: `Program\ElektrikProjeOlusturucu.exe`.
 ## Kullanım
 
 1. **Yeni**'ye basın ya da **Örnek projeyi aç** ile başlayın.
-2. Soldaki bölümleri doldurun: proje bilgileri, besleme, 24 V, güvenlik, PLC G/Ç, Ethernet, valf adası, uzak G/Ç, klemensler, kablolar, teller, cihazlar, notlar, makine görselleri.
+2. Soldaki bölümleri doldurun: proje bilgileri, besleme, motorlar, servo eksenleri, 24 V, güvenlik, PLC G/Ç, PLC modülleri ve panel, Ethernet, valf adası, uzak G/Ç, klemensler, kablolar, fiş tabloları, teller, cihazlar, notlar, makine görselleri.
    - Tablolara Excel'den kopyalayıp Ctrl+V ile yapıştırabilirsiniz.
+   - Servo eksenleri ve fişlerde üst tablodan satır seçilir, alttaki tabloya o satırın sinyalleri / pinleri yazılır. **Hazır: Delta ASDA-B2** düğmesi Akım projelerindeki CN1 bağlantısını (pin, sinyal, kablo rengi) doldurur.
 3. **Kaydet**: her proje için ayrı bir klasör seçin. Proje `proje.json` olarak kaydedilir, görseller `gorseller` klasörüne kopyalanır.
 4. **Önizle**: şemayı tarayıcıda açar.
 5. **Oluştur (PDF + Excel)**: çıktıları proje klasöründeki `cikti` alt klasörüne yazar.
@@ -39,6 +40,25 @@ Komut satırından üretim (deneme için): `ElektrikProjeOlusturucu.exe --olustu
 - **Klemensler:** 24 V (`-X2`) ve PLC G/Ç (`-X3`) klemensleri otomatik oluşur.
 - **Tel listesi:** PLC G/Ç telleri tel listesine otomatik eklenir.
 - **Görseller:** her makine görseli ayrı bir şema sayfası olur.
+- **Bobin ve PLC referansları:** motor kontaktörünün bobini ve servo CN1 sinyallerinin PLC adresleri ilgili G/Ç sayfasına `/sayfa.sütun` ile bağlanır.
+- **Fiş tabloları:** kablo rengi boşsa pin numarasına göre Akım damar sırası, G/Ç adı boşsa G/Ç adresinin açıklaması yazılır.
+
+## Sayfa türleri
+
+Akım Metal'in 2017–2020 EPLAN projelerinde (91 şema, 1883 sayfa) en sık geçen sayfa türleri şablona eklendi:
+
+| Sayfa | Ne zaman çıkar |
+|---|---|
+| Donanım (PLC, genişleme modülleri, HMI) | PLC modülleri veya HMI girilince |
+| Ana besleme (1~ / 3~) | her zaman |
+| Motor güç devreleri (koruma şalteri, kontaktör, ileri-geri, sürücü, yol verici) | Motorlar doluysa; sayfa başına 4 motor |
+| Servo sürücü (eksen başına) | Servo eksenleri doluysa |
+| 24 VDC, güvenlik, PLC G/Ç, valf adası, uzak G/Ç, Ethernet | ilgili bölüm doluysa |
+| Fiş bağlantı tablosu (ör. YW1 24'lü) | Fiş / soket tabloları doluysa |
+| Kablo renk tablosu (IEC 60757) | İşaretler ve renkler'de işaretliyse |
+| Klemens planı, kablo, cihaz ve tel listeleri | her zaman |
+
+Excel'e ayrıca **Motorlar**, **Servo sinyalleri** ve **Fiş bağlantıları** sayfaları yazılır (doluysa).
 
 ## Nasıl çalışır
 
@@ -52,7 +72,8 @@ Komut satırından üretim (deneme için): `ElektrikProjeOlusturucu.exe --olustu
   - Pilz PNOZ X2.8P tek kanal acil stop
   - Bariyer OSSD1/OSSD2
   - Seri kapı switchleri → PLC girişi
-- **Henüz yok:** pano yerleşimi, pano görseli ve montaj plakası / kapak DXF'leri (2. aşama).
+- **Servo:** hazır CN1 listesi yalnız Delta ASDA-B2 için var; diğer sürücülerde (ör. RS Automation CSD5) sinyaller elle girilir.
+- **Henüz yok:** pano yerleşimi (pano görünüşü), pano görseli ve montaj plakası / kapak DXF'leri (2. aşama).
 
 ## Klasörler
 

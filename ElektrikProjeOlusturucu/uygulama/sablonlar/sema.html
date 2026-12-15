@@ -156,19 +156,19 @@ function note(x, y, w, lines, o) {
 }
 function table(x, y, cols, rows, o) {
   o = o || {};
-  const rh = o.rh || 5, fs = o.fs || 2.2;
+  const rh = o.rh || 5, fs = o.fs || 2.2, ty = o.mid ? rh / 2 + fs * 0.36 : rh - 1.5;
   let s = '', cx = x; const tw = cols.reduce((a, c) => a + c.w, 0);
   s += R(x, y, tw, rh, 'hd');
-  cols.forEach(c => { s += T(cx + 1.2, y + rh - 1.5, c.h, { s: fs, b: true }); cx += c.w; });
+  cols.forEach(c => { s += T(cx + 1.2, y + ty, c.h, { s: fs, b: true }); cx += c.w; });
   rows.forEach((r, i) => {
     const ry = y + rh * (i + 1);
-    if (r.__group) { s += R(x, ry, tw, rh, 'hd'); s += T(x + 1.2, ry + rh - 1.5, r.__group, { s: fs, b: true }); return; }
+    if (r.__group) { s += R(x, ry, tw, rh, 'hd'); s += T(x + 1.2, ry + ty, r.__group, { s: fs, b: true }); return; }
     if (i % 2) s += R(x, ry, tw, rh, 'zebra');
     let cx2 = x;
     cols.forEach(c => {
       const v = r[c.k] == null ? '' : String(r[c.k]);
       const cl = (c.cls && c.cls(r)) || '';
-      s += T(c.a === 'middle' ? cx2 + c.w / 2 : cx2 + 1.2, ry + rh - 1.5, v, { s: fs, a: c.a || 'start', c: cl });
+      s += T(c.a === 'middle' ? cx2 + c.w / 2 : cx2 + 1.2, ry + ty, v, { s: fs, a: c.a || 'start', c: cl });
       cx2 += c.w;
     });
   });
@@ -313,6 +313,61 @@ plan('notlar', 'bilgi', SAYFA3, '', '', () => {
   return s;
 });
 
+// ---------- Donanım: PLC, genişleme modülleri, operatör paneli ----------
+const MODS = arr(PLC.moduller).filter(m => m && (m.bmk || m.model));
+const HMI = str(PLC.hmiModel) ? { bmk: str(PLC.hmiBmk) || '-A2', model: str(PLC.hmiModel), baglanti: str(PLC.hmiBaglanti), not: str(PLC.hmiNot) } : null;
+function adrNum(a) { const m = str(a).match(/(\d+(?:\.\d+)?)/); return m ? parseFloat(m[1]) : NaN; }
+function adrPre(a) { return str(a).trim().replace(/[\d.\s].*$/, '').toUpperCase(); }
+// adres bir aralıkta mı: "X0-X17", "X20-X27, X30-X37", "I0.0-I1.7"
+function inRange(adr, rng) {
+  const n = adrNum(adr), p = adrPre(adr);
+  if (isNaN(n)) return false;
+  return str(rng).split(/[,;]/).some(r => {
+    const [a, b] = r.split(/\s*[-–]\s*/).map(t => t.trim());
+    return !!a && adrPre(a) === p && n >= adrNum(a) && n <= adrNum(b || a);
+  });
+}
+function modOf(adr, kind) { return MODS.find(m => inRange(adr, kind === 'giris' ? m.giris : m.cikis)); }
+function modLabel(items, kind) {
+  const ms = [];
+  items.forEach(io => { const m = modOf(io.adr, kind); if (m && !ms.includes(m)) ms.push(m); });
+  return ms.length ? ms.map(m => [m.bmk, m.model].filter(Boolean).join(' ')).join('  ·  ') : PLCB + '  ' + PLCM;
+}
+if (MODS.length || HMI) plan('donanim', 'sema', 'Donanım: PLC' + (MODS.length > 1 ? ', genişleme modülleri' : '') + (HMI ? ', operatör paneli' : ''),
+  MODS.map(m => [m.bmk, m.model].filter(Boolean).join(' ')).concat(HMI ? [HMI.bmk + ' ' + HMI.model] : []).join(' · '), '+PANO', donanimPage);
+function donanimPage() {
+  let s = '';
+  const n = MODS.length, x0 = 24, y0 = 34, h = 78, cw = 66;
+  const mw = n > 1 ? Math.min(36, (250 - cw) / (n - 1)) : 36;
+  let x = x0;
+  MODS.forEach((m, i) => {
+    const w = i === 0 ? cw : mw;
+    s += R(x, y0, w, h, 'f') + L(x, y0 + 14, x + w, y0 + 14, 't');
+    s += T(x + w / 2, y0 + 5.5, m.bmk, { s: 3, a: 'middle', b: true }) + T(x + w / 2, y0 + 10.5, cut(m.model, Math.floor(w / 1.4)), { s: 2.2, a: 'middle' });
+    s += T(x + w / 2, y0 + 20, str(m.tur) || (i === 0 ? 'CPU' : ''), { s: 2.2, a: 'middle', c: 'xr' });
+    if (m.giris) { s += T(x + 2, y0 + 30, 'IN', { s: 1.9, b: true, c: 'xr' }); wrap(m.giris, Math.floor(w / 1.4)).slice(0, 3).forEach((l, j) => { s += T(x + 2, y0 + 34 + j * 3.4, l, { s: 2.2 }); }); }
+    if (m.cikis) { s += T(x + 2, y0 + 50, 'OUT', { s: 1.9, b: true, c: 'xr' }); wrap(m.cikis, Math.floor(w / 1.4)).slice(0, 3).forEach((l, j) => { s += T(x + 2, y0 + 54 + j * 3.4, l, { s: 2.2 }); }); }
+    if (m.not) wrap(m.not, Math.floor(w / 1.1)).slice(0, 2).forEach((l, j) => { s += T(x + w / 2, y0 + h - 5 + j * 2.8, l, { s: 1.7, a: 'middle', c: 'xr' }); });
+    x += w;
+  });
+  if (HMI) {
+    const hx = 306, hy = y0, hw = 80, hh = 58;
+    s += R(hx, hy, hw, hh, 'f') + R(hx + 6, hy + 14, hw - 12, hh - 24, 't', 1);
+    s += T(hx + hw / 2, hy + 5.5, HMI.bmk, { s: 3, a: 'middle', b: true }) + T(hx + hw / 2, hy + 10.5, HMI.model, { s: 2.2, a: 'middle' });
+    s += T(hx + hw / 2, hy + 31, 'Operatör paneli', { s: 2.4, a: 'middle', c: 'xr' });
+    if (HMI.not) s += T(hx + hw / 2, hy + hh - 4, cut(HMI.not, 50), { s: 1.8, a: 'middle', c: 'xr' });
+    if (n) {
+      const cx = x0 + cw / 2, yl = y0 + h + 10, hc = hx + hw / 2;
+      s += L(cx, y0 + h, cx, yl) + L(cx, yl, hc, yl) + L(hc, yl, hc, hy + hh);
+      s += T(hc - 2, yl - 1.4, HMI.baglanti, { s: 2.2, a: 'end' });
+    }
+  }
+  if (n) s += T(x0, 140, 'PLC modülleri', { s: 3, b: true }) + table(x0, 143, [{ h: 'BMK', k: 'bmk', w: 26 }, { h: 'Model', k: 'model', w: 70 }, { h: 'Tür', k: 'tur', w: 34 },
+    { h: 'Girişler', k: 'giris', w: 60 }, { h: 'Çıkışlar', k: 'cikis', w: 60 }, { h: 'Not', k: 'not', w: 120 }],
+    MODS.map((m, i) => Object.assign({}, m, { tur: str(m.tur) || (i === 0 ? 'CPU' : ''), not: cut(m.not, 80) })), { rh: 6, fs: 2.4 });
+  return s;
+}
+
 // ---------- Ana besleme ----------
 if (BES) {
   const ch = DEV.length ? chunk(DEV, 5) : [[]];
@@ -328,8 +383,9 @@ function beslemePage(k, items, off, last) {
   const xPE = cx[cx.length - 1], poles = cx.slice(0, -1);
   const busY = {}; cond.forEach((c, i) => { busY[c] = 124 - (cond.length - 1 - i) * 6; });
   const telBus = c => c === 'N' || c === 'PE' ? c : (tri ? c : str(BES.telBara) || c);
-  const pv = PG.besleme + k - 1, nx = last ? 0 : PG.besleme + k + 1;
-  const endPh = last ? 368 : 385, endN = last ? 398 : 385, x0 = k ? 28 : 0;
+  // son besleme sayfasından sonra motor / servo sayfaları varsa hat onlara devam eder
+  const pv = PG.besleme + k - 1, nx = last ? chainNb(CP, CUR)[1] : PG.besleme + k + 1;
+  const endPh = nx ? 385 : 368, endN = nx ? 385 : 398, x0 = k ? 28 : 0;
   if (k === 0) {
     s += bbox(16, 16, xPE + 8 - 16, 14, str(BES.girisBmk) || '-X0', [BES.girisSatir1, BES.girisSatir2]);
     cx.forEach(x => { s += L(x, 30, x, 52); });
@@ -363,7 +419,7 @@ function beslemePage(k, items, off, last) {
   } else {
     cond.forEach(c => { s += L(x0, busY[c], c === 'PE' || c === 'N' ? endN : endPh, busY[c]) + DEVAM_GIR(x0, busY[c], c, pv + '.9'); });
   }
-  if (last) {
+  if (!nx) {
     ph.forEach(c => { s += T(370, busY[c] + .8, tri ? c : (str(BES.baraNotu) || c), { s: 1.9 }); });
     s += T(400, busY.N + .8, 'N', { s: 2.4 }) + T(400, busY.PE + .8, 'PE', { s: 2.4 });
   } else cond.forEach(c => { s += DEVAM_CIK(385, busY[c], c, nx + '.0'); });
@@ -442,6 +498,197 @@ function beslemePage(k, items, off, last) {
       else s += TN(l, 160, tl[0]);
     }
   });
+  return s;
+}
+
+// ---------- Güç hattının devamı: motorlar ve servo sürücüler ----------
+const CP = ['besleme', 'motor', 'servo'];
+const PTRI = !BES || BES.faz === '3';
+const PCOND = PTRI ? ['L1', 'L2', 'L3', 'N', 'PE'] : ['L', 'N', 'PE'];
+const pBusY = c => 20 + PCOND.indexOf(c) * 5;
+function powerBus() {
+  const [pv, nx] = chainNb(CP, CUR);
+  let s = '';
+  PCOND.forEach(c => {
+    const y = pBusY(c);
+    s += L(28, y, nx ? 385 : 398, y);
+    s += pv ? DEVAM_GIR(28, y, c, pv + '.9') : T(26.5, y + .8, c, { s: 2.2, a: 'end', b: true });
+    s += nx ? DEVAM_CIK(385, y, c, nx + '.0') : T(400, y + .8, c, { s: 2.2 });
+  });
+  return s;
+}
+function coilRef(bmk) { if (!str(bmk)) return ''; const oi = OUT.findIndex(o => names(o.cihaz).includes(bmk)); return oi >= 0 ? 'bobin ' + xr(outPos(oi).p, outPos(oi).x) : ''; }
+function plcRef(a) {
+  a = str(a).trim(); if (!a) return '';
+  let i = IN.findIndex(io => io.adr === a); if (i >= 0) { const p = inPos(i); return xr(p.p, p.x); }
+  i = OUT.findIndex(io => io.adr === a); if (i >= 0) { const p = outPos(i); return xr(p.p, p.x); }
+  return '';
+}
+
+// ---------- Motor güç devreleri (sayfa başına 4 yer; ileri-geri 2 yer) ----------
+const MOT = arr(D.motorlar).filter(m => m && (m.bmk || m.qBmk || m.kBmk || m.uBmk));
+const motMono = m => !PTRI || /^L[123]$/.test(str(m.faz));
+const motTur = m => { const t = str(m.tur) || 'kontaktor'; return t === 'ileriGeri' && motMono(m) ? 'kontaktor' : t; };
+const motW = m => motTur(m) === 'ileriGeri' ? 2 : 1;
+const MOTP = new Map();
+{
+  const pages = []; let cur = [], used = 0;
+  MOT.forEach(m => { const w = motW(m); if (used + w > 4 && cur.length) { pages.push(cur); cur = []; used = 0; } cur.push(m); used += w; });
+  if (cur.length) pages.push(cur);
+  pages.forEach((items, k) => {
+    const ad = items.map(m => [m.bmk, m.ad].filter(Boolean).join(' '));
+    const n = plan('motor', 'sema', 'Motor güç devreleri' + (pages.length > 1 ? ' (' + (k + 1) + '/' + pages.length + ')' : ''), ad.join(' · '), '+PANO', () => motorPage(items), ad.join(', '));
+    items.forEach(m => MOTP.set(m, n));
+  });
+}
+function motorPage(items) {
+  let s = powerBus(), slot = 0;
+  items.forEach(m => { s += motorDevre(m, 52 + slot * 88); slot += motW(m); });
+  return s;
+}
+function motorDevre(m, x0) {
+  let s = '';
+  const tur = motTur(m), mono = motMono(m);
+  const inC = mono ? [PTRI ? str(m.faz) : 'L', 'N'] : ['L1', 'L2', 'L3'];
+  const dx = 6, px = inC.map((_, i) => x0 + i * dx);
+  const ox = Array.from({ length: tur === 'surucu' ? 3 : inC.length }, (_, i) => x0 + i * dx);
+  const pe = x0 + (tur === 'ileriGeri' ? 64 : Math.max(px.length, ox.length) * dx + 2);
+  const lx = pe + 3;   // şalter etiketleri PE hattının sağında
+  const t1 = names(m.tel1), t2 = names(m.tel2);
+  const yQ = 50, yK = 84, yKl = 140, yM = 196, rM = 7;
+  inC.forEach((c, i) => { s += TAPD(px[i], pBusY(c)); });
+  // koruma: motor koruma şalteri (I> termik-manyetik)
+  if (m.qBmk) {
+    px.forEach((x, i) => {
+      s += L(x, pBusY(inC[i]), x, yQ) + cNO(x, yQ) + pins(x, yQ, String(2 * i + 1), String(2 * i + 2));
+      s += L(x, yQ + 10, x, yQ + 12) + R(x - 1.8, yQ + 12, 3.6, 5, 'f') + T(x, yQ + 15.6, 'I>', { s: 1.4, a: 'middle' });
+    });
+    s += `<line x1="${px[0] - 8}" y1="${yQ + 5}" x2="${px[px.length - 1] - 1.2}" y2="${yQ + 5}" class="mech"/>` + act(px[0], yQ, 'turn');
+    s += T(lx, yQ + 3, m.qBmk, { s: 2.8, b: true }) + T(lx, yQ + 6.4, cut(m.qTip, 34), { s: 1.9 }) + T(lx, yQ + 9.6, m.qAyar, { s: 1.9 });
+  } else px.forEach((x, i) => { s += L(x, pBusY(inC[i]), x, yQ + 17); });
+  const y = yQ + 17;
+  px.forEach((x, i) => { s += TN(x, yQ + 24, t1[i]); });
+  let yOut = y;
+  if (tur === 'kontaktor' || tur === 'ileriGeri') {
+    px.forEach((x, i) => { s += L(x, y, x, yK) + cNO(x, yK) + pins(x, yK, String(2 * i + 1), String(2 * i + 2)); });
+    if (px.length > 1) s += `<line x1="${px[0] - 1.2}" y1="${yK + 5}" x2="${px[px.length - 1] - 1.2}" y2="${yK + 5}" class="mech"/>`;
+    s += T(x0 - 3, yK + 3, m.kBmk, { s: 2.8, b: true, a: 'end' }) + T(x0 - 3, yK + 6.4, cut(m.kTip, 22), { s: 1.8, a: 'end' }) + T(x0 - 3, yK + 9.4, coilRef(m.kBmk), { s: 1.8, a: 'end', c: 'xr' });
+    if (REC && m.kBmk) CONTACT[m.kBmk] = { p: CUR, x: px[0] };
+    yOut = yK + 10;
+    if (tur === 'ileriGeri') {
+      // K2 (geri): girişte paralel, çıkışta L1 ile L3 yer değiştirir
+      const kx = px.map(x => x + 30);
+      px.forEach((x, i) => { const yy = yK - 3 - i * 2; s += DOT(x, yy) + L(x, yy, kx[i], yy) + L(kx[i], yy, kx[i], yK); });
+      kx.forEach((x, i) => { s += cNO(x, yK) + pins(x, yK, String(2 * i + 1), String(2 * i + 2)); });
+      s += `<line x1="${kx[0] - 1.2}" y1="${yK + 5}" x2="${kx[2] - 1.2}" y2="${yK + 5}" class="mech"/>`;
+      kx.forEach((x, i) => { const j = 2 - i, yy = yK + 13 + i * 2; s += L(x, yK + 10, x, yy) + L(x, yy, px[j], yy) + DOT(px[j], yy); });
+      s += T(kx[2] + 4, yK + 3, str(m.k2Bmk) || '-K2', { s: 2.8, b: true }) + T(kx[2] + 4, yK + 6.4, 'geri', { s: 1.8 }) + T(kx[2] + 4, yK + 9.4, coilRef(m.k2Bmk), { s: 1.8, c: 'xr' });
+      s += T(x0 - 3, yK + 12.4, 'ileri', { s: 1.8, a: 'end', c: 'xr' }) + T(kx[0] - 4, yK - 9.5, 'K1 / K2 karşılıklı kilitli', { s: 1.7, c: 'xr' });
+      if (REC && m.k2Bmk) CONTACT[m.k2Bmk] = { p: CUR, x: kx[0] };
+    }
+  } else if (tur === 'surucu' || tur === 'yolVerici') {
+    const bw = (Math.max(px.length, ox.length) - 1) * dx + 14, bx = x0 - 7, yU = yK - 4, bh = 30;
+    px.forEach(x => { s += L(x, y, x, yU); });
+    s += R(bx, yU, bw, bh, 'f');
+    const inL = mono ? ['L', 'N'] : ['L1', 'L2', 'L3'];
+    const outL = tur === 'surucu' || !mono ? ['U', 'V', 'W'] : ['T1', 'T2'];
+    px.forEach((x, i) => { s += T(x, yU + 3.6, inL[i], { s: 1.5, a: 'middle', c: 'xr' }); });
+    ox.forEach((x, i) => { s += T(x, yU + bh - 1.4, outL[i], { s: 1.5, a: 'middle', c: 'xr' }); });
+    if (tur === 'surucu') s += L(bx, yU + bh - 5, bx + bw, yU + 5, 't') + T(bx + 3, yU + 11, '~', { s: 3.2 }) + T(bx + bw - 3, yU + bh - 7, '~', { s: 3.2, a: 'end' });
+    else s += T(bx + bw / 2, yU + bh / 2 + 1, 'yol verici', { s: 1.8, a: 'middle', c: 'xr' });
+    s += T(bx - 1.5, yU + 4, m.uBmk, { s: 2.8, b: true, a: 'end' }) + T(bx - 1.5, yU + 7.4, cut(m.uTip, 22), { s: 1.8, a: 'end' });
+    wrap(m.uKontrol, 24).slice(0, 4).forEach((l, i) => { s += T(bx - 1.5, yU + 10.6 + i * 2.8, l, { s: 1.7, a: 'end', c: 'xr' }); });
+    yOut = yU + bh;
+  }
+  ox.forEach(x => { s += L(x, yOut, x, yKl); });
+  ox.forEach((x, i) => { s += TN(x, 128, t2[i]); });
+  // PE, klemensler, kablo
+  const xm = ox[0] + (ox.length - 1) * dx / 2;
+  s += TAPD(pe, pBusY('PE')) + L(pe, pBusY('PE'), pe, yM) + L(pe, yM, xm + rM, yM);
+  const kl = parseKl(m.klemens);
+  if (kl) {
+    ox.forEach((x, i) => { s += KL(x, yKl, kl.seri, kl.nos[i] || '', i === 0); });
+    s += KL(pe, yKl, kl.seri, kl.nos[ox.length] || 'PE', false);
+  }
+  ox.forEach((x, i) => { s += TN(x, 152, t2[i]); });
+  if (m.kablo) s += L(ox[0] - 3, 166, pe + 3, 160, 't') + T(pe + 4, 161, m.kablo, { s: 2.4, b: true }) + T(pe + 4, 164.4, cut(m.kabloTip, 24), { s: 1.9 });
+  // motor
+  ox.forEach(x => { const d = x - xm; s += L(x, yKl + 1, x, yM - Math.sqrt(Math.max(0, rM * rM - d * d))); });
+  s += `<circle cx="${xm}" cy="${yM}" r="${rM}" class="f"/>` + T(xm, yM - .4, 'M', { s: 3.4, a: 'middle', b: true }) + T(xm, yM + 3.4, (ox.length === 3 ? '3' : '1') + '~', { s: 2, a: 'middle' });
+  (ox.length === 3 ? ['U', 'V', 'W'] : ['L', 'N']).forEach((k, i) => { s += T(ox[i] + .7, yM - 9.6, k, { s: 1.5, c: 'xr' }); });
+  s += R(x0 - 9, yM - 13, pe - x0 + 14, 28, 'bb');
+  s += T(x0 - 7, yM + 20, m.bmk, { s: 2.8, b: true }) + T(x0 - 7, yM + 23.6, cut(m.ad, 34), { s: 2.2 });
+  [[m.guc, m.akim].filter(Boolean).join(' · '), [m.devir, m.gerilim].filter(Boolean).join(' · '), m.tip].forEach((l, i) => { s += T(x0 - 7, yM + 27.2 + i * 3, cut(l, 40), { s: 1.9, c: 'xr' }); });
+  if (m.not) wrap(m.not, 44).slice(0, 3).forEach((l, i) => { s += T(x0 - 7, yM + 37 + i * 3, l, { s: 1.8, c: 'xr' }); });
+  return s;
+}
+
+// ---------- Servo eksenleri (eksen başına bir sayfa) ----------
+const SRV = arr(D.servolar).filter(v => v && (v.bmk || v.model || v.eksen));
+const SRVP = new Map();
+SRV.forEach((v, i) => SRVP.set(v, plan('servo', 'sema', (str(v.eksen) ? str(v.eksen) + ' ekseni servo sürücü' : 'Servo sürücü') + (v.bmk ? ' ' + v.bmk : ''),
+  [v.marka, v.model, v.guc].filter(Boolean).join(' ') + ' · güç devresi, motor, CN1 sinyalleri', '+PANO', () => servoPage(v), [v.bmk, v.marka, v.model].filter(Boolean).join(' '))));
+const servoSig = v => arr(v.sinyaller).filter(r => r && (str(r.pin) || str(r.ad)));
+function servoPage(v) {
+  let s = powerBus();
+  const tri = PTRI && str(v.besleme) === '3';
+  const inC = tri ? ['L1', 'L2', 'L3'] : [PTRI ? 'L1' : 'L', 'N'];
+  const fx = inC.map((_, i) => 54 - i * 6), pex = 64;
+  const yF = 52, bx = 88, by = 50, bw = 136, bh = 140, rx = bx + bw;
+  const tl = names(v.tel);
+  inC.forEach((c, i) => { s += L(fx[i], pBusY(c), fx[i], yF) + TAPD(fx[i], pBusY(c)); });
+  // sigorta (otomat)
+  const xl = Math.min(...fx);
+  if (v.sigortaBmk) {
+    fx.forEach((x, i) => { const j = fx.length - 1 - i; s += cNO(x, yF) + L(x - 1, yF + 2.4, x + 1, yF + 4.4, 't') + L(x - 1, yF + 4.4, x + 1, yF + 2.4, 't') + pins(x, yF, String(2 * j + 1), String(2 * j + 2)); });
+    if (fx.length > 1) s += `<line x1="${xl - 1.2}" y1="${yF + 5}" x2="${Math.max(...fx) - 1.2}" y2="${yF + 5}" class="mech"/>`;
+    s += T(xl - 4, yF + 3, v.sigortaBmk, { s: 2.8, b: true, a: 'end' }) + T(xl - 4, yF + 6.4, v.sigortaDeger, { s: 1.9, a: 'end' }) + T(xl - 4, yF + 9.4, cut(v.sigortaTip, 18), { s: 1.8, a: 'end', c: 'xr' });
+  } else fx.forEach(x => { s += L(x, yF, x, yF + 10); });
+  // sürücü kutusu ve giriş klemensleri
+  const ty = { R: 80, S: 88, T: 96, L1C: 110, L2C: 118, PE: 136 };
+  s += R(bx, by, bw, bh, 'bb');
+  s += T(bx, by - 2, v.bmk, { s: 3.2, b: true }) + (v.eksen ? T(rx, by - 2, str(v.eksen) + ' ekseni', { s: 3, a: 'end', b: true }) : '');
+  s += T(bx + bw / 2, by + 10, str(v.marka).toUpperCase(), { s: 5, a: 'middle', b: true }) + T(bx + bw / 2, by + 17, v.model, { s: 3.4, a: 'middle' });
+  s += T(bx + bw / 2, by + 22, [v.guc, 'servo sürücü'].filter(Boolean).join(' · '), { s: 2.2, a: 'middle', c: 'xr' });
+  ['R', 'S', 'T'].slice(0, fx.length).forEach((k, i) => { s += L(fx[i], yF + 10, fx[i], ty[k]) + L(fx[i], ty[k], bx, ty[k]) + TN(fx[i], yF + 17, tl[i] || ''); });
+  s += DOT(82, ty.R) + L(82, ty.R, 82, ty.L1C) + L(82, ty.L1C, bx, ty.L1C);
+  s += DOT(77, ty.S) + L(77, ty.S, 77, ty.L2C) + L(77, ty.L2C, bx, ty.L2C);
+  s += TAPD(pex, pBusY('PE')) + L(pex, pBusY('PE'), pex, ty.PE) + L(pex, ty.PE, bx, ty.PE);
+  ['R', 'S', 'T', 'L1C', 'L2C', 'PE'].forEach(k => {
+    const bos = k === 'T' && !tri;
+    s += C(bx, ty[k], .9, 'f') + T(bx + 2, ty[k] + .8, bos ? 'T (boş)' : k, { s: 2, c: bos ? 'xr' : '' });
+  });
+  // fren direnci (P⊕ – D – C)
+  const tyR = { 'P⊕': 160, D: 168, C: 176 };
+  Object.keys(tyR).forEach(k => { s += C(bx, tyR[k], .9, 'f') + T(bx + 2, tyR[k] + .8, k, { s: 2 }); });
+  if (v.direnc === 'harici') s += L(bx - .9, 160, 72, 160) + L(72, 160, 72, 163) + R(69.5, 163, 5, 10, 'f') + L(72, 173, 72, 176) + L(72, 176, bx - .9, 176) + T(66, 169, 'harici fren direnci', { s: 1.7, a: 'end', c: 'xr' });
+  else s += L(bx - .9, 160, 82, 160) + L(82, 160, 82, 168) + L(82, 168, bx - .9, 168) + T(79, 165, 'dahili direnç (P⊕–D köprü)', { s: 1.7, a: 'end', c: 'xr' });
+  // çıkış: motor, enkoder, CN1
+  [['U', 80], ['V', 88], ['W', 96], ['PE', 104], ['CN2', 112], ['CN1', 126.5]].forEach(([k, yy]) => { s += C(rx, yy, .9, 'f') + T(rx - 2, yy + .8, k, { s: 2, a: 'end' }); });
+  s += T(rx - 2, by + bh - 4, 'CN3 haberleşme', { s: 2, a: 'end', c: 'xr' });
+  const mx = 334, my = 88, mr = 10;
+  [80, 88, 96].forEach(yy => { const d = yy - my; s += L(rx + .9, yy, mx - Math.sqrt(mr * mr - d * d), yy); });
+  ['U', 'V', 'W'].forEach((k, i) => { s += T(316, 79 + i * 8, k, { s: 1.6, c: 'xr' }); });
+  s += L(rx + .9, 104, mx, 104) + L(mx, 104, mx, my + mr);
+  s += `<circle cx="${mx}" cy="${my}" r="${mr}" class="f"/>` + T(mx, my, 'M', { s: 4.2, a: 'middle', b: true }) + T(mx, my + 4.4, '3~', { s: 2.4, a: 'middle' });
+  s += R(350, 84, 16, 8, 'f') + T(358, 89, 'Enkoder', { s: 1.6, a: 'middle' }) + `<line x1="${mx + mr}" y1="88" x2="350" y2="88" class="mech"/>`;
+  if (v.fren) s += R(350, 95, 16, 7, 'f') + T(358, 99.6, 'Fren 24V', { s: 1.6, a: 'middle' }) + `<line x1="${mx + 7}" y1="95" x2="350" y2="98" class="mech"/>`;
+  s += R(306, 70, 64, 40, 'bb');
+  s += T(373, 76, v.motorBmk, { s: 2.8, b: true }) + T(373, 79.4, cut(v.motorTip, 18), { s: 1.8 }) + T(373, 82.6, v.motorGuc, { s: 1.8, c: 'xr' });
+  if (v.gucKablo) s += L(259, 99, 265, 77, 't') + T(262, 72, v.gucKablo, { s: 2.4, b: true, a: 'middle' }) + T(262, 75.2, cut(v.gucKabloTip, 22), { s: 1.7, a: 'middle' });
+  s += L(rx + .9, 112, 376, 112) + L(376, 112, 376, 88) + L(376, 88, 366, 88);
+  if (v.enkKablo) s += T(240, 110.6, [v.enkKablo, v.enkKabloTip].filter(Boolean).join('  '), { s: 1.9 });
+  const sig = servoSig(v);
+  if (sig.length) {
+    const rows = sig.map(r => ({ pin: str(r.pin), ad: str(r.ad), aciklama: str(r.aciklama), yon: r.yon === 'cikis' ? '→' : (r.yon === 'giris' ? '←' : ''), plc: str(r.plc), renk: str(r.renk), ref: plcRef(r.plc) }));
+    const rh = Math.min(5, 128 / (rows.length + 1));
+    s += T(238, 121, 'CN1 bağlantıları' + (v.cn1Kablo ? '  ·  kablo ' + v.cn1Kablo : ''), { s: 2.6, b: true });
+    s += L(rx + .9, 126.5, 238, 126.5);
+    s += table(238, 124, [{ h: 'Pin', k: 'pin', w: 10, a: 'middle' }, { h: 'Sinyal', k: 'ad', w: 26 }, { h: 'Açıklama', k: 'aciklama', w: 44 }, { h: '', k: 'yon', w: 7, a: 'middle' },
+      { h: 'PLC / bağl.', k: 'plc', w: 22 }, { h: 'Kablo rengi', k: 'renk', w: 30 }, { h: 'Sayfa', k: 'ref', w: 26 }], rows.map(r => Object.assign({}, r, { aciklama: cut(r.aciklama, 30), renk: cut(r.renk, 20) })), { rh, fs: Math.min(2.3, rh * .48) });
+    s += T(238, 124 + rh * (rows.length + 1) + 3.6, '← sürücüye giriş   → sürücüden çıkış', { s: 1.7, c: 'xr' });
+  }
+  if (v.not) wrap(v.not, 90).slice(0, 3).forEach((l, i) => { s += T(bx, by + bh + 5 + i * 3, l, { s: 1.9, c: 'xr' }); });
   return s;
 }
 
@@ -658,7 +905,7 @@ function girisPage(items, off) {
   const yP = 28, bx = 26, by = 150, bh = 22;
   const [pv, nx] = chainNb(C24, CUR);
   s += L(28, yP, 385, yP) + (pv ? DEVAM_GIR(28, yP, '+24V', pv + '.9') : T(29, yP - 1.2, '+24V', { s: 2.4, b: true })) + (nx ? DEVAM_CIK(385, yP, '+24V', nx + '.0') : '');
-  s += R(bx, by, 366, bh, 'bb') + T(bx + 2, by + bh - 2, PLCB + '  ' + PLCM + '  ' + (str(PLC.girisBaslik) || 'dijital girişler'), { s: 2.4, b: true });
+  s += R(bx, by, 366, bh, 'bb') + T(bx + 2, by + bh - 2, modLabel(items, 'giris') + '  ' + (str(PLC.girisBaslik) || 'dijital girişler'), { s: 2.4, b: true });
   s += T(bx + 2, by + bh - 6, 'IN', { s: 2.4, b: true, c: 'xr' });
   let strip = false;
   items.forEach((io, j) => {
@@ -709,7 +956,7 @@ function cikisPage(items, off) {
   let s = '';
   const by = 30, bh = 22, y0 = 200;
   const [pv0, nx0] = chainNb(C0, CUR);
-  s += R(26, by, 366, bh, 'bb') + T(28, by + 4.6, PLCB + '  ' + PLCM + '  ' + (str(PLC.cikisBaslik) || 'dijital çıkışlar'), { s: 2.4, b: true }) + T(28, by + 9, 'OUT', { s: 2.4, b: true, c: 'xr' });
+  s += R(26, by, 366, bh, 'bb') + T(28, by + 4.6, modLabel(items, 'cikis') + '  ' + (str(PLC.cikisBaslik) || 'dijital çıkışlar'), { s: 2.4, b: true }) + T(28, by + 9, 'OUT', { s: 2.4, b: true, c: 'xr' });
   s += L(28, y0, 340, y0) + (pv0 ? DEVAM_GIR(28, y0, '0V', pv0 + '.9') : T(29, y0 - 1.2, '0V', { s: 2.4, b: true })) + (nx0 ? DEVAM_CIK(340, y0, '0V', nx0 + '.0') : '');
   let strip = false;
   items.forEach((io, j) => {
@@ -1035,6 +1282,53 @@ function kabloPage(items, k, n) {
   return T(14, 18, 'Kablolar', { s: 3, b: true }) + table(14, 21, [{ h: 'Kablo', k: 'bmk', w: 20 }, { h: 'Tip', k: 'tip', w: 80, cls: r => /öneri/.test(str(r.tip)) ? 'sugt' : '' }, { h: 'Nereden', k: 'nereden', w: 105 }, { h: 'Nereye', k: 'nereye', w: 160 }, { h: 'Sayfa', k: 'sayfa', w: 22 }], rows, { rh: 6, fs: 2.4 });
 }
 
+// ---------- Fiş / soket bağlantı tabloları ----------
+// çok damarlı kablo damar renkleri (Akım projelerindeki sıra); pin no'suna göre otomatik yazılır
+const FIS_RENK = ['KAHVERENGİ (BN)', 'BEYAZ (WH)', 'SARI (YE)', 'YEŞİL (GN)', 'MAVİ (BU)', 'SİYAH (BK)', 'KIRMIZI (RD)', 'MOR (VT)', 'GRİ (GY)', 'PEMBE (PK)',
+  'KIRMIZI_MAVİ (RD_BU)', 'KAHVE_YEŞİL (BN_GN)', 'GRİ_PEMBE (GY_PK)', 'BEYAZ_YEŞİL (WH_GN)', 'BEYAZ_SİYAH (WH_BK)', 'BEYAZ_SARI (WH_YE)', 'BEYAZ_KIRMIZI (WH_RD)',
+  'BEYAZ_GRİ (WH_GY)', 'BEYAZ_PEMBE (WH_PK)', 'BEYAZ_MAVİ (WH_BU)', 'KAHVE_PEMBE (BN_PK)', 'KAHVE_MAVİ (BN_BU)', 'KAHVE_SARI (BN_YE)', 'KAHVE_GRİ (BN_GY)'];
+const FIS = arr(D.fisler).filter(f => f && (str(f.bmk) || arr(f.pinler).length));
+function ioAd(a) { a = str(a).trim(); if (!a) return ''; const x = IN.find(io => io.adr === a) || OUT.find(io => io.adr === a); return x ? str(x.aciklama) : ''; }
+function fisRows(f) {
+  return arr(f.pinler).filter(p => p).map((p, i) => {
+    const no = str(p.pin) || String(i + 1), n = parseInt(no, 10);
+    return { pin: no, renk: str(p.renk) || (f.renkElle ? '' : FIS_RENK[(n > 0 ? n : i + 1) - 1] || ''), io: str(p.io) || '-', ad: str(p.ad) || ioAd(p.io), not: str(p.not) };
+  });
+}
+const FIS_PER = 38;
+FIS.forEach(f => {
+  const rows = fisRows(f), ch = rows.length ? chunk(rows, FIS_PER) : [[]];
+  ch.forEach((items, k) => plan('fis', 'liste', 'Fiş bağlantısı ' + str(f.bmk) + (ch.length > 1 ? ' (' + (k + 1) + '/' + ch.length + ')' : ''), str(f.baslik) || 'Pin, kablo rengi, G/Ç', '',
+    () => fisPage(f, items), [f.bmk, f.baslik].filter(Boolean).join(' ')));
+});
+function fisPage(f, items) {
+  let s = T(212.5, 24, [f.bmk, f.baslik].filter(Boolean).join('  '), { s: 6, a: 'middle', b: true });
+  if (f.altBaslik) s += T(212.5, 31, f.altBaslik, { s: 3.4, a: 'middle', c: 'xr' });
+  s += table(40, 36, [{ h: 'Pin', k: 'pin', w: 16, a: 'middle' }, { h: 'Kablo rengi', k: 'renk', w: 62 }, { h: 'G/Ç', k: 'io', w: 22, a: 'middle' },
+    { h: 'G/Ç adı / açıklama', k: 'ad', w: 180 }, { h: 'Not', k: 'not', w: 65 }], items.map(r => Object.assign({}, r, { ad: cut(r.ad, 110), not: cut(r.not, 40) })), { rh: 5.6, fs: 2.6 });
+  return s;
+}
+
+// ---------- Kablo renk tablosu ----------
+const KRENK = [['BK', 'SİYAH', 'BLACK', '#000000'], ['BN', 'KAHVERENGİ', 'BROWN', '#8b4513'], ['RD', 'KIRMIZI', 'RED', '#e00000'], ['OG', 'TURUNCU', 'ORANGE', '#ff8c00'],
+  ['YE', 'SARI', 'YELLOW', '#ffe600'], ['GN', 'YEŞİL', 'GREEN', '#00a040'], ['BU', 'MAVİ', 'BLUE', '#0050e0'], ['VT', 'MOR', 'VIOLET', '#8000a0'], ['GY', 'GRİ', 'GREY', '#a0a0a0'],
+  ['WH', 'BEYAZ', 'WHITE', '#ffffff'], ['PK', 'PEMBE', 'PINK', '#ff66cc'], ['YE_GN', 'SARI YEŞİL', 'YELLOW GREEN', 'yg'], ['SR', 'GÜMÜŞ', 'SILVER', '#d9d9d9'],
+  ['TQ', 'TÜRKUAZ', 'TURQUOISE', '#00d0d0'], ['SH', 'EKRANLAMA', 'SHIELD', 'sh']];
+if (D.renkTablosu) plan('renk', 'liste', 'Kablo renk tablosu', 'Renk kodları (IEC 60757): kod, Türkçe ve İngilizce ad', '', renkPage);
+function renkPage() {
+  const x0 = 62, y0 = 34, rh = 12, ws = [60, 90, 90, 60];
+  let s = T(212.5, 24, 'KABLO RENKLERİ (CABLE COLOURS)', { s: 5.5, a: 'middle', b: true });
+  s += table(x0, y0, [{ h: 'Kod', k: 'k', w: ws[0], a: 'middle' }, { h: 'Türkçe', k: 't', w: ws[1], a: 'middle' }, { h: 'İngilizce', k: 'e', w: ws[2], a: 'middle' }, { h: 'Renk', k: 'x', w: ws[3] }],
+    KRENK.map(r => ({ k: r[0], t: r[1], e: r[2], x: '' })), { rh, fs: 3.2, mid: true });
+  KRENK.forEach((r, i) => {
+    const cx = x0 + ws[0] + ws[1] + ws[2] + ws[3] / 2, cy = y0 + rh * (i + 1) + rh / 2, w = 32, h = 5;
+    if (r[3] === 'yg') s += `<rect x="${cx - w / 2}" y="${cy - h / 2}" width="${w}" height="${h}" fill="#00a040" stroke="#000" stroke-width=".2"/>` + [0, 1, 2, 3].map(j => `<rect x="${cx - w / 2 + 2 + j * 8}" y="${cy - h / 2}" width="4" height="${h}" fill="#ffe600"/>`).join('');
+    else if (r[3] === 'sh') s += `<rect x="${cx - w / 2}" y="${cy - h / 2}" width="${w}" height="${h}" fill="#fff" stroke="#000" stroke-width=".2"/>` + Array.from({ length: 15 }, (_, j) => L(cx - w / 2 + 1 + j * 2, cy - h / 2, cx - w / 2 + 3 + j * 2, cy + h / 2, 't')).join('');
+    else s += `<rect x="${cx - w / 2}" y="${cy - h / 2}" width="${w}" height="${h}" fill="${r[3]}" stroke="#000" stroke-width=".2"/>`;
+  });
+  return s;
+}
+
 // ---------- Cihaz listesi ----------
 const CH_PER = 61;
 if (DEVS.length) chunk(DEVS, CH_PER).forEach((items, k, all) => plan('cihaz', 'liste', 'Cihaz listesi' + (all.length > 1 ? ' (' + (k + 1) + '/' + all.length + ')' : ''), 'Cihaz etiketleri (BMK), tipler, sistem kartı', '', () => cihazPage(items, k, all.length)));
@@ -1122,8 +1416,8 @@ document.getElementById('root').innerHTML = SVGS.map(b => `<svg class="pg" xmlns
 document.title = str(M.projeNo) + ' ' + str(M.belge) + ' (' + SVGS.length + ' sayfa)';
 
 // Excel listeleri için hesaplanmış veriler (program --dump-dom ile okur)
-LISTE.plc = IN.map((io, i) => ({ bmk: PLCB, yon: 'Giriş', adr: io.adr, sembol: io.sembol, aciklama: io.aciklama, cihaz: io.cihaz, klemens: PLS + ':' + klIn(i), sayfa: String(inPos(i).p), eskiAdr: io.eskiAdr }))
-  .concat(OUT.map((io, i) => ({ bmk: PLCB, yon: 'Çıkış', adr: io.adr, sembol: io.sembol, aciklama: io.aciklama, cihaz: io.cihaz, klemens: io.tur === 'role' ? 'pano içi (' + io.cihaz + ' A1)' : PLS + ':' + klOut(i), sayfa: String(outPos(i).p), eskiAdr: io.eskiAdr })));
+LISTE.plc = IN.map((io, i) => ({ bmk: (modOf(io.adr, 'giris') || {}).bmk || PLCB, yon: 'Giriş', adr: io.adr, sembol: io.sembol, aciklama: io.aciklama, cihaz: io.cihaz, klemens: PLS + ':' + klIn(i), sayfa: String(inPos(i).p), eskiAdr: io.eskiAdr }))
+  .concat(OUT.map((io, i) => ({ bmk: (modOf(io.adr, 'cikis') || {}).bmk || PLCB, yon: 'Çıkış', adr: io.adr, sembol: io.sembol, aciklama: io.aciklama, cihaz: io.cihaz, klemens: io.tur === 'role' ? 'pano içi (' + io.cihaz + ' A1)' : PLS + ':' + klOut(i), sayfa: String(outPos(i).p), eskiAdr: io.eskiAdr })));
 LISTE.uzak = [];
 VALVES.forEach((v, i) => {
   const m = VA ? [VA.bmk, VA.tip ? '(' + VA.tip + ')' : ''].filter(Boolean).join(' ') : '';
@@ -1135,6 +1429,13 @@ REM.forEach((r, ri) => { for (let i = 0; i < 16; i++) { const b = str(arr(r.bits
 LISTE.notlar = KONTROL;
 LISTE.sayfa = SVGS.length;
 LISTE.icindekiler = PAGES.map(p => ({ n: p.n, baslik: p.title, icerik: p.toc, yer: p.yer }));
+LISTE.motor = MOT.map(m => ({ bmk: m.bmk, ad: m.ad, tur: motTur(m), koruma: [m.qBmk, m.qTip, m.qAyar].filter(Boolean).join(' '), kontaktor: [m.kBmk, m.k2Bmk, m.kTip].filter(Boolean).join(' '),
+  surucu: [m.uBmk, m.uTip].filter(Boolean).join(' '), klemens: m.klemens, kablo: [m.kablo, m.kabloTip].filter(Boolean).join(' '), motor: [m.guc, m.akim, m.devir, m.gerilim, m.tip].filter(Boolean).join(' · '), sayfa: String(MOTP.get(m) || '') }));
+LISTE.servo = [];
+SRV.forEach(v => servoSig(v).forEach(r => LISTE.servo.push({ surucu: [v.bmk, v.eksen ? '(' + v.eksen + ')' : ''].filter(Boolean).join(' '), model: [v.marka, v.model].filter(Boolean).join(' '), pin: str(r.pin), ad: str(r.ad),
+  aciklama: str(r.aciklama), yon: r.yon === 'cikis' ? 'sürücüden çıkış' : r.yon === 'giris' ? 'sürücüye giriş' : '', plc: str(r.plc), renk: str(r.renk), sayfa: String(SRVP.get(v) || '') })));
+LISTE.fis = [];
+FIS.forEach(f => fisRows(f).forEach(r => LISTE.fis.push(Object.assign({ fis: str(f.bmk), baslik: str(f.baslik) }, r))));
 const sc = document.createElement('script'); sc.type = 'application/json'; sc.id = 'listeler';
 sc.textContent = JSON.stringify(LISTE).replace(/</g, '\\u003c'); document.body.appendChild(sc);
 

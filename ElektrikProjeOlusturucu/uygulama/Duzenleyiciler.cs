@@ -76,13 +76,15 @@ public sealed class FormDuzenleyici : GroupBox, IDuzenleyici
 /// <summary>Bir JSON dizisini tablo olarak düzenler. Excel'den kopyala-yapıştır desteklenir.</summary>
 public sealed class TabloDuzenleyici : GroupBox, IDuzenleyici
 {
-    readonly JsonObject _ebeveyn;
+    JsonObject? _ebeveyn;
     readonly string _anahtar;
     readonly Alan[] _sutunlar;
+    readonly FlowLayoutPanel _arac = new() { Dock = DockStyle.Top, Height = 32, WrapContents = false };
     public DataGridView Izgara { get; } = new();
     public event EventHandler? Degisti;
 
-    public TabloDuzenleyici(string baslik, JsonObject ebeveyn, string anahtar, Alan[] sutunlar, int yukseklik = 300, string? aciklama = null)
+    /// <param name="ebeveyn">Dizinin bulunduğu nesne; null ise tablo Baglan ile bağlanana kadar boş ve kapalıdır.</param>
+    public TabloDuzenleyici(string baslik, JsonObject? ebeveyn, string anahtar, Alan[] sutunlar, int yukseklik = 300, string? aciklama = null)
     {
         _ebeveyn = ebeveyn; _anahtar = anahtar; _sutunlar = sutunlar;
         Text = baslik;
@@ -90,7 +92,7 @@ public sealed class TabloDuzenleyici : GroupBox, IDuzenleyici
         Height = yukseklik;
         Padding = new Padding(6);
 
-        var arac = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 32, WrapContents = false };
+        var arac = _arac;
         Button Dugme(string metin, Action is_)
         {
             var b = new Button { Text = metin, AutoSize = true, Height = 26, Margin = new Padding(0, 2, 4, 2) };
@@ -98,8 +100,8 @@ public sealed class TabloDuzenleyici : GroupBox, IDuzenleyici
             arac.Controls.Add(b);
             return b;
         }
-        Dugme("+ Satır ekle", () => { int i = Izgara.Rows.Count - (Izgara.AllowUserToAddRows ? 1 : 0); Izgara.Rows.Insert(i, 1); Sec(i); Bildir(); });
-        Dugme("Araya ekle", () => { int i = Izgara.CurrentCell?.RowIndex ?? 0; if (i < 0) i = 0; Izgara.Rows.Insert(Math.Min(i, Izgara.Rows.Count - 1), 1); Sec(i); Bildir(); });
+        Dugme("+ Satır ekle", () => { if (_ebeveyn is null) return; int i = Izgara.Rows.Count - (Izgara.AllowUserToAddRows ? 1 : 0); Izgara.Rows.Insert(i, 1); Sec(i); Bildir(); });
+        Dugme("Araya ekle", () => { if (_ebeveyn is null) return; int i = Izgara.CurrentCell?.RowIndex ?? 0; if (i < 0) i = 0; Izgara.Rows.Insert(Math.Min(i, Izgara.Rows.Count - 1), 1); Sec(i); Bildir(); });
         Dugme("Sil", SatirSil);
         Dugme("▲", () => Tasi(-1));
         Dugme("▼", () => Tasi(1));
@@ -147,6 +149,23 @@ public sealed class TabloDuzenleyici : GroupBox, IDuzenleyici
 
     void Bildir() => Degisti?.Invoke(this, EventArgs.Empty);
 
+    /// <summary>Araç çubuğuna (açıklamadan önce) ek düğme koyar.</summary>
+    public Button DugmeEkle(string metin, Action is_)
+    {
+        var b = new Button { Text = metin, AutoSize = true, Height = 26, Margin = new Padding(8, 2, 4, 2) };
+        b.Click += (_, _) => is_();
+        _arac.Controls.Add(b);
+        _arac.Controls.SetChildIndex(b, _arac.Controls.Count - 2);
+        return b;
+    }
+
+    /// <summary>Tabloyu başka bir nesnenin dizisine bağlar. yukle=false: içerik aynı, yalnız hedef nesne değişti.</summary>
+    public void Baglan(JsonObject? ebeveyn, bool yukle = true)
+    {
+        _ebeveyn = ebeveyn;
+        if (yukle) Yukle();
+    }
+
     void Sec(int satir)
     {
         if (satir < 0 || satir >= Izgara.Rows.Count || Izgara.ColumnCount == 0) return;
@@ -162,7 +181,10 @@ public sealed class TabloDuzenleyici : GroupBox, IDuzenleyici
 
     void Yukle()
     {
+        if (Izgara.IsCurrentCellInEditMode) Izgara.CancelEdit();
         Izgara.Rows.Clear();
+        Izgara.Enabled = _ebeveyn != null;
+        if (_ebeveyn is null) return;
         foreach (var n in J.Dizi(_ebeveyn, _anahtar))
         {
             if (n is not JsonObject o) continue;
@@ -184,6 +206,7 @@ public sealed class TabloDuzenleyici : GroupBox, IDuzenleyici
 
     public void Kaydet()
     {
+        if (_ebeveyn is null) return;
         if (Izgara.IsCurrentCellInEditMode) Izgara.EndEdit();
         var yeni = new JsonArray();
         foreach (DataGridViewRow r in Izgara.Rows)
@@ -393,6 +416,75 @@ public sealed class UzakDuzenleyici : Panel, IDuzenleyici
     }
 
     public void Kaydet() => _moduller.Kaydet();
+}
+
+/// <summary>Üst tablo + seçili satırın alt dizisi (ör. servo eksenleri → CN1 sinyalleri, fişler → pinler).</summary>
+public sealed class AltTabloDuzenleyici : Panel, IDuzenleyici
+{
+    readonly TabloDuzenleyici _ana, _alt;
+    readonly string _altBaslik, _altAnahtar;
+    DataGridViewRow? _satir;
+    public event EventHandler? Degisti;
+
+    public AltTabloDuzenleyici(TabloDuzenleyici ana, string altBaslik, string altAnahtar, Alan[] altSutunlar, int altYukseklik, string? altAciklama,
+        params (string Ad, Func<JsonObject, JsonArray> Uret)[] hazirlar)
+    {
+        _ana = ana; _altBaslik = altBaslik; _altAnahtar = altAnahtar;
+        Dock = DockStyle.Top;
+        _alt = new TabloDuzenleyici(altBaslik, null, altAnahtar, altSutunlar, altYukseklik, altAciklama);
+        foreach (var h in hazirlar) _alt.DugmeEkle(h.Ad, () => HazirYaz(h.Uret));
+        Height = ana.Height + 8 + altYukseklik;
+        _ana.Degisti += (_, _) => Degisti?.Invoke(this, EventArgs.Empty);
+        _alt.Degisti += (_, _) => Degisti?.Invoke(this, EventArgs.Empty);
+        _ana.Izgara.CurrentCellChanged += (_, _) => SatirDegisti();
+        _ana.Izgara.UserAddedRow += (_, _) => SatirDegisti();
+        _ana.Izgara.CellValueChanged += (_, e) => { if (_satir != null && e.RowIndex == _satir.Index) BaslikYaz(); };
+        Controls.Add(_alt);
+        Controls.Add(new Panel { Dock = DockStyle.Top, Height = 8 });
+        Controls.Add(_ana);
+        SatirDegisti();
+    }
+
+    void SatirDegisti()
+    {
+        var c = _ana.Izgara.CurrentCell;
+        DataGridViewRow? r = c is null || c.RowIndex < 0 ? null : _ana.Izgara.Rows[c.RowIndex];
+        if (r is { IsNewRow: true }) r = null;
+        if (ReferenceEquals(r, _satir)) return;
+        _alt.Kaydet(); // önceki satırın alt dizisi kendi nesnesine yazılır
+        _satir = r;
+        _alt.Baglan(r is null ? null : _ana.SatirNesnesi(r));
+        BaslikYaz();
+    }
+
+    void BaslikYaz()
+    {
+        var ad = _satir is null ? "" : string.Join("  ", _satir.Cells.Cast<DataGridViewCell>().Take(2).Select(x => Convert.ToString(x.Value) ?? "").Where(s => s.Length > 0));
+        _alt.Text = _altBaslik + (_satir is null ? " — üst tablodan bir satır seçin" : " — " + (ad.Length > 0 ? ad : "yeni satır"));
+    }
+
+    void HazirYaz(Func<JsonObject, JsonArray> uret)
+    {
+        if (_satir is null || _satir.Index < 0)
+        {
+            MessageBox.Show(FindForm(), "Önce üst tablodan bir satır seçin.", _altBaslik, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+        _alt.Kaydet();
+        var o = _ana.SatirNesnesi(_satir);
+        if (J.Dizi(o, _altAnahtar).Count > 0 &&
+            MessageBox.Show(FindForm(), "Bu satırın listesi dolu. Silinip hazır liste yazılsın mı?", _altBaslik, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+        o[_altAnahtar] = uret(o);
+        _alt.Baglan(o);
+        Degisti?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void Kaydet()
+    {
+        _alt.Kaydet();
+        _ana.Kaydet(); // satır nesneleri yenilenir (alt diziler kopyalanarak)
+        _alt.Baglan(_satir is null || _satir.Index < 0 ? null : _ana.SatirNesnesi(_satir), false);
+    }
 }
 
 /// <summary>Makine görselleri: proje klasörüne kopyalanır, şemada ayrı sayfa olur.</summary>
