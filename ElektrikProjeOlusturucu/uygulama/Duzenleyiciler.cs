@@ -4,8 +4,11 @@ namespace ElektrikProjeOlusturucu;
 
 public enum Tur { Metin, CokSatir, Secim, Onay }
 
-/// <summary>Bir form alanı veya tablo sütunu: JSON anahtarı, görünen başlık, tür. Urun verilirse tıklayınca katalogdan ürün listesi açılır.</summary>
-public sealed record Alan(string Anahtar, string Baslik, Tur Tur = Tur.Metin, string[]? Secenekler = null, int Genislik = 110, UrunSecim? Urun = null);
+/// <summary>
+/// Bir form alanı veya tablo sütunu: JSON anahtarı, görünen başlık, tür. Urun verilirse tıklayınca katalogdan ürün listesi açılır.
+/// Oto verilirse yeni satırda (ya da satıra ürün seçilince) boş alana sıradaki numara yazılır (BMK, kablo, tel).
+/// </summary>
+public sealed record Alan(string Anahtar, string Baslik, Tur Tur = Tur.Metin, string[]? Secenekler = null, int Genislik = 110, UrunSecim? Urun = null, Oto? Oto = null);
 
 public interface IDuzenleyici
 {
@@ -115,6 +118,17 @@ public sealed class FormDuzenleyici : GroupBox, IDuzenleyici
                 if (_kutular.TryGetValue(k, out var c)) { if (c is CheckBox cb) cb.Checked = J.Bool(h, k); else c.Text = J.Oku(h, k); }
                 else _hedef[k] = n.DeepClone();
             }
+        // Ürüne bağlı BMK boşsa sıradaki numara (ör. HMI seçilince HMI BMK -A6)
+        if (u.BmkAlani is { } b)
+        {
+            _kutular.TryGetValue(b.Alan, out var bk);
+            var onEk = b.OnEk.Length == 0 ? OtoNumara.KategoriOneki(urun.Kategori) : b.OnEk;
+            if ((bk?.Text ?? J.Oku(_hedef, b.Alan)).Trim().Length == 0 && !string.IsNullOrEmpty(onEk))
+            {
+                var v = OtoNumara.Sonraki(OtoTur.Bmk, onEk, 1, null, Array.Empty<string>());
+                if (bk != null) bk.Text = v; else _hedef[b.Alan] = v;
+            }
+        }
         _hafizaKirli = true;
         Degisti?.Invoke(this, EventArgs.Empty);
     }
@@ -167,8 +181,8 @@ public sealed class TabloDuzenleyici : GroupBox, IDuzenleyici
             arac.Controls.Add(b);
             return b;
         }
-        Dugme("+ Satır ekle", () => { if (_ebeveyn is null) return; int i = Izgara.Rows.Count - (Izgara.AllowUserToAddRows ? 1 : 0); Izgara.Rows.Insert(i, 1); Sec(i); Bildir(); });
-        Dugme("Araya ekle", () => { if (_ebeveyn is null) return; int i = Izgara.CurrentCell?.RowIndex ?? 0; if (i < 0) i = 0; Izgara.Rows.Insert(Math.Min(i, Izgara.Rows.Count - 1), 1); Sec(i); Bildir(); });
+        Dugme("+ Satır ekle", () => { if (_ebeveyn is null) return; int i = Izgara.Rows.Count - (Izgara.AllowUserToAddRows ? 1 : 0); Izgara.Rows.Insert(i, 1); YeniSatir(Izgara.Rows[i]); Sec(i); Bildir(); });
+        Dugme("Araya ekle", () => { if (_ebeveyn is null) return; int i = Izgara.CurrentCell?.RowIndex ?? 0; if (i < 0) i = 0; i = Math.Min(i, Izgara.Rows.Count - 1); Izgara.Rows.Insert(i, 1); YeniSatir(Izgara.Rows[i]); Sec(i); Bildir(); });
         Dugme("Sil", SatirSil);
         Dugme("▲", () => Tasi(-1));
         Dugme("▼", () => Tasi(1));
@@ -220,10 +234,17 @@ public sealed class TabloDuzenleyici : GroupBox, IDuzenleyici
         {
             if (_yukleniyor) return;
             if (e.RowIndex >= 0 && e.ColumnIndex >= 0 && HafizaIlgili(_sutunlar[e.ColumnIndex].Anahtar)) HafizaIsaretle(g.Rows[e.RowIndex]);
+            if (e.RowIndex >= 0 && e.ColumnIndex >= 0 && !_otoYaziyor && _yeniSatirlar.TryGetValue(g.Rows[e.RowIndex], out var durum))
+            {
+                var k = _sutunlar[e.ColumnIndex].Anahtar;
+                durum.Dokunulan.Add(k);   // kullanıcının yazdığı / sildiği alana otomatik numara bir daha yazılmaz
+                durum.Oto.Remove(k);
+                if (!_urunYaziyor) OtoDoldur(g.Rows[e.RowIndex], urunle: false);
+            }
             Bildir();
         };
         g.RowsRemoved += (_, _) => Bildir();
-        g.UserAddedRow += (_, _) => Bildir();
+        g.UserAddedRow += (_, e) => { if (e.Row.Index > 0) YeniSatir(g.Rows[e.Row.Index - 1]); Bildir(); };
         g.CurrentCellDirtyStateChanged += (_, _) => { if (g.CurrentCell is DataGridViewCheckBoxCell or DataGridViewComboBoxCell) g.CommitEdit(DataGridViewDataErrorContexts.Commit); };
         g.DataError += (_, e) => e.ThrowException = false;
         g.KeyDown += IzgaraTus;
@@ -275,6 +296,7 @@ public sealed class TabloDuzenleyici : GroupBox, IDuzenleyici
             if (Izgara.IsCurrentCellInEditMode) Izgara.CancelEdit();
             Izgara.Rows.Clear();
             _hafizaSatirlari.Clear();
+            _yeniSatirlar.Clear();
             Izgara.Enabled = _ebeveyn != null;
             if (_ebeveyn is null) return;
             foreach (var n in J.Dizi(_ebeveyn, _anahtar))
@@ -399,6 +421,93 @@ public sealed class TabloDuzenleyici : GroupBox, IDuzenleyici
         }
     }
 
+    // ---------------- otomatik numara ----------------
+    // Bu oturumda açılan satırlar: boş numara alanı (BMK, kablo, tel) koşulu sağlanınca doldurulur. Koşul sonradan bozulursa
+    // (ör. yol verme 'surucu' olunca kontaktör BMK) elle değiştirilmemiş otomatik numara silinir. Kullanıcının yazdığı / sildiği alana dokunulmaz.
+    sealed class SatirDurumu
+    {
+        public readonly HashSet<string> Dokunulan = new();
+        public readonly Dictionary<string, string> Oto = new();
+    }
+    readonly Dictionary<DataGridViewRow, SatirDurumu> _yeniSatirlar = new();
+    bool _otoYaziyor, _urunYaziyor;
+
+    void YeniSatir(DataGridViewRow? r)
+    {
+        if (r is { IsNewRow: false, Index: >= 0 } && _sutunlar.Any(a => a.Oto != null || a.Urun?.BmkAlani != null)) _yeniSatirlar.TryAdd(r, new());
+    }
+
+    string HucreMetni(DataGridViewRow r, int i) => _sutunlar[i].Tur == Tur.Onay ? (r.Cells[i].Value is true ? "true" : "") : Convert.ToString(r.Cells[i].Value) ?? "";
+
+    string Deger(DataGridViewRow r, string k) => Izgara.Columns.Contains(k) ? HucreMetni(r, Izgara.Columns[k]!.Index) : J.Oku(r.Tag as JsonObject, k);
+
+    // Sıradaki numara: projede (bu tablonun kaydedilmemiş eski hali hariç) ve ekrandaki satırlarda kullanılmayan ilk numara.
+    string Sonraki(OtoTur tur, string onEk, int adet)
+    {
+        var satirlar = Izgara.Rows.Cast<DataGridViewRow>().Where(x => !x.IsNewRow).ToList();
+        IEnumerable<string> ekran = tur == OtoTur.Tel
+            ? satirlar.SelectMany(x => _sutunlar.Select((a, i) => (a, i)).Where(c => c.a.Oto?.Tur == OtoTur.Tel).Select(c => HucreMetni(x, c.i)))
+            : satirlar.SelectMany(x => Enumerable.Range(0, _sutunlar.Length).Select(i => HucreMetni(x, i)));
+        return OtoNumara.Sonraki(tur, onEk, adet, _ebeveyn?[_anahtar], ekran.ToList());
+    }
+
+    string? SutunOneki(int sutun) => OtoNumara.SutunOneki(Izgara.Rows.Cast<DataGridViewRow>().Where(x => !x.IsNewRow).Select(x => HucreMetni(x, sutun)));
+
+    void OtoYaz(DataGridViewRow r, int sutun, string deger)
+    {
+        _otoYaziyor = true;
+        try { r.Cells[sutun].Value = HucreDegeri(sutun, deger); }
+        finally { _otoYaziyor = false; }
+        if (_yeniSatirlar.TryGetValue(r, out var d))
+        {
+            if (deger.Length > 0) d.Oto[_sutunlar[sutun].Anahtar] = deger;
+            else d.Oto.Remove(_sutunlar[sutun].Anahtar);
+        }
+    }
+
+    /// <param name="urunle">Satıra ürün seçildi: eski (yüklenen) satırlarda da boş numara alanları doldurulur.</param>
+    void OtoDoldur(DataGridViewRow r, bool urunle)
+    {
+        if (_otoYaziyor || r.IsNewRow || r.Index < 0 || r.DataGridView != Izgara) return;
+        bool yeni = _yeniSatirlar.TryGetValue(r, out var durum);
+        if (!yeni && !urunle) return;
+        // Yeni satırda kullanıcı numara dışında bir şey girmeden numara verilmez (boş bırakılan satır kaydedilmesin).
+        if (!urunle && !_sutunlar.Select((a, i) => (a, i)).Any(x => x.a.Oto is null && HucreMetni(r, x.i).Trim().Length > 0)) return;
+        Func<string, string> d = k => Deger(r, k);
+        // 1) Geri alma: koşul bozulduysa otomatik numara silinir; tel sayısı değiştiyse (ör. motor 3 faz → L1) yeniden verilmek üzere silinir.
+        //    Önce hepsi silinir ki yeniden verilen numaralar boşluk bırakmasın.
+        if (durum != null)
+            for (int i = 0; i < _sutunlar.Length; i++)
+            {
+                var a = _sutunlar[i];
+                if (a.Oto is not { } oto || durum.Dokunulan.Contains(a.Anahtar) || !durum.Oto.TryGetValue(a.Anahtar, out var verilen)) continue;
+                if (HucreMetni(r, i).Trim() != verilen) continue;
+                bool kosul = oto.Kosul is null || oto.Kosul(d);
+                bool adetDegisti = kosul && oto.Tur == OtoTur.Tel && verilen.Split(',').Length != (oto.Adet?.Invoke(d) ?? 1);
+                if (!kosul || adetDegisti) OtoYaz(r, i, "");
+            }
+        // 2) Doldurma: boş ve koşulu sağlanan alanlara sıradaki numara
+        for (int i = 0; i < _sutunlar.Length; i++)
+        {
+            var a = _sutunlar[i];
+            if (a.Oto is not { } oto || durum?.Dokunulan.Contains(a.Anahtar) == true || durum?.Oto.ContainsKey(a.Anahtar) == true) continue;
+            if (HucreMetni(r, i).Trim().Length > 0 || (oto.Kosul != null && !oto.Kosul(d))) continue;
+            var onEk = oto.OnEkSec?.Invoke(d) ?? (oto.Tur == OtoTur.Bmk ? SutunOneki(i) ?? oto.OnEk : oto.OnEk);
+            if (onEk.Length == 0 && oto.Tur != OtoTur.Tel) continue;
+            OtoYaz(r, i, Sonraki(oto.Tur, onEk, oto.Adet?.Invoke(d) ?? 1));
+        }
+    }
+
+    // Ürüne bağlı BMK (ör. kontaktör tipi seçilince Kontaktör BMK boşsa -K…)
+    void UrunBmk(DataGridViewRow r, UrunSecim u, KatalogUrunu urun)
+    {
+        if (u.BmkAlani is not { } b || !Izgara.Columns.Contains(b.Alan)) return;
+        int ci = Izgara.Columns[b.Alan]!.Index;
+        if (HucreMetni(r, ci).Trim().Length > 0) return;
+        var onEk = b.OnEk.Length == 0 ? OtoNumara.KategoriOneki(urun.Kategori) : SutunOneki(ci) ?? b.OnEk;
+        if (!string.IsNullOrEmpty(onEk)) OtoYaz(r, ci, Sonraki(OtoTur.Bmk, onEk, 1));
+    }
+
     void SatirSil()
     {
         var satirlar = Izgara.SelectedRows.Cast<DataGridViewRow>().Where(r => !r.IsNewRow).ToList();
@@ -449,6 +558,7 @@ public sealed class TabloDuzenleyici : GroupBox, IDuzenleyici
         if (r.Index >= 0 && !r.IsNewRow) return r;
         int i = Izgara.Rows.Count - (Izgara.AllowUserToAddRows ? 1 : 0);
         Izgara.Rows.Insert(i, 1);
+        YeniSatir(Izgara.Rows[i]);
         return Izgara.Rows[i];
     }
 
@@ -457,14 +567,21 @@ public sealed class TabloDuzenleyici : GroupBox, IDuzenleyici
     {
         var r = GercekSatir(satir);
         UrunUygulaniyor?.Invoke(r);
-        foreach (var (alan, deger) in u.Degerler(urun, k => Izgara.Columns.Contains(k) ? Convert.ToString(r.Cells[k].Value) : null))
+        _urunYaziyor = true;
+        try
         {
-            if (!Izgara.Columns.Contains(alan)) continue;
-            int ci = Izgara.Columns[alan]!.Index;
-            r.Cells[ci].Value = HucreDegeri(ci, deger);
+            foreach (var (alan, deger) in u.Degerler(urun, k => Izgara.Columns.Contains(k) ? Convert.ToString(r.Cells[k].Value) : null))
+            {
+                if (!Izgara.Columns.Contains(alan)) continue;
+                int ci = Izgara.Columns[alan]!.Index;
+                r.Cells[ci].Value = HucreDegeri(ci, deger);
+            }
+            if (u.HafizaVar && urun.SatirHafizasi(u.HafizaAdi) is { } h) HafizaUygula(r, u, h);
         }
-        if (u.HafizaVar && urun.SatirHafizasi(u.HafizaAdi) is { } h) HafizaUygula(r, u, h);
+        finally { _urunYaziyor = false; }
         if (u.HafizaVar) HafizaIsaretle(r);
+        UrunBmk(r, u, urun);
+        OtoDoldur(r, urunle: true);
         if (sutun >= 0) Izgara.CurrentCell = r.Cells[sutun];
         UrunUygulandi?.Invoke(r);
         Izgara.Focus();

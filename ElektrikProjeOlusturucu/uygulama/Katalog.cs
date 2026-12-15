@@ -58,6 +58,7 @@ public sealed record KatalogUrunu(string Kategori, string Deger, string Marka, s
         "tamAd" => (Deger.Length > 0 && !MarkaKod.Contains(Deger, StringComparison.OrdinalIgnoreCase) ? Deger + " " : "") + MarkaKod,
         "kutup13" => Kutup switch { "1" or "1+N" => "1", "3" or "3+N" or "4" => "3", _ => "" },
         "uclar" => Cizim?["uclar"] is JsonArray u ? string.Join(", ", u.OfType<JsonObject>().Select(x => J.Oku(x, "uc")).Where(x => x.Length > 0)) : "",
+        "tanim" => OtoNumara.Tanim(this),
         _ => ""
     };
 

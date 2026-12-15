@@ -24,6 +24,12 @@ public sealed record UrunSecim(string[] Kategoriler, (string Alan, string Ozelli
 
     public bool HafizaVar => HafizaAdi.Length > 0 && Hatirla.Length > 0;
 
+    /// <summary>Ürün seçilince boşsa sıradaki numarayla doldurulan BMK alanı. OnEk "" = ürün kategorisinden (sigorta → -F, sensör → -B …).</summary>
+    public (string Alan, string OnEk)? BmkAlani { get; init; }
+
+    /// <example>U("kontaktör", "kTip=markaKod").Bmk("kBmk", "-K")</example>
+    public UrunSecim Bmk(string alan, string onEk = "") => this with { BmkAlani = (alan, onEk) };
+
     /// <example>U("servo sürücü", "model=kod").Hafiza("servo", "motorTip, gucKabloTip, sinyaller")</example>
     public UrunSecim Hafiza(string ad, string alanlar) => this with
     {

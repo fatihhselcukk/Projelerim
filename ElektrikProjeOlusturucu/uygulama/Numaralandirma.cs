@@ -221,6 +221,33 @@ public static class Numaralandirma
 
     static string Kisalt(string s) => s.Length > 60 ? s[..57] + "…" : s;
 
+    /// <summary>Projenin tel alanlarındaki en büyük tel numarası (3 fazda tek sayılı şalter çıkışı üç tel sayılır). haric dizisindeki satırlar atlanır.</summary>
+    public static int EnBuyukTel(JsonObject p, JsonNode? haric)
+    {
+        int max = 0;
+        var b = p["besleme"] as JsonObject;
+        bool uc = b != null && J.Oku(b, "faz").Trim() == "3";
+        foreach (var (o, a) in Alanlar(p, TelAlanlari))
+        {
+            if (haric is JsonArray h && h.Contains(o)) continue;
+            var eslesen = TelRe.Matches(J.Oku(o, a));
+            foreach (Match m in eslesen)
+                if (int.TryParse(m.Value, out var v))
+                    max = Math.Max(max, uc && ReferenceEquals(o, b) && a == "telSalter" && eslesen.Count == 1 ? v + 2 : v);
+        }
+        return max;
+    }
+
+    /// <summary>Metinlerdeki en büyük tel numarası (ekrandaki tel sütunları için).</summary>
+    public static int EnBuyukTel(IEnumerable<string> metinler)
+    {
+        int max = 0;
+        foreach (var s in metinler)
+            foreach (Match m in TelRe.Matches(s))
+                if (int.TryParse(m.Value, out var v)) max = Math.Max(max, v);
+        return max;
+    }
+
     /// <summary>Projedeki kablo numaralarının en küçüğü (başlangıç önerisi için); yoksa 1.</summary>
     public static int EnKucukKablo(JsonObject p)
     {

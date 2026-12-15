@@ -99,6 +99,23 @@ Cihaz listesinde bağlantı uçları olan bir cihaz varsa şemadaki ve Excel'dek
 
 Komut satırından okuma denemesi: `ElektrikProjeOlusturucu.exe --belge-oku <veri_sayfasi.pdf> [kod] [marka]`. Sonuç `belge_oku.log`, belgenin metni `belge_oku_metin.txt` dosyasına yazılır.
 
+## Otomatik numara (yeni satır ve ürün seçimi)
+
+Yeni bir satır açıp bir şey yazınca ya da satıra katalogdan ürün seçince, boş numara alanlarına projede kullanılmayan sıradaki numara yazılır. Numara projenin her yerine bakılarak verilir (PLC G/Ç listesindeki cihaz BMK'ları dahil), çakışma olmaz. İstediğiniz gibi değiştirebilirsiniz; değiştirdiğiniz ya da sildiğiniz alana bir daha dokunulmaz. Dolu alanlar hiç değişmez.
+
+| Tablo | Kendiliğinden verilenler |
+|---|---|
+| Sigortalı devreler | sigorta BMK (-F), tel no (3 kutuplu devrede 3 tel); yük `disari` / `fan` / `motor` ise kablo; röle BMK yazılınca röle sonrası tel |
+| Motorlar | motor (-M), koruma (-Q), kontaktör (-K; ileri-geri'de ikinci -K), sürücü / yol verici (-U), kablo, tel no'ları (3 faz: 3 tel) |
+| Servo eksenleri | sürücü (-U), otomat (-F), motor (-M), güç ve enkoder kablosu, tel |
+| Güvenlik | tür seçilince cihaz (acil stop -S, kapı / bariyer -B), röle (-K, acil stop ve bariyerde), kablo, tel no'ları |
+| Ağ cihazları, Kablolar, Teller | kablo / tel numarası |
+
+- Yeni satırda koşul değişirse kendiliğinden yazılan numara geri alınır. Örneğin yol verme `surucu` olunca kontaktör BMK silinir, sürücü BMK verilir.
+- Ürün seçilince ilgili BMK boşsa doldurulur: kontaktör → -K, motor koruma → -Q, röle → -K, servo → -U, PLC / modül / HMI / switch → -A, ana şalter → -Q, kaçak akım → -F. Cihaz listesinde ve yük tipinde önek ürünün kategorisinden gelir (güç kaynağı -T, sensör -B …).
+- Ürün seçilince boşsa açıklama da yazılır (ör. güvenlik cihazı açıklaması, yük açıklaması: "Güç kaynağı 24 V 5 A").
+- Sütunda başka bir önek kullanılıyorsa (ör. motor koruma -F ile yazılmışsa) o önek sürdürülür.
+
 ## Kablo ve tel numaralandırma
 
 **Numaralandır…** (araç çubuğu; Kablolar ve Teller tablolarında da var) kabloları ve telleri seçtiğiniz başlangıç numarasından sırayla yeniden numaralar.
