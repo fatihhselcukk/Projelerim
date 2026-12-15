@@ -13,6 +13,7 @@ Commit geçmişini görmek için (repo kökünden): `git log --all --author=fase
 
 En yeni en üstte. Her satır: tarih — ne yapıldı — doğrulama/kanıt — açık kalan.
 
+- **2026-12-15** — `ElektrikProjeOlusturucu`: PLC modül satırında Tür (Delta kodundan / aynı modelli satırdan) ve giriş-çıkış adresleri (sıradaki boş aralık, X50-X57) kendiliğinden (31a5427). — derleme 0/0; program içi test geçti.
 - **2026-12-15** — `ElektrikProjeOlusturucu`: yeni satırda / ürün seçiminde otomatik BMK, kablo ve tel numarası; ürün seçilince BMK ve açıklama dolar (ac86801). — derleme 0/0; program içi test 16/16.
 - **2026-12-15** — `ElektrikProjeOlusturucu`: 3 fazlı beslemede şalter çıkışı tel numaraları (1, 2, 3) şemaya ve Numaralandır'a yansıyor (e31dcef). — derleme 0/0; besleme sayfası resimle kontrol edildi.
 - **2026-12-15** — `ElektrikProjeOlusturucu`: kablo/tel numaralandırma (başlangıç no seçilir), ürün hafızası (satır bilgileri katalogda ürüne yazılır, yeniden seçilince gelir), veri sayfasından yeni ürün (internet / PDF, yerel okuma), cihaz listesinde bağlantı uçları, ürün listesi kapanınca odak düzeltmesi (34ec06e). — derleme 0/0; program içi testler hepsi doğru — odak gerçek fareyle denenmedi; çizimleri hafızada kalsın yorumu kullanıcıya soruldu.
