@@ -13,6 +13,7 @@ Commit geçmişini görmek için (repo kökünden): `git log --all --author=fase
 
 En yeni en üstte. Her satır: tarih — ne yapıldı — doğrulama/kanıt — açık kalan.
 
+- **2026-12-15** — `ElektrikProjeOlusturucu`: kapı switchi saha klemensi (şemada -X7:5 / -X7:6), ürün seçilen BMK korunur, liste kapanınca program arkaya düşmesin (92c3d9d). — derleme 0/0; testler ve PDF sayfası kontrol edildi.
 - **2026-12-15** — `ElektrikProjeOlusturucu`: güvenlik saha klemensi (-X7 sıradaki 2 numara), yer (+MAK) kendiliğinden; tablolara "Boşları doldur" düğmesi (fc23a7e). — derleme 0/0; program içi test geçti.
 - **2026-12-15** — `ElektrikProjeOlusturucu`: PLC modül satırında Tür (Delta kodundan / aynı modelli satırdan) ve giriş-çıkış adresleri (sıradaki boş aralık, X50-X57) kendiliğinden (31a5427). — derleme 0/0; program içi test geçti.
 - **2026-12-15** — `ElektrikProjeOlusturucu`: yeni satırda / ürün seçiminde otomatik BMK, kablo ve tel numarası; ürün seçilince BMK ve açıklama dolar (ac86801). — derleme 0/0; program içi test 16/16.
