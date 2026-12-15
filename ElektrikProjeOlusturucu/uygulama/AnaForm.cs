@@ -45,7 +45,8 @@ public sealed class AnaForm : Form
         Dugme("Farklı kaydet…", "Projeyi yeni bir klasöre kaydet", () => Kaydet(true));
         _arac.Items.Add(new ToolStripSeparator());
         Dugme("Örnek projeyi aç", "OTM 26-96-0001 örneğini aç", OrnekAc);
-        Dugme("Ürün kataloğu…", "Sigorta, röle, PLC … seçim listesini düzenle; Excel malzeme listesinden ürün al", KatalogAc);
+        Dugme("Ürün kataloğu…", "Sigorta, röle, PLC … seçim listesini düzenle; Excel malzeme listesinden ürün al; yeni ürünü veri sayfasından ekle", KatalogAc);
+        Dugme("Numaralandır…", "Kablo (-W) ve tel numaralarını sizin verdiğiniz başlangıç numarasından yeniden sırala", Numaralandir);
         _arac.Items.Add(new ToolStripSeparator());
         var onizle = Dugme("Önizle", "Şemayı tarayıcıda aç (PDF yazmadan)", Onizle);
         var olustur = Dugme("Oluştur (PDF + Excel)", "Elektrik şeması PDF'i ve Excel listelerini üret", Olustur);
@@ -286,6 +287,18 @@ public sealed class AnaForm : Form
         if (KatalogFormu.Ac(this)) Durum($"Ürün kataloğu kaydedildi: {Katalog.Urunler.Count} ürün ({Katalog.KullaniciYolu})");
     }
 
+    void Numaralandir()
+    {
+        DuzenleyicileriKaydet();
+        var r = NumaralandirmaFormu.Ac(this, _proje);
+        if (r is null) return;
+        // Açık düzenleyiciler eski numaraları geri yazmasın: bölüm JSON'dan yeniden kurulur.
+        _aktif.Clear();
+        BeginInvoke(BolumGoster);
+        Degisti(this, EventArgs.Empty);
+        Durum(r.Ozet());
+    }
+
     void CiktiAc()
     {
         var k = _sonCikti ?? (_dosya is null ? null : Path.Combine(Path.GetDirectoryName(_dosya)!, "cikti"));
@@ -328,7 +341,7 @@ public sealed class AnaForm : Form
     static readonly UrunSecim UMotorKoruma = U("motor koruma", "qTip=markaKod", "qAyar=deger");
     static readonly UrunSecim UServoSigorta = U("sigorta", "sigortaDeger=deger", "sigortaTip=markaKod");
     static readonly UrunSecim UGirisCihazi = U("buton,acil stop,sensör,kapı switchi,bariyer", "cihazTip=markaKod");
-    static readonly UrunSecim UCihaz = U("*", "uretici=marka", "tip=kodAd", "kart=stok", "aciklama=?ad");
+    static readonly UrunSecim UCihaz = U("*", "uretici=marka", "tip=kodAd", "kart=stok", "aciklama=?ad", "uclar=uclar").Hafiza("cihaz", "aciklama");
     static UrunSecim UKablo(string alan) => U("kablo,konnektör", alan + "=kodDeger");
 
     List<Control> BolumOlustur(string bolum)
@@ -391,7 +404,7 @@ public sealed class AnaForm : Form
                     new Alan("faz", "Faz (3 / L1-L3)", Tur.Secim, new[] { "3", "L1", "L2", "L3" }, 70),
                     new Alan("qBmk", "Motor koruma BMK", Genislik: 70), new Alan("qTip", "Koruma tipi", Genislik: 140, Urun: UMotorKoruma), new Alan("qAyar", "Ayar aralığı", Genislik: 80, Urun: UMotorKoruma),
                     new Alan("kBmk", "Kontaktör BMK", Genislik: 70), new Alan("kTip", "Kontaktör tipi", Genislik: 130, Urun: U("kontaktör", "kTip=markaKod")), new Alan("k2Bmk", "Geri kontaktör BMK", Genislik: 75),
-                    new Alan("uBmk", "Sürücü / yol verici BMK", Genislik: 80), new Alan("uTip", "Sürücü tipi", Genislik: 120, Urun: U("invertör,servo sürücü", "uTip=markaKod")), new Alan("uKontrol", "Sürücü kontrol notu", Genislik: 120),
+                    new Alan("uBmk", "Sürücü / yol verici BMK", Genislik: 80), new Alan("uTip", "Sürücü tipi", Genislik: 120, Urun: U("invertör,servo sürücü", "uTip=markaKod").Hafiza("motorSurucu", "uKontrol")), new Alan("uKontrol", "Sürücü kontrol notu", Genislik: 120),
                     new Alan("klemens", "Klemens (ör. -X5:1,2,3,PE)", Genislik: 120), new Alan("kablo", "Kablo", Genislik: 55), new Alan("kabloTip", "Kablo tipi", Genislik: 100, Urun: UKablo("kabloTip")),
                     new Alan("guc", "Güç", Genislik: 60), new Alan("akim", "Akım", Genislik: 55), new Alan("devir", "Devir", Genislik: 65), new Alan("gerilim", "Gerilim", Genislik: 80),
                     new Alan("tip", "Motor tipi", Genislik: 90), new Alan("tel1", "Tel no: koruma çıkışı (ör. 305,307,309)", Genislik: 120),
@@ -403,7 +416,7 @@ public sealed class AnaForm : Form
                 var servoAna = new TabloDuzenleyici("Servo eksenleri (her satır bir sayfa)", p, "servolar", new[]
                 {
                     new Alan("bmk", "Sürücü BMK", Genislik: 65), new Alan("eksen", "Eksen", Genislik: 50), new Alan("marka", "Marka", Genislik: 90),
-                    new Alan("model", "Model", Genislik: 120, Urun: U("servo sürücü", "model=kod", "marka=marka", "guc=deger")),
+                    new Alan("model", "Model", Genislik: 120, Urun: U("servo sürücü", "model=kod", "marka=marka", "guc=deger").Hafiza("servo", "marka, guc, besleme, sigortaDeger, sigortaTip, motorTip, motorGuc, fren, direnc, gucKabloTip, enkKabloTip, sinyaller")),
                     new Alan("guc", "Güç", Genislik: 55), new Alan("besleme", "Besleme fazı", Tur.Secim, new[] { "1", "3" }, 60),
                     new Alan("sigortaBmk", "Otomat BMK", Genislik: 65), new Alan("sigortaDeger", "Otomat değeri", Genislik: 65, Urun: UServoSigorta),
                     new Alan("sigortaTip", "Otomat tipi", Genislik: 120, Urun: UServoSigorta), new Alan("tel", "Tel no(lar)", Genislik: 70),
@@ -439,7 +452,7 @@ public sealed class AnaForm : Form
                 {
                     new Alan("tur", "Tür", Tur.Secim, new[] { "acilstop1", "bariyer", "kapi" }, 80),
                     new Alan("roleBmk", "Röle BMK", Genislik: 60), new Alan("roleTip", "Röle tipi", Genislik: 140, Urun: U("güvenlik rölesi", "roleTip=markaKod")),
-                    new Alan("cihazBmk", "Cihaz BMK", Genislik: 80), new Alan("cihazAciklama", "Cihaz açıklaması", Genislik: 140), new Alan("cihazTip", "Cihaz tipi", Genislik: 140, Urun: UGirisCihazi),
+                    new Alan("cihazBmk", "Cihaz BMK", Genislik: 80), new Alan("cihazAciklama", "Cihaz açıklaması", Genislik: 140), new Alan("cihazTip", "Cihaz tipi", Genislik: 140, Urun: UGirisCihazi.Hafiza("guvenlikCihaz", "cihazAciklama")),
                     new Alan("cihazYer", "Yer", Genislik: 55), new Alan("kablo", "Kablo(lar)", Genislik: 80), new Alan("sahaKlemens", "Saha klemensi (ör. -X4:5,6)", Genislik: 130),
                     new Alan("plcGiris", "PLC girişi", Genislik: 60), new Alan("teller", "Tel no'ları", Genislik: 80)
                 }, 280, "Birden çok kapı switchi: '-B2, -B3' gibi virgülle yazın. Tel no'ları sırayla: acil stop S11, S12, S21-22 köprüsü; bariyer S21-22, OSSD2, OSSD1."));
@@ -447,7 +460,7 @@ public sealed class AnaForm : Form
             case "PLC giriş / çıkış":
                 l.Add(new FormDuzenleyici("PLC", J.Nesne(p, "plc"), new[]
                 {
-                    new Alan("bmk", "PLC BMK"), new Alan("model", "Model", Urun: U("PLC", "model=kod")),
+                    new Alan("bmk", "PLC BMK"), new Alan("model", "Model", Urun: U("PLC", "model=kod").Hafiza("plc", "girisBaslik, cikisBaslik, girisOrtak, cikisOrtaklar, klemensDuzen")),
                     new Alan("girisBaslik", "Giriş kutusu yazısı"), new Alan("cikisBaslik", "Çıkış kutusu yazısı"),
                     new Alan("girisOrtak", "Giriş ortağı (ör. S/S)"), new Alan("cikisOrtaklar", "Çıkış ortakları (ör. C0, C1)"),
                     new Alan("klemensSeri", "G/Ç klemens şeridi"), new Alan("klemensDuzen", "Klemens düzeni", Tur.Secim, new[] { "cift", "ayri" })
@@ -462,25 +475,25 @@ public sealed class AnaForm : Form
                 {
                     new Alan("adr", "Adres", Genislik: 60), new Alan("tel", "Tel no", Genislik: 55), new Alan("sembol", "Sembol", Genislik: 140), new Alan("aciklama", "Açıklama", Genislik: 260),
                     new Alan("cihaz", "Cihaz BMK", Genislik: 70), new Alan("tur", "Cihaz türü", Tur.Secim, new[] { "buton", "anahtar", "sensor", "kontak", "guvenlik" }, 80),
-                    new Alan("cihazYer", "Cihaz yeri", Genislik: 60), new Alan("cihazTip", "Cihaz tipi", Genislik: 120, Urun: UGirisCihazi), new Alan("eskiAdr", "Eski adres", Genislik: 65)
+                    new Alan("cihazYer", "Cihaz yeri", Genislik: 60), new Alan("cihazTip", "Cihaz tipi", Genislik: 120, Urun: UGirisCihazi.Hafiza("girisCihazi", "tur")), new Alan("eskiAdr", "Eski adres", Genislik: 65)
                 }, 420, "Tür 'guvenlik' olan giriş güvenlik sayfasından gelir. Tel no çoğunlukla adresle aynıdır."));
                 l.Add(new TabloDuzenleyici("Çıkışlar (sayfa başına 12)", p, "plcOut", new[]
                 {
                     new Alan("adr", "Adres", Genislik: 60), new Alan("tel", "Tel no", Genislik: 55), new Alan("sembol", "Sembol", Genislik: 140), new Alan("aciklama", "Açıklama", Genislik: 260),
                     new Alan("cihaz", "Cihaz BMK", Genislik: 80), new Alan("tur", "Cihaz türü", Tur.Secim, new[] { "lamba", "role", "valf", "diger" }, 70),
-                    new Alan("cihazTip", "Cihaz tipi", Genislik: 120, Urun: U("lamba,röle,valf,kontaktör", "cihazTip=markaKod")), new Alan("eskiAdr", "Eski adres", Genislik: 65)
+                    new Alan("cihazTip", "Cihaz tipi", Genislik: 120, Urun: U("lamba,röle,valf,kontaktör", "cihazTip=markaKod").Hafiza("cikisCihazi", "tur")), new Alan("eskiAdr", "Eski adres", Genislik: 65)
                 }, 360, "'role' türü pano içinde doğrudan bobine bağlanır (klemens yok); kontağı Ana besleme'deki 'Röle BMK' ile eşleşir."));
                 break;
             case "PLC modülleri ve panel":
                 l.Add(Bilgi("Modül veya operatör paneli girilirse 'Donanım' sayfası çizilir. Giriş/çıkış sayfalarının başlığı, adresin düştüğü modülün BMK ve modeliyle yazılır."));
                 l.Add(new TabloDuzenleyici("PLC ve genişleme modülleri (ilk satır CPU)", J.Nesne(p, "plc"), "moduller", new[]
                 {
-                    new Alan("bmk", "BMK", Genislik: 65), new Alan("model", "Model", Genislik: 150, Urun: U("PLC,PLC modülü", "model=kod", "tur=?deger")), new Alan("tur", "Tür (ör. CPU, DI/DO)", Genislik: 110),
+                    new Alan("bmk", "BMK", Genislik: 65), new Alan("model", "Model", Genislik: 150, Urun: U("PLC,PLC modülü", "model=kod", "tur=?deger").Hafiza("plcModul", "tur, giris, cikis")), new Alan("tur", "Tür (ör. CPU, DI/DO)", Genislik: 110),
                     new Alan("giris", "Giriş adresleri (ör. X0-X17)", Genislik: 150), new Alan("cikis", "Çıkış adresleri (ör. Y0-Y13)", Genislik: 150), new Alan("not", "Not", Genislik: 260)
                 }, 260, "Adres aralığı: 'X20-X27' veya 'I0.0-I1.7'; birden çok aralık virgülle."));
                 l.Add(new FormDuzenleyici("Operatör paneli (HMI)", J.Nesne(p, "plc"), new[]
                 {
-                    new Alan("hmiBmk", "HMI BMK"), new Alan("hmiModel", "HMI modeli (boş = yok)", Urun: U("operatör paneli", "hmiModel=kod")),
+                    new Alan("hmiBmk", "HMI BMK"), new Alan("hmiModel", "HMI modeli (boş = yok)", Urun: U("operatör paneli", "hmiModel=kod").Hafiza("hmi", "hmiBaglanti")),
                     new Alan("hmiBaglanti", "Bağlantı (ör. RS-485 COM2)"), new Alan("hmiNot", "Not")
                 }));
                 break;
@@ -539,10 +552,12 @@ public sealed class AnaForm : Form
                 }, 460));
                 break;
             case "Kablolar":
-                l.Add(new TabloDuzenleyici("Kablolar", p, "cables", new[]
+                var kablolar = new TabloDuzenleyici("Kablolar", p, "cables", new[]
                 {
                     new Alan("bmk", "Kablo", Genislik: 60), new Alan("tip", "Tip", Genislik: 220, Urun: UKablo("tip")), new Alan("nereden", "Nereden", Genislik: 250), new Alan("nereye", "Nereye", Genislik: 300), new Alan("sayfa", "Sayfa (boş = otomatik)", Genislik: 110)
-                }, 640));
+                }, 640, "Kablo numarası boş bırakılabilir: 'Numaralandır…' başlangıç numarasından sırayla verir.");
+                kablolar.DugmeEkle("Numaralandır…", Numaralandir);
+                l.Add(kablolar);
                 break;
             case "Fiş / soket tabloları":
                 l.Add(Bilgi("Çok damarlı makine fişleri (ör. YW1 24'lü): her fiş bir tablo sayfası. Kablo rengi boşsa pin numarasına göre Akım damar sırası yazılır; G/Ç adı boşsa G/Ç adresinin açıklaması alınır."));
@@ -559,18 +574,20 @@ public sealed class AnaForm : Form
                     ("Hazır: 1…24 pin", _ => PinListesi(24)), ("Hazır: 1…12 pin", _ => PinListesi(12))));
                 break;
             case "Teller":
-                l.Add(new TabloDuzenleyici("Teller (PLC G/Ç telleri otomatik eklenir)", p, "teller", new[]
+                var teller = new TabloDuzenleyici("Teller (PLC G/Ç telleri otomatik eklenir)", p, "teller", new[]
                 {
                     new Alan("no", "Tel", Genislik: 50), new Alan("pot", "Potansiyel / açıklama", Genislik: 220), new Alan("renk", "Renk", Genislik: 90), new Alan("kesit", "Kesit", Genislik: 150),
                     new Alan("baglanti", "Bağlantı noktaları", Genislik: 420), new Alan("sayfa", "Sayfa (boş = otomatik)", Genislik: 110)
-                }, 640));
+                }, 640);
+                teller.DugmeEkle("Numaralandır…", Numaralandir);
+                l.Add(teller);
                 break;
             case "Cihaz listesi":
                 l.Add(new TabloDuzenleyici("Cihaz listesi", p, "devices", new[]
                 {
                     new Alan("bmk", "BMK", Genislik: 80), new Alan("yer", "Yer", Genislik: 60), new Alan("aciklama", "Açıklama", Genislik: 300), new Alan("uretici", "Üretici", Genislik: 100, Urun: UCihaz),
-                    new Alan("tip", "Tip / sipariş kodu", Genislik: 160, Urun: UCihaz), new Alan("kart", "Sistem kartı", Genislik: 110, Urun: UCihaz), new Alan("adet", "Adet", Genislik: 45), new Alan("sayfa", "Sayfa (boş = otomatik)", Genislik: 90), new Alan("not", "Not", Genislik: 180)
-                }, 680, "Sayfa boşsa BMK'nın geçtiği şema sayfaları otomatik yazılır. Üretici / tip / sistem kartı: tıklayınca tüm katalogdan seçilir (açıklama boşsa ürün adı yazılır)."));
+                    new Alan("tip", "Tip / sipariş kodu", Genislik: 160, Urun: UCihaz), new Alan("kart", "Sistem kartı", Genislik: 110, Urun: UCihaz), new Alan("adet", "Adet", Genislik: 45), new Alan("sayfa", "Sayfa (boş = otomatik)", Genislik: 90), new Alan("not", "Not", Genislik: 180), new Alan("uclar", "Bağlantı uçları", Genislik: 150)
+                }, 680, "Sayfa boşsa BMK'nın geçtiği şema sayfaları otomatik yazılır. Üretici / tip / sistem kartı: tıklayınca tüm katalogdan seçilir (açıklama boşsa ürün adı yazılır; ürün bilgisinde uç varsa 'Bağlantı uçları' dolar)."));
                 break;
             case "Notlar":
                 l.Add(new ListeDuzenleyici("Notlar / doğrulanacak noktalar (her satır bir madde, notlar sayfasında numaralı)", p, "kontrol", 420));

@@ -19,10 +19,14 @@ static class ExcelYazici
         var onayli = S(meta, "durum") != "TASLAK";
         var r = new List<ListeSayfasi>();
 
+        // Ürün bilgisinden gelen bağlantı uçları varsa listenin sonuna sütun eklenir (yoksa liste eskisi gibi).
+        var cihazlar = Liste(l, "cihaz").ToList();
+        bool uclu = cihazlar.Any(d => S(d, "uclar").Length > 0);
         r.Add(new("Cihaz listesi",
-            new[] { "Cihaz etiketi (BMK)", "Tesis (=)", "Yer (+)", "Fonksiyon metni", "Üretici", "Parça no / tip", "Sistem kartı", "Adet", "Şema sayfası", "Not" },
-            new double[] { 16, 9, 9, 52, 14, 30, 26, 7, 12, 30 },
-            Liste(l, "cihaz").Select(d => new object[] { S(d, "bmk"), tesis, S(d, "yer"), S(d, "aciklama"), S(d, "uretici"), S(d, "tip"), S(d, "kart"), Sayi(S(d, "adet")), S(d, "sayfa"), S(d, "not") }).ToList(), 7));
+            new[] { "Cihaz etiketi (BMK)", "Tesis (=)", "Yer (+)", "Fonksiyon metni", "Üretici", "Parça no / tip", "Sistem kartı", "Adet", "Şema sayfası", "Not" }.Concat(uclu ? new[] { "Bağlantı uçları" } : Array.Empty<string>()).ToArray(),
+            new double[] { 16, 9, 9, 52, 14, 30, 26, 7, 12, 30 }.Concat(uclu ? new double[] { 30 } : Array.Empty<double>()).ToArray(),
+            cihazlar.Select(d => new object[] { S(d, "bmk"), tesis, S(d, "yer"), S(d, "aciklama"), S(d, "uretici"), S(d, "tip"), S(d, "kart"), Sayi(S(d, "adet")), S(d, "sayfa"), S(d, "not") }
+                .Concat(uclu ? new object[] { S(d, "uclar") } : Array.Empty<object>()).ToArray()).ToList(), 7));
 
         r.Add(new("PLC G-Ç",
             new[] { "PLC (BMK)", "Yön", "PLC adresi", "Sembolik adres", "Veri tipi", "Fonksiyon metni", "Bağlı cihaz", "Klemens", "Şema sayfası", "Not" },

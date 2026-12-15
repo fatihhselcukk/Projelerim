@@ -1336,6 +1336,12 @@ function cihazPage(items, k, n) {
   const rows = items.map(d => Object.assign({}, d, { sayfa: str(d.sayfa) || autoSayfa(d.bmk) }));
   if (k === n - 1) LISTE.cihaz = DEVS.map(d => Object.assign({}, d, { sayfa: str(d.sayfa) || autoSayfa(d.bmk) }));
   const big = rows.length > 50;
+  // Ürün bilgisinde bağlantı uçları olan cihaz varsa "Bağlantı uçları" sütunu eklenir (yoksa sayfa eskisi gibi).
+  if (DEVS.some(d => str(d.uclar))) return table(14, 16, [
+    { h: 'BMK', k: 'bmk', w: 24 }, { h: 'Yer', k: 'yer', w: 13 }, { h: 'Açıklama', k: 'aciklama', w: 82 }, { h: 'Üretici', k: 'uretici', w: 26 },
+    { h: 'Tip / sipariş kodu', k: 'tip', w: 56 }, { h: 'Sistem kartı', k: 'kart', w: 40 }, { h: 'Adet', k: 'adet', w: 10, a: 'middle' }, { h: 'Sayfa', k: 'sayfa', w: 18 },
+    { h: 'Bağlantı uçları', k: 'uclar', w: 52 }, { h: 'Not', k: 'not', w: 68, cls: r => r.not ? 'kt' : '' }
+  ], rows.map(r => Object.assign({}, r, { aciklama: cut(r.aciklama, 64), uclar: cut(r.uclar, 40), not: cut(r.not, 54) })), { rh: big ? 3.85 : 4.6, fs: big ? 1.85 : 2.05 });
   return table(14, 16, [
     { h: 'BMK', k: 'bmk', w: 24 }, { h: 'Yer', k: 'yer', w: 13 }, { h: 'Açıklama', k: 'aciklama', w: 100 }, { h: 'Üretici', k: 'uretici', w: 26 },
     { h: 'Tip / sipariş kodu', k: 'tip', w: 56 }, { h: 'Sistem kartı', k: 'kart', w: 44 }, { h: 'Adet', k: 'adet', w: 10, a: 'middle' }, { h: 'Sayfa', k: 'sayfa', w: 18 },

@@ -16,6 +16,49 @@ public sealed record UrunSecim(string[] Kategoriler, (string Alan, string Ozelli
 
     public IEnumerable<KatalogUrunu> Uygun(IEnumerable<KatalogUrunu> u) => Tumu ? u : u.Where(x => Kategoriler.Contains(x.Kategori));
 
+    /// <summary>Ürün hafızasının adı (katalogda cizim.satir altında). Boşsa hafıza yok.</summary>
+    public string HafizaAdi { get; init; } = "";
+
+    /// <summary>Bu ürün seçili satırda hatırlanacak alanlar ve alt diziler (ör. servo: motor, kablo tipleri, CN1 sinyalleri).</summary>
+    public string[] Hatirla { get; init; } = Array.Empty<string>();
+
+    public bool HafizaVar => HafizaAdi.Length > 0 && Hatirla.Length > 0;
+
+    /// <example>U("servo sürücü", "model=kod").Hafiza("servo", "motorTip, gucKabloTip, sinyaller")</example>
+    public UrunSecim Hafiza(string ad, string alanlar) => this with
+    {
+        HafizaAdi = ad,
+        Hatirla = alanlar.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+    };
+
+    // Ürünü tanıtan özellikler (marka, değer, kutup tek başına ürünü belirlemez).
+    static readonly string[] Tanitan = { "kod", "markaKod", "kodAd", "kodDeger", "tamAd", "stok", "ad" };
+
+    /// <summary>Alandaki metinden katalogdaki ürünü bulur (alana yazılan, ürünü tanıtan özelliğe göre).</summary>
+    public KatalogUrunu? Bul(string alan, string metin, IEnumerable<KatalogUrunu> urunler)
+    {
+        metin = metin.Trim();
+        if (metin.Length == 0) return null;
+        var oz = Doldur.Where(d => d.Alan == alan).Select(d => d.Ozellik.TrimStart('?')).Where(o => Tanitan.Contains(o)).ToArray();
+        if (oz.Length == 0) return null;
+        var aday = Uygun(urunler).Where(u => oz.Any(o => string.Equals(u.Ozellik(o), metin, StringComparison.OrdinalIgnoreCase))).ToList();
+        return aday.FirstOrDefault(u => u.CizimVar) ?? aday.FirstOrDefault();
+    }
+
+    /// <summary>
+    /// Satırdan bu ürünün hafızasını çıkarır. Ürün seçilince zaten kendiliğinden gelen değerler (ör. cihaz açıklaması = ürün adı)
+    /// hafızaya yazılmaz; yalnız kullanıcının girdiği / değiştirdiği bilgiler kalır.
+    /// </summary>
+    public JsonObject HafizaCikar(KatalogUrunu urun, JsonObject satir)
+    {
+        var h = UrunHafizasi.Olustur(Hatirla, satir);
+        foreach (var (alan, oz) in Doldur)
+            if (h[alan] is JsonValue v && v.TryGetValue<string>(out var s) &&
+                string.Equals(s.Trim(), urun.Ozellik(oz.TrimStart('?')).Trim(), StringComparison.Ordinal))
+                h.Remove(alan);
+        return h;
+    }
+
     /// <summary>Seçilen ürünün yazılacak değerleri. mevcut(alan) alanın şimdiki değerini verir ('?' kuralı için).</summary>
     public IEnumerable<(string Alan, string Deger)> Degerler(KatalogUrunu u, Func<string, string?> mevcut)
     {
@@ -37,12 +80,13 @@ public sealed class UrunSecici : Form
     readonly ListView _liste = new()
     {
         Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, HideSelection = false, MultiSelect = false,
-        HeaderStyle = ColumnHeaderStyle.Nonclickable, BorderStyle = BorderStyle.None
+        HeaderStyle = ColumnHeaderStyle.Nonclickable, BorderStyle = BorderStyle.None, ShowItemToolTips = true
     };
     readonly CheckBox _tumu = new() { Text = "Tüm katalog", AutoSize = true, Margin = new Padding(6, 5, 10, 0) };
     readonly Label _bilgi = new() { AutoSize = true, ForeColor = Color.DimGray, Margin = new Padding(0, 7, 12, 0) };
     readonly LinkLabel _serbestLink = new() { Text = "Yazdığımı kullan", AutoSize = true, Margin = new Padding(0, 7, 12, 0), Enabled = false };
     readonly LinkLabel _katalogLink = new() { Text = "Kataloğu düzenle…", AutoSize = true, Margin = new Padding(0, 7, 6, 0) };
+    readonly LinkLabel _yeniLink = new() { Text = "Yeni ürün (koddan)…", AutoSize = true, Margin = new Padding(0, 7, 12, 0) };
     readonly UrunSecim _secim;
     readonly string _mevcut;
     readonly Action<KatalogUrunu> _sec;
@@ -95,7 +139,7 @@ public sealed class UrunSecici : Form
         _liste.Columns.Add("Kategori", 90);
 
         var alt = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 28, WrapContents = false, BackColor = Color.FromArgb(245, 246, 248) };
-        alt.Controls.AddRange(new Control[] { _tumu, _bilgi, _serbestLink, _katalogLink });
+        alt.Controls.AddRange(new Control[] { _tumu, _bilgi, _serbestLink, _yeniLink, _katalogLink });
         ic.Controls.Add(_liste);
         ic.Controls.Add(new Panel { Dock = DockStyle.Top, Height = 2 });
         ic.Controls.Add(_ara);
@@ -131,7 +175,24 @@ public sealed class UrunSecici : Form
             Kapat();
             sahip?.BeginInvoke(() => KatalogFormu.Ac(sahip));
         };
-        Deactivate += (_, _) => { if (!_bitti) { DisaTiklandi = DateTime.UtcNow; Kapat(); } };
+        // Listede olmayan ürün: kodu girip veri sayfasından ekler, kaydedince bu alana seçer.
+        _yeniLink.LinkClicked += (_, _) =>
+        {
+            var sahip = Owner;
+            var sec = _sec;
+            var kategori = _secim.Tumu ? "" : _secim.Kategoriler.FirstOrDefault() ?? "";
+            var kod = _ara.Text.Trim();
+            Kapat();
+            sahip?.BeginInvoke(() =>
+            {
+                var u = UrunBilgiFormu.Ac(sahip, null, kategori, kod);
+                if (u is null) return;
+                try { Katalog.UrunKaydet(u); }
+                catch (Exception ex) { MessageBox.Show(sahip, "Ürün kataloğa yazılamadı:\n" + ex.Message, "Ürün kataloğu", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+                sec(u);
+            });
+        };
+        Deactivate += (_, _) => { if (!_bitti) { DisaTiklandi = DateTime.UtcNow; Kapat(disariTiklandi: true); } };
         KeyDown += (_, e) => { if (e.KeyCode == Keys.Escape) { Kapat(); e.Handled = true; } };
 
         if (!_secim.Uygun(Katalog.Urunler).Any()) _tumu.Checked = true; // bu alan için ürün yoksa tüm katalog
@@ -146,7 +207,10 @@ public sealed class UrunSecici : Form
         _liste.BeginUpdate();
         _liste.Items.Clear();
         foreach (var u in liste.Take(3000))
-            _liste.Items.Add(new ListViewItem(new[] { u.Deger, u.Ad, u.Marka, u.Kod, u.Stok, u.Kategori }) { Tag = u });
+            _liste.Items.Add(new ListViewItem(new[] { u.Deger, u.CizimVar ? "● " + u.Ad : u.Ad, u.Marka, u.Kod, u.Stok, u.Kategori })
+            {
+                Tag = u, ToolTipText = u.CizimVar ? "● Bu ürünün çizim bilgisi / hafızası var: seçince satıra gelir." : ""
+            });
         _liste.EndUpdate();
 
         int sec = -1;
@@ -196,11 +260,23 @@ public sealed class UrunSecici : Form
     }
 
     // Modeless form: Close aynı zamanda Dispose eder.
-    void Kapat()
+    // Liste etkin pencereyken kapanırsa Windows bazen başka bir uygulamayı öne alır ve program arkaya düşer;
+    // bu yüzden önce sahip pencere etkinleştirilir. Başka uygulamaya tıklanınca (Deactivate) dokunulmaz.
+    void Kapat(bool disariTiklandi = false)
     {
         if (_bitti) return;
         _bitti = true;
+        var sahip = Owner;
+        bool etkindi = !disariTiklandi && ActiveForm == this;
+        if (etkindi && sahip is { IsDisposed: false, Visible: true })
+        {
+            if (sahip.WindowState == FormWindowState.Minimized) sahip.WindowState = FormWindowState.Normal;
+            sahip.Activate();
+        }
         Close();
+        // Yine de programın hiçbir penceresi önde değilse (kapanış sırasında başka pencere öne geçtiyse) sahibi geri getir.
+        if (etkindi && sahip is { IsDisposed: false, IsHandleCreated: true })
+            sahip.BeginInvoke(() => { if (ActiveForm is null && !sahip.IsDisposed && sahip.Visible) sahip.Activate(); });
     }
 }
 
@@ -241,8 +317,12 @@ public sealed class KatalogFormu : Form
             new Alan("ad", "Ürün adı (sistem kartı)", Genislik: 400), new Alan("stok", "Stok kodu", Genislik: 115), new Alan("not", "Not", Genislik: 160)
         }, 600, "Kategori, ürünün hangi alanların listesinde çıkacağını belirler. Değer listede ilk sütundur (ör. C6, 3,5…5 A, 5,5 kW).");
         _tablo.Dock = DockStyle.Fill;
+        _tablo.DugmeEkle("Yeni ürün (koddan)…", YeniUrun);
+        _tablo.DugmeEkle("Ürün bilgisi / çizim…", UrunBilgisi);
         _tablo.DugmeEkle("Excel / CSV'den al…", Al);
         _tablo.Degisti += (_, _) => _degisti = true;
+        _tablo.Izgara.RowHeaderMouseDoubleClick += (_, _) => UrunBilgisi();
+        CizimIsaretle();
 
         var ust = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 34, Padding = new Padding(6, 4, 6, 0), WrapContents = false };
         ust.Controls.Add(new Label { Text = "Ara:", AutoSize = true, Padding = new Padding(0, 4, 0, 0) });
@@ -309,13 +389,77 @@ public sealed class KatalogFormu : Form
         var r = MessageBox.Show(this, soru, "Malzeme listesinden al", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
         if (r == DialogResult.Cancel) return;
         _tablo.Kaydet();
+        // Katalog yeniden yazılsa da ürünlerin çizim bilgisi / hafızası (aynı ürün) korunur.
+        var cizimler = J.Dizi(_kok, "urunler").OfType<JsonObject>().Select(KatalogUrunu.Oku).Where(u => u.CizimVar)
+            .GroupBy(u => u.Anahtar).ToDictionary(g => g.Key, g => g.First().Cizim!);
         if (r == DialogResult.Yes) _kok["urunler"] = new JsonArray();
-        int eklenen = Katalog.Birlestir(_kok, s.Urunler, Path.GetFileName(d.FileName));
+        var yeni = s.Urunler.Select(u => cizimler.TryGetValue(u.Anahtar, out var c) ? u with { Cizim = c } : u);
+        int eklenen = Katalog.Birlestir(_kok, yeni, Path.GetFileName(d.FileName));
         _tablo.Baglan(_kok);
         _degisti = true;
         Filtrele();
+        CizimIsaretle();
         BilgiYaz();
         MessageBox.Show(this, $"{eklenen} ürün eklendi. Kaydet'e basınca katalog programın yanına (katalog.json) yazılır.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+    }
+
+    // ---------------- yeni ürün / ürün bilgisi ----------------
+    void YeniUrun()
+    {
+        var u = UrunBilgiFormu.Ac(this, null, "", _filtre.Text.Trim());
+        if (u is null) return;
+        _tablo.Kaydet();
+        var dizi = J.Dizi(_kok, "urunler");
+        int i = dizi.OfType<JsonObject>().ToList().FindIndex(o => KatalogUrunu.Oku(o).Anahtar == u.Anahtar);
+        if (i >= 0) dizi[i] = u.Json();
+        else { dizi.Add(u.Json()); i = dizi.Count - 1; }
+        Yenile(i);
+    }
+
+    void UrunBilgisi()
+    {
+        var g = _tablo.Izgara;
+        if (g.CurrentCell is null || g.Rows[g.CurrentCell.RowIndex].IsNewRow)
+        {
+            MessageBox.Show(this, "Önce tablodan bir ürün seçin.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+        int satir = g.CurrentCell.RowIndex;
+        _tablo.Kaydet();
+        if (g.Rows[satir].Tag is not JsonObject o) return;
+        var dizi = J.Dizi(_kok, "urunler");
+        int i = dizi.IndexOf(o);
+        var u = UrunBilgiFormu.Ac(this, KatalogUrunu.Oku(o));
+        if (u is null || i < 0) return;
+        dizi[i] = u.Json();
+        Yenile(i);
+    }
+
+    void Yenile(int secilecek)
+    {
+        _tablo.Baglan(_kok);
+        _degisti = true;
+        Filtrele();
+        CizimIsaretle();
+        BilgiYaz();
+        var g = _tablo.Izgara;
+        if (secilecek >= 0 && secilecek < g.Rows.Count && g.Rows[secilecek].Visible)
+        {
+            g.CurrentCell = g.Rows[secilecek].Cells[0];
+            try { g.FirstDisplayedScrollingRowIndex = secilecek; } catch (InvalidOperationException) { /* görünür alan küçük */ }
+        }
+    }
+
+    // Çizim bilgisi / hafızası olan ürünlerin satır başında ● işareti
+    void CizimIsaretle()
+    {
+        foreach (DataGridViewRow r in _tablo.Izgara.Rows)
+        {
+            if (r.IsNewRow) continue;
+            bool var_ = r.Tag is JsonObject o && o["cizim"] is JsonObject { Count: > 0 };
+            r.HeaderCell.Value = var_ ? "●" : null;
+            r.HeaderCell.ToolTipText = var_ ? "Çizim bilgisi / hafıza var (çift tıklayın)" : "Ürün bilgisi için çift tıklayın";
+        }
     }
 
     void Kaydet()

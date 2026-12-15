@@ -76,6 +76,8 @@ public sealed class FormDuzenleyici : GroupBox, IDuzenleyici
         t.RowCount = t.RowStyles.Count;
         Controls.Add(t);
         Height = yukseklik + 30;
+        _hafizali = alanlar.Where(a => a.Urun is { HafizaVar: true }).ToList();
+        if (_hafizali.Any()) Degisti += (_, _) => _hafizaKirli = true;
     }
 
     // Metin kutusu + ▾ düğmesi: düğmeye (ya da boş kutuya) tıklayınca katalog listesi açılır.
@@ -105,10 +107,37 @@ public sealed class FormDuzenleyici : GroupBox, IDuzenleyici
             if (_kutular.TryGetValue(alan, out var c) && c is not CheckBox) c.Text = deger;
             else if (c is null) _hedef[alan] = deger;
         }
+        // Ürün hafızası: bu ürünle daha önce girilen bilgiler geri gelir.
+        if (u.HafizaVar && urun.SatirHafizasi(u.HafizaAdi) is { } h)
+            foreach (var k in u.Hatirla)
+            {
+                if (h[k] is not JsonNode n) continue;
+                if (_kutular.TryGetValue(k, out var c)) { if (c is CheckBox cb) cb.Checked = J.Bool(h, k); else c.Text = J.Oku(h, k); }
+                else _hedef[k] = n.DeepClone();
+            }
+        _hafizaKirli = true;
         Degisti?.Invoke(this, EventArgs.Empty);
     }
 
-    public void Kaydet() { }
+    // Hafızalı ürün alanı olan formda kullanıcı bir şey değiştirince, Kaydet'te bilgiler katalogdaki ürüne yazılır.
+    bool _hafizaKirli;
+    IEnumerable<Alan> _hafizali = Array.Empty<Alan>();
+
+    public void Kaydet()
+    {
+        if (!_hafizaKirli) return;
+        _hafizaKirli = false;
+        foreach (var a in _hafizali)
+        {
+            var u = a.Urun!;
+            var urun = u.Bul(a.Anahtar, J.Oku(_hedef, a.Anahtar), Katalog.Urunler);
+            if (urun is null) continue;
+            var h = u.HafizaCikar(urun, _hedef);
+            if (!UrunHafizasi.Anlamli(h)) continue;
+            try { Katalog.HafizaYaz(urun, u.HafizaAdi, h); }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Ürün hafızası yazılamadı: " + ex.Message); }
+        }
+    }
 }
 
 /// <summary>Bir JSON dizisini tablo olarak düzenler. Excel'den kopyala-yapıştır desteklenir.</summary>
@@ -187,7 +216,12 @@ public sealed class TabloDuzenleyici : GroupBox, IDuzenleyici
             if (e.Button == MouseButtons.Left && e.RowIndex >= 0 && e.ColumnIndex >= 0 && ModifierKeys == Keys.None && _sutunlar[e.ColumnIndex].Urun != null)
                 UrunAc(e.RowIndex, e.ColumnIndex);
         };
-        g.CellValueChanged += (_, _) => Bildir();
+        g.CellValueChanged += (_, e) =>
+        {
+            if (_yukleniyor) return;
+            if (e.RowIndex >= 0 && e.ColumnIndex >= 0 && HafizaIlgili(_sutunlar[e.ColumnIndex].Anahtar)) HafizaIsaretle(g.Rows[e.RowIndex]);
+            Bildir();
+        };
         g.RowsRemoved += (_, _) => Bildir();
         g.UserAddedRow += (_, _) => Bildir();
         g.CurrentCellDirtyStateChanged += (_, _) => { if (g.CurrentCell is DataGridViewCheckBoxCell or DataGridViewComboBoxCell) g.CommitEdit(DataGridViewDataErrorContexts.Commit); };
@@ -198,7 +232,10 @@ public sealed class TabloDuzenleyici : GroupBox, IDuzenleyici
         Controls.Add(arac);
     }
 
-    void Bildir() => Degisti?.Invoke(this, EventArgs.Empty);
+    // Yükleme sırasında (Rows.Clear / Add) değişiklik bildirilmez: proje boşuna "değişti" olmasın, ürün hafızası yazılmasın.
+    bool _yukleniyor;
+
+    void Bildir() { if (!_yukleniyor) Degisti?.Invoke(this, EventArgs.Empty); }
 
     /// <summary>Araç çubuğuna (açıklamadan önce) ek düğme koyar.</summary>
     public Button DugmeEkle(string metin, Action is_)
@@ -232,19 +269,25 @@ public sealed class TabloDuzenleyici : GroupBox, IDuzenleyici
 
     void Yukle()
     {
-        if (Izgara.IsCurrentCellInEditMode) Izgara.CancelEdit();
-        Izgara.Rows.Clear();
-        Izgara.Enabled = _ebeveyn != null;
-        if (_ebeveyn is null) return;
-        foreach (var n in J.Dizi(_ebeveyn, _anahtar))
+        _yukleniyor = true;
+        try
         {
-            if (n is not JsonObject o) continue;
-            var degerler = new object[_sutunlar.Length];
-            for (int i = 0; i < _sutunlar.Length; i++)
-                degerler[i] = _sutunlar[i].Tur == Tur.Onay ? J.Bool(o, _sutunlar[i].Anahtar) : HucreDegeri(i, J.Oku(o, _sutunlar[i].Anahtar));
-            int r = Izgara.Rows.Add(degerler);
-            Izgara.Rows[r].Tag = o;
+            if (Izgara.IsCurrentCellInEditMode) Izgara.CancelEdit();
+            Izgara.Rows.Clear();
+            _hafizaSatirlari.Clear();
+            Izgara.Enabled = _ebeveyn != null;
+            if (_ebeveyn is null) return;
+            foreach (var n in J.Dizi(_ebeveyn, _anahtar))
+            {
+                if (n is not JsonObject o) continue;
+                var degerler = new object[_sutunlar.Length];
+                for (int i = 0; i < _sutunlar.Length; i++)
+                    degerler[i] = _sutunlar[i].Tur == Tur.Onay ? J.Bool(o, _sutunlar[i].Anahtar) : HucreDegeri(i, J.Oku(o, _sutunlar[i].Anahtar));
+                int r = Izgara.Rows.Add(degerler);
+                Izgara.Rows[r].Tag = o;
+            }
         }
+        finally { _yukleniyor = false; }
     }
 
     public JsonObject SatirNesnesi(DataGridViewRow r)
@@ -287,6 +330,73 @@ public sealed class TabloDuzenleyici : GroupBox, IDuzenleyici
             r.Tag = o;
         }
         _ebeveyn[_anahtar] = yeni;
+        if (_hafizaSatirlari.Count > 0) HafizaKaydet();
+    }
+
+    // ---------------- ürün hafızası ----------------
+    // Ürün seçilince ya da hatırlanan bir alan değişince satır işaretlenir; Kaydet'te bilgiler katalogdaki ürüne yazılır.
+    readonly HashSet<DataGridViewRow> _hafizaSatirlari = new();
+
+    /// <summary>Ürün satıra yazılmadan hemen önce (alt tablolar düzenlemelerini kaydetsin diye).</summary>
+    public event Action<DataGridViewRow>? UrunUygulaniyor;
+    /// <summary>Ürün (ve hafızası) satıra yazıldıktan sonra (alt tablolar yeniden yüklensin diye).</summary>
+    public event Action<DataGridViewRow>? UrunUygulandi;
+
+    IEnumerable<(int Sutun, UrunSecim Secim)> HafizaliSutunlar() =>
+        _sutunlar.Select((a, i) => (i, a.Urun)).Where(x => x.Urun is { HafizaVar: true }).Select(x => (x.i, x.Urun!));
+
+    bool HafizaIlgili(string alan) => _sutunlar.Any(a => a.Urun is { HafizaVar: true } u && (a.Anahtar == alan || u.Hatirla.Contains(alan)));
+
+    /// <summary>Satırın hafızası Kaydet'te katalogdaki ürüne yazılacak (alt tablolar da çağırır).</summary>
+    public void HafizaIsaretle(DataGridViewRow? r)
+    {
+        if (r is { IsNewRow: false, Index: >= 0 } && HafizaliSutunlar().Any()) _hafizaSatirlari.Add(r);
+    }
+
+    void HafizaKaydet()
+    {
+        var satirlar = _hafizaSatirlari.ToList();
+        _hafizaSatirlari.Clear();
+        foreach (var r in satirlar)
+        {
+            if (r.DataGridView != Izgara || r.Index < 0 || r.IsNewRow || r.Tag is not JsonObject o) continue;
+            foreach (var grup in HafizaliSutunlar().GroupBy(x => x.Secim.HafizaAdi))
+            {
+                // Aynı hafıza birden çok sütunda (ör. üretici / tip / sistem kartı): ürünü ilk tanıyan sütun belirler.
+                KatalogUrunu? urun = null;
+                foreach (var (i, u) in grup)
+                    if ((urun = u.Bul(_sutunlar[i].Anahtar, Convert.ToString(r.Cells[i].Value) ?? "", Katalog.Urunler)) != null) break;
+                if (urun is null) continue;
+                var secim = grup.First().Secim;
+                var h = secim.HafizaCikar(urun, o);
+                if (!UrunHafizasi.Anlamli(h)) continue;
+                try { Katalog.HafizaYaz(urun, secim.HafizaAdi, h); }
+                catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Ürün hafızası yazılamadı: " + ex.Message); }
+            }
+        }
+    }
+
+    // Seçilen ürünün hafızası satıra yazılır: alanlar üzerine yazılır, dolu alt liste farklıysa sorulur.
+    void HafizaUygula(DataGridViewRow r, UrunSecim u, JsonObject h)
+    {
+        var o = SatirNesnesi(r);
+        foreach (var k in u.Hatirla)
+        {
+            if (h[k] is not JsonNode n) continue;
+            if (n is JsonArray a)
+            {
+                if (o[k] is JsonArray { Count: > 0 } mevcut && !JsonNode.DeepEquals(mevcut, a) &&
+                    MessageBox.Show(FindForm(), $"Bu ürünün hafızada kayıtlı bir listesi var ({k}: {a.Count} satır).\nSatırdaki liste ({mevcut.Count} satır) hafızadakiyle değiştirilsin mi?",
+                        Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) continue;
+                o[k] = a.DeepClone();
+            }
+            else if (Izgara.Columns.Contains(k))
+            {
+                int ci = Izgara.Columns[k]!.Index;
+                r.Cells[ci].Value = HucreDegeri(ci, J.Oku(h, k));
+            }
+            else o[k] = n.DeepClone();
+        }
     }
 
     void SatirSil()
@@ -346,13 +456,17 @@ public sealed class TabloDuzenleyici : GroupBox, IDuzenleyici
     public void UrunYaz(DataGridViewRow satir, UrunSecim u, KatalogUrunu urun, int sutun = -1)
     {
         var r = GercekSatir(satir);
+        UrunUygulaniyor?.Invoke(r);
         foreach (var (alan, deger) in u.Degerler(urun, k => Izgara.Columns.Contains(k) ? Convert.ToString(r.Cells[k].Value) : null))
         {
             if (!Izgara.Columns.Contains(alan)) continue;
             int ci = Izgara.Columns[alan]!.Index;
             r.Cells[ci].Value = HucreDegeri(ci, deger);
         }
+        if (u.HafizaVar && urun.SatirHafizasi(u.HafizaAdi) is { } h) HafizaUygula(r, u, h);
+        if (u.HafizaVar) HafizaIsaretle(r);
         if (sutun >= 0) Izgara.CurrentCell = r.Cells[sutun];
+        UrunUygulandi?.Invoke(r);
         Izgara.Focus();
         Bildir();
     }
@@ -446,7 +560,7 @@ public sealed class UzakDuzenleyici : Panel, IDuzenleyici
         Height = 760;
         _moduller = new TabloDuzenleyici("Uzak giriş modülleri (her modül bir şema sayfası)", proje, "remote", new[]
         {
-            new Alan("word", "Veri kelimesi", Genislik: 80), new Alan("modul", "Modül BMK", Genislik: 80), new Alan("tip", "Tip", Genislik: 110, Urun: UrunSecim.Yap("PLC modülü", "tip=markaKod")),
+            new Alan("word", "Veri kelimesi", Genislik: 80), new Alan("modul", "Modül BMK", Genislik: 80), new Alan("tip", "Tip", Genislik: 110, Urun: UrunSecim.Yap("PLC modülü", "tip=markaKod").Hafiza("uzakModul", "kanal, silindirTip")),
             new Alan("baglanti", "Bağlantı açıklaması", Genislik: 170), new Alan("master", "Bağlı olduğu modül", Genislik: 90), new Alan("port", "Port", Genislik: 45),
             new Alan("kablo", "Kablo", Genislik: 60), new Alan("kabloTip", "Kablo tipi", Genislik: 130, Urun: UrunSecim.Yap("kablo,konnektör", "kabloTip=kodDeger")),
             new Alan("kanal", "Kanal adı", Tur.Secim, new[] { "ch", "m12" }, 70), new Alan("bg", "Sensör no öneki", Genislik: 70),
@@ -547,7 +661,10 @@ public sealed class AltTabloDuzenleyici : Panel, IDuzenleyici
         foreach (var h in hazirlar) _alt.DugmeEkle(h.Ad, () => HazirYaz(h.Uret));
         Height = ana.Height + 8 + altYukseklik;
         _ana.Degisti += (_, _) => Degisti?.Invoke(this, EventArgs.Empty);
-        _alt.Degisti += (_, _) => Degisti?.Invoke(this, EventArgs.Empty);
+        _alt.Degisti += (_, _) => { _ana.HafizaIsaretle(_satir); Degisti?.Invoke(this, EventArgs.Empty); };
+        // Üst satırda ürün seçilince: önce alt tablodaki düzenlemeler satıra yazılır, ürün hafızası gelince alt tablo yeniden yüklenir.
+        _ana.UrunUygulaniyor += r => { if (ReferenceEquals(r, _satir)) _alt.Kaydet(); };
+        _ana.UrunUygulandi += r => { if (ReferenceEquals(r, _satir)) _alt.Baglan(_ana.SatirNesnesi(r)); };
         _ana.Izgara.CurrentCellChanged += (_, _) => SatirDegisti();
         _ana.Izgara.UserAddedRow += (_, _) => SatirDegisti();
         _ana.Izgara.CellValueChanged += (_, e) => { if (_satir != null && e.RowIndex == _satir.Index) BaslikYaz(); };
@@ -588,6 +705,7 @@ public sealed class AltTabloDuzenleyici : Panel, IDuzenleyici
             MessageBox.Show(FindForm(), "Bu satırın listesi dolu. Silinip hazır liste yazılsın mı?", _altBaslik, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
         o[_altAnahtar] = uret(o);
         _alt.Baglan(o);
+        _ana.HafizaIsaretle(_satir);
         Degisti?.Invoke(this, EventArgs.Empty);
     }
 

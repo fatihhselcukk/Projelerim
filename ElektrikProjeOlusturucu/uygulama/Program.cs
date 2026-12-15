@@ -13,6 +13,9 @@ static class Program
         // ElektrikProjeOlusturucu.exe --katalog-al liste.xlsx [--ekle]  (malzeme listesinden ürün kataloğu, sonuç katalog_al.log)
         if (args.Length >= 2 && args[0] == "--katalog-al")
             return KatalogAl(args[1], args.Contains("--ekle"));
+        // ElektrikProjeOlusturucu.exe --belge-oku veri_sayfasi.pdf [kod] [marka]  (döküman okuma testi, sonuç belge_oku.log)
+        if (args.Length >= 2 && args[0] == "--belge-oku")
+            return BelgeOku(args[1], args.Length > 2 ? args[2] : "", args.Length > 3 ? args[3] : "");
 
         ApplicationConfiguration.Initialize();
         Application.Run(new AnaForm(args.Length > 0 ? args[0] : null));
@@ -43,6 +46,27 @@ static class Program
         }
         File.WriteAllLines(Path.Combine(AppContext.BaseDirectory, "katalog_al.log"), log);
         return kod;
+    }
+
+    static int BelgeOku(string dosya, string kod, string marka)
+    {
+        var log = new List<string>();
+        int sonuc;
+        try
+        {
+            var metin = BelgeOkuyucu.MetinOku(Path.GetFullPath(dosya), out _);
+            var b = BelgeOkuyucu.Coz(metin, kod, marka);
+            log.Add(BelgeOkuyucu.Rapor(b));
+            File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "belge_oku_metin.txt"), metin);
+            sonuc = 0;
+        }
+        catch (Exception ex)
+        {
+            log.Add("HATA: " + ex);
+            sonuc = 2;
+        }
+        File.WriteAllLines(Path.Combine(AppContext.BaseDirectory, "belge_oku.log"), log);
+        return sonuc;
     }
 
     static int KomutSatiriUret(string dosya)

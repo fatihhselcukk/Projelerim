@@ -11,6 +11,10 @@ cikti/
 /katalog.json
 /uygulama/katalog.json
 katalog_al.log
+# İndirilen / okunan üretici veri sayfaları ve döküman okuma testi çıktıları
+belgeler/
+belge_oku.log
+belge_oku_metin.txt
 *.csv
 *.pdf
 *.xlsx

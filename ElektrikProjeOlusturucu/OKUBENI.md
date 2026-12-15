@@ -42,7 +42,7 @@ Komut satırından üretim (deneme için): `ElektrikProjeOlusturucu.exe --olustu
   - sigorta → değer (C6), tip (Siemens 5SL6106-7), kutup;
   - motor koruma → tip ve ayar aralığı;
   - servo sürücü → model, marka, güç;
-  - cihaz listesi → üretici, tip, sistem kartı (stok kodu), boşsa açıklama.
+  - cihaz listesi → üretici, tip, sistem kartı (stok kodu), boşsa açıklama, ürün bilgisinde varsa bağlantı uçları.
 - Listede olmayan bir değer için arama kutusuna yazıp **Yazdığımı kullan**'a basın ya da hücrede yazmaya başlayın.
 - **Tüm katalog** işaretlenirse kategori süzgeci kalkar.
 
@@ -56,6 +56,59 @@ Komut satırından üretim (deneme için): `ElektrikProjeOlusturucu.exe --olustu
 Kendi kataloğunuz programın yanına `katalog.json` olarak yazılır ve **depoya girmez** (şirket stok kodları içerir). O dosya yoksa depodaki genel katalog (`uygulama\sablonlar\katalog.json`, stok kodsuz) kullanılır.
 
 Komut satırından: `ElektrikProjeOlusturucu.exe --katalog-al <liste.xlsx> [--ekle]`. Özet ve sınıflandırılamayan kalemler `katalog_al.log` dosyasına yazılır.
+
+### Ürün hafızası
+
+Bir ürün satırda seçilip satırın bilgileri girilince, **Kaydet**'te bu bilgiler katalogda o ürüne yazılır. Aynı ürün başka bir satırda ya da başka bir projede seçilince bilgiler geri gelir.
+
+| Alan | Hatırlananlar |
+|---|---|
+| Servo sürücü | besleme, sigorta, motor tipi / gücü, fren, fren direnci, güç ve enkoder kablo tipi, CN1 sinyalleri |
+| PLC | giriş / çıkış başlıkları, ortak uçlar, klemens düzeni |
+| PLC modülü | tür, giriş / çıkış sayısı |
+| Uzak G/Ç modülü | kanal, silindir tipi |
+| HMI | bağlantı |
+| Güvenlik cihazı, PLC giriş / çıkış cihazı | açıklama / tür |
+| Motor sürücü | kontrol şekli |
+| Cihaz listesi | açıklama (ürün adından farklı yazıldıysa) |
+
+- Projeye özgü bilgiler hatırlanmaz: BMK, kablo ve tel numaraları, PLC adresleri (CN1'deki X0, Y3 … silinir; +24V, 0V gibi sabitler kalır).
+- Ürün seçilince zaten gelen değerler (ürün adı, marka, güç …) hafızaya yazılmaz.
+- Hafızası olan ürün listede **●** ile işaretlenir.
+- Satırdaki dolu bir liste (ör. CN1) hafızadakinden farklıysa değiştirmeden önce sorulur.
+- Hafıza, ürün bilgisi penceresindeki **Ürün hafızası** sekmesinden görülür ve silinir.
+
+### Yeni ürün ve veri sayfası
+
+Ürün listesindeki ya da katalog penceresindeki **Yeni ürün (koddan)…** üretici kodundan ürün açar. **Ürün bilgisi / çizim…** var olan ürünü açar (katalogda satır başına çift tıklamak da açar).
+
+1. Kodu yazın. Marka ve kategori koddan tahmin edilir.
+2. Veri sayfasını alın:
+   - **İnternetten bul:** Mean Well ve Finder veri sayfaları doğrudan indirilir. Siemens ve Schneider otomatik indirmeyi engeller. Bu yüzden tarayıcıda ürünün veri sayfası (ya da arama) açılır; PDF'i indirdiğinizde program İndirilenler klasöründen kendiliğinden alıp okur.
+   - **PDF seç…** ya da **Link…** ile elle verin.
+3. Belge yerelde kurallarla okunur (yapay zekâ servisi kullanılmaz). Şunlar çıkar:
+   - kategori, değer (ör. 24 V 2,5 A, C6, 24 V DC), kutup, ürün adı;
+   - teknik bilgiler (akım, gerilim, güç, ayar aralığı, kesme kapasitesi, kaçak akım, kontaklar, IP …);
+   - bağlantı uçları (A1/A2, 1/L1 … 2/T1, 13-14, +V/-V, OSSD …);
+   - servo ise CN1 pin tablosu (**Servo CN1 hafızasına yaz** ile ürün hafızasına aktarılır).
+4. Yalnız boş alanlar doldurulur. Kontrol edip **Kaydet**'e basın.
+
+İndirilen belgeler programın yanındaki `belgeler\` klasöründe saklanır. Kendi alanlarınız ve bağlantı uçları katalogda ürünün `cizim` bilgisine yazılır; Excel'den yeniden katalog alınınca bu bilgiler korunur.
+
+Cihaz listesinde bağlantı uçları olan bir cihaz varsa şemadaki ve Excel'deki cihaz listesine **Bağlantı uçları** sütunu eklenir.
+
+Komut satırından okuma denemesi: `ElektrikProjeOlusturucu.exe --belge-oku <veri_sayfasi.pdf> [kod] [marka]`. Sonuç `belge_oku.log`, belgenin metni `belge_oku_metin.txt` dosyasına yazılır.
+
+## Kablo ve tel numaralandırma
+
+**Numaralandır…** (araç çubuğu; Kablolar ve Teller tablolarında da var) kabloları ve telleri seçtiğiniz başlangıç numarasından sırayla yeniden numaralar.
+
+- **Kablolar (-W):** başlangıç numarası seçilir (ör. 100 → -W100, -W101 …).
+  - Sıra: önce Kablolar listesindeki sıra, sonra listede olmayan kablolar sayfa sırasıyla.
+  - Aynı kablo projenin her yerinde (motor, servo, güvenlik, Ethernet, notlar …) birlikte değişir.
+  - **Boş kablo alanlarına da numara ver** işaretliyse BMK'sı olan motorların ve servoların boş kablo alanları da numaralanır.
+- **Teller:** ayrı başlangıç numarası (isteğe bağlı). Yalnız sayı olan tel numaraları değişir; N, PE, +24, 0V ve PLC adresleri (X0.0 …) aynı kalır.
+- Pencere uygulamadan önce eski → yeni listesini gösterir. Seçilen başlangıç numaraları projede saklanır.
 
 ## Neler otomatik hesaplanır
 

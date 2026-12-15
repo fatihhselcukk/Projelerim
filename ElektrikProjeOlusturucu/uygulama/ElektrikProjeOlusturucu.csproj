@@ -23,6 +23,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Veri sayfası / kılavuz PDF'lerinden metin çıkarmak için (Apache-2.0, yerel; internete veri göndermez) -->
+    <PackageReference Include="PdfPig" Version="0.1.16" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Include="sablonlar\**" CopyToOutputDirectory="PreserveNewest" />
     <None Include="$(OrnekProje)\**" Exclude="$(OrnekProje)\cikti\**" LinkBase="ornek" CopyToOutputDirectory="PreserveNewest" Condition="Exists('$(OrnekProje)')" />
   </ItemGroup>

@@ -10,12 +10,35 @@ namespace ElektrikProjeOlusturucu;
 /// <summary>Ürün kataloğundaki bir ürün (sigorta, röle, PLC …).</summary>
 public sealed record KatalogUrunu(string Kategori, string Deger, string Marka, string Kod, string Kutup, string Ad, string Stok, string Not)
 {
-    public static KatalogUrunu Oku(JsonObject o) => new(J.Oku(o, "kategori"), J.Oku(o, "deger"), J.Oku(o, "marka"), J.Oku(o, "kod"), J.Oku(o, "kutup"), J.Oku(o, "ad"), J.Oku(o, "stok"), J.Oku(o, "not"));
+    /// <summary>
+    /// Ürüne bağlı çizim bilgisi ve hafıza (isteğe bağlı):
+    /// uclar = bağlantı uçları [{uc, ad}], teknik = {ad: değer} (veri sayfasından), belge = veri sayfası / kılavuz (yol ya da adres),
+    /// satir = {tabloAnahtarı: {alan: değer, altDizi: [...]}} — ürün o tabloda seçilince satıra geri yazılan bilgiler.
+    /// </summary>
+    public JsonObject? Cizim { get; init; }
 
-    public JsonObject Json() => new()
+    public static KatalogUrunu Oku(JsonObject o) => new(J.Oku(o, "kategori"), J.Oku(o, "deger"), J.Oku(o, "marka"), J.Oku(o, "kod"), J.Oku(o, "kutup"), J.Oku(o, "ad"), J.Oku(o, "stok"), J.Oku(o, "not"))
     {
-        ["kategori"] = Kategori, ["deger"] = Deger, ["marka"] = Marka, ["kod"] = Kod, ["kutup"] = Kutup, ["ad"] = Ad, ["stok"] = Stok, ["not"] = Not
+        Cizim = o["cizim"] is JsonObject c && c.Count > 0 ? (JsonObject)c.DeepClone() : null
     };
+
+    public JsonObject Json()
+    {
+        var o = new JsonObject
+        {
+            ["kategori"] = Kategori, ["deger"] = Deger, ["marka"] = Marka, ["kod"] = Kod, ["kutup"] = Kutup, ["ad"] = Ad, ["stok"] = Stok, ["not"] = Not
+        };
+        if (Cizim is { Count: > 0 }) o["cizim"] = Cizim.DeepClone();
+        return o;
+    }
+
+    /// <summary>Katalogda ürünü tanıyan anahtar: stok kodu, yoksa kategori+marka+kod+değer+ad.</summary>
+    public string Anahtar => Stok.Length > 0 ? "S|" + Stok : "K|" + Kategori + "|" + Marka + "|" + Kod + "|" + Deger + "|" + Ad;
+
+    /// <summary>Ürünün bu tablo için hafızadaki satır bilgisi (yoksa null).</summary>
+    public JsonObject? SatirHafizasi(string tablo) => Cizim?["satir"] is JsonObject s ? s[tablo] as JsonObject : null;
+
+    public bool CizimVar => Cizim is { Count: > 0 };
 
     /// <summary>"Siemens 5SL6106-7"; kod yoksa ürün adı.</summary>
     public string MarkaKod => Kod.Length == 0 ? Ad : Marka.Length > 0 && !Kod.StartsWith(Marka, StringComparison.OrdinalIgnoreCase) ? Marka + " " + Kod : Kod;
@@ -34,6 +57,7 @@ public sealed record KatalogUrunu(string Kategori, string Deger, string Marka, s
         "kodDeger" => Kod.Length == 0 ? Ad : (Kod + " " + Deger).Trim(),
         "tamAd" => (Deger.Length > 0 && !MarkaKod.Contains(Deger, StringComparison.OrdinalIgnoreCase) ? Deger + " " : "") + MarkaKod,
         "kutup13" => Kutup switch { "1" or "1+N" => "1", "3" or "3+N" or "4" => "3", _ => "" },
+        "uclar" => Cizim?["uclar"] is JsonArray u ? string.Join(", ", u.OfType<JsonObject>().Select(x => J.Oku(x, "uc")).Where(x => x.Length > 0)) : "",
         _ => ""
     };
 
@@ -78,6 +102,34 @@ public static class Katalog
 
     public static void Yenile() => _urunler = null;
 
+    /// <summary>Ürünü ekler; eskiAnahtar (ya da kendi anahtarı) katalogda varsa onun yerine yazar. Katalog dosyası kaydedilir.</summary>
+    public static void UrunKaydet(KatalogUrunu u, string? eskiAnahtar = null)
+    {
+        var kok = KokOku();
+        var liste = J.Dizi(kok, "urunler").OfType<JsonObject>().Select(KatalogUrunu.Oku).ToList();
+        int i = liste.FindIndex(x => x.Anahtar == (eskiAnahtar ?? u.Anahtar));
+        if (i < 0 && eskiAnahtar != null) i = liste.FindIndex(x => x.Anahtar == u.Anahtar);
+        if (i >= 0) liste[i] = u; else liste.Add(u);
+        var a = new JsonArray();
+        foreach (var x in Sirala(liste)) a.Add(x.Json());
+        kok["surum"] = 1;
+        kok["guncelleme"] = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
+        kok["urunler"] = a;
+        Kaydet(kok);
+    }
+
+    /// <summary>Ürünün bir tablodaki satır hafızasını yazar. Değişmediyse dosyaya dokunmaz. Döner: yazıldı mı.</summary>
+    public static bool HafizaYaz(KatalogUrunu u, string tablo, JsonObject hafiza)
+    {
+        var eski = u.SatirHafizasi(tablo);
+        if (eski != null && JsonNode.DeepEquals(eski, hafiza)) return false;
+        var c = u.Cizim is null ? new JsonObject() : (JsonObject)u.Cizim.DeepClone();
+        if (c["satir"] is not JsonObject s) { s = new JsonObject(); c["satir"] = s; }
+        s[tablo] = hafiza.DeepClone();
+        UrunKaydet(u with { Cizim = c });
+        return true;
+    }
+
     public static IEnumerable<KatalogUrunu> Sirala(IEnumerable<KatalogUrunu> u) => u
         .OrderBy(x => KategoriSira(x.Kategori)).ThenBy(x => x.Kutup.Length == 0).ThenBy(x => x.Kutup, StringComparer.Ordinal)
         .ThenBy(x => x.Deger.Length == 0)
@@ -110,11 +162,10 @@ public static class Katalog
     public static int Birlestir(JsonObject kok, IEnumerable<KatalogUrunu> yeni, string kaynak)
     {
         var mevcut = J.Dizi(kok, "urunler").OfType<JsonObject>().Select(KatalogUrunu.Oku).ToList();
-        string Anahtar(KatalogUrunu u) => u.Stok.Length > 0 ? "S|" + u.Stok : "K|" + u.Kategori + "|" + u.Marka + "|" + u.Kod + "|" + u.Deger + "|" + u.Ad;
-        var var_ = mevcut.Select(Anahtar).ToHashSet();
+        var var_ = mevcut.Select(u => u.Anahtar).ToHashSet();
         int eklenen = 0;
         foreach (var u in yeni)
-            if (var_.Add(Anahtar(u))) { mevcut.Add(u); eklenen++; }
+            if (var_.Add(u.Anahtar)) { mevcut.Add(u); eklenen++; }
         var a = new JsonArray();
         foreach (var u in Sirala(mevcut)) a.Add(u.Json());
         kok["surum"] = 1;
@@ -442,6 +493,18 @@ public static class KatalogAktarici
 
     static readonly CultureInfo Tr = CultureInfo.GetCultureInfo("tr-TR");
 
+    /// <summary>Üretici kodundan (bulunamazsa belge metninden) marka tahmini.</summary>
+    public static string MarkaTahmin(string kod, string metin = "")
+    {
+        var nk = Katalog.Norm(kod).Trim();
+        foreach (var (re, v) in MarkaKurallari)
+            if (re.IsMatch(nk)) return v;
+        return MarkaBul("", Katalog.Norm(metin.Length > 4000 ? metin[..4000] : metin), nk);
+    }
+
+    /// <summary>Metindeki üretici kodu (bulunamazsa boş).</summary>
+    public static string KodTahmin(string metin) => KodBul(Katalog.Norm(metin));
+
     static string MarkaBul(string marka, string n, string kod)
     {
         var m = Katalog.Norm(marka).Trim();
@@ -636,9 +699,12 @@ public static class KatalogAktarici
             {
                 var v = Regex.Match(n, @"(?<![\d.,])(\d+)\s*V\s*(AC|DC)?\b");
                 if (v.Success) return (v.Groups[1].Value + " V" + (v.Groups[2].Success && v.Groups[2].Value.Length > 0 ? " " + v.Groups[2].Value : ""), "");
-                // Finder: 46.61.9.024.0040 → 9 = DC bobin, 024 = 24 V
-                var f = Regex.Match(kod, @"^(?:38|39|40|41|46|55|4C)\.\d\d\.(\d)\.(\d{2,3})\.");
-                return (f.Success ? int.Parse(f.Groups[2].Value) + " V " + (f.Groups[1].Value switch { "8" => "AC", "0" => "AC/DC", _ => "DC" }) : "", "");
+                // Finder: 46.61.9.024.0040 → 9 = DC bobin, 024 = 24 V. 38 serisi veri sayfası (sipariş kodu, "Coil version"):
+                // 0 = AC (50/60 Hz)/DC, 7 = hassas DC, 8 = AC; tek istisna 38 serisinde 0.240 = 220 V yalnız DC.
+                var f = Regex.Match(kod, @"^(38|39|40|41|46|55|4C)\.\d\d\.(\d)\.(\d{2,3})\.");
+                if (!f.Success) return ("", "");
+                if (f.Groups[1].Value == "38" && f.Groups[2].Value == "0" && f.Groups[3].Value == "240") return ("220 V DC", "");
+                return (int.Parse(f.Groups[3].Value) + " V " + (f.Groups[2].Value switch { "8" => "AC", "0" => "AC/DC", _ => "DC" }), "");
             }
             default:
                 return ("", "");
