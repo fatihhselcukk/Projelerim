@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 
 namespace ElektrikProjeOlusturucu;
 
-public enum OtoTur { Bmk, Kablo, Tel }
+public enum OtoTur { Bmk, Kablo, Tel, Adres }
 
 /// <summary>
 /// Tablo sütununun otomatik numarası: yeni satırda (ya da satıra ürün seçilince) alan boşsa sıradaki boş numara yazılır.
@@ -20,6 +20,8 @@ public sealed record Oto(OtoTur Tur, string OnEk = "", Func<Func<string, string>
     public static Oto Bmk(Func<Func<string, string>, string> onEk, Func<Func<string, string>, bool>? kosul = null) => new(OtoTur.Bmk, "", kosul) { OnEkSec = onEk };
     public static Oto Kablo(Func<Func<string, string>, bool>? kosul = null) => new(OtoTur.Kablo, Numaralandirma.KabloOnEki, kosul);
     public static Oto Tel(Func<Func<string, string>, bool>? kosul = null, Func<Func<string, string>, int>? adet = null) => new(OtoTur.Tel, "", kosul, adet);
+    /// <summary>PLC adres aralığı: sütundaki son aralıktan sonraki boş aralık (adet nokta). harf: sütunda adres yoksa kullanılan harf (X / Y).</summary>
+    public static Oto Adres(string harf, Func<Func<string, string>, int> adet) => new(OtoTur.Adres, harf, d => adet(d) > 0, adet);
 }
 
 /// <summary>Projede kullanılmayan sıradaki BMK / kablo / tel numarası.</summary>
@@ -84,6 +86,41 @@ public static class OtoNumara
             foreach (Match m in re.Matches(s))
                 if (int.TryParse(m.Groups[1].Value, out var v) && v > max) max = v;
         return onEk + (max + 1);
+    }
+
+    static readonly Regex AdresRe = new(@"(?<![A-Za-z0-9])(%?[A-Z]{1,2})(\d+)(?:\.(\d+))?", RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// Sütundaki adres aralıklarından ("X0-X17", "X20-X27", "I0.0-I1.7", "X0.0-X0.15") sonraki boş aralık.
+    /// Delta DVP gibi sekizli X / Y adreslerinde yeni modül sonraki 8'lik gruptan başlar: X17 → X20, X47 → X50.
+    /// Nokta-bit adreslerde sonraki bayttan (bit en çok 7) ya da sonraki kelimeden (bit 8–15 görülürse) başlar.
+    /// </summary>
+    public static string SonrakiAdres(IEnumerable<string> mevcut, string varsayilanHarf, int adet)
+    {
+        adet = Math.Max(1, adet);
+        var t = mevcut.SelectMany(s => AdresRe.Matches(s)).ToList();
+        string h = t.GroupBy(m => m.Groups[1].Value).OrderByDescending(g => g.Count()).Select(g => g.Key).FirstOrDefault() ?? varsayilanHarf;
+        t = t.Where(m => m.Groups[1].Value == h).ToList();
+        if (t.Any(m => m.Groups[3].Success))
+        {
+            int boy = t.Any(m => m.Groups[3].Success && int.Parse(m.Groups[3].Value) > 7) ? 16 : 8;
+            int bas = t.Max(m => int.Parse(m.Groups[2].Value)) + 1;
+            int kac = (adet + boy - 1) / boy;
+            return $"{h}{bas}.0-{h}{bas + kac - 1}.{adet - (kac - 1) * boy - 1}";
+        }
+        // X / Y (Delta, Mitsubishi) sekizli sayılır; içinde 8 / 9 geçen ya da başka harfli adresler onlu.
+        bool sekizli = h.TrimStart('%') is "X" or "Y" && !t.Any(m => m.Groups[2].Value.IndexOfAny(new[] { '8', '9' }) >= 0);
+        int taban = sekizli ? 8 : 10;
+        int ilk = t.Count == 0 ? 0 : sekizli ? (t.Max(m => Convert.ToInt32(m.Groups[2].Value, 8)) / 8 + 1) * 8 : t.Max(m => int.Parse(m.Groups[2].Value)) + 1;
+        string F(int v) => Convert.ToString(v, taban);
+        return $"{h}{F(ilk)}-{h}{F(ilk + adet - 1)}";
+    }
+
+    /// <summary>Modül türünden giriş / çıkış sayısı: "8 DI / 8 DO" → 8 / 8, "16 DI" → 16 / 0, "8 giriş 8 çıkış röle" → 8 / 8.</summary>
+    public static int NoktaSayisi(string tur, bool giris)
+    {
+        var m = Regex.Match(tur, giris ? @"(\d+)\s*(?:DI|DX|IN|giri[şs])" : @"(\d+)\s*(?:DO|DY|OUT|RO|TO|[çc][ıi]k[ıi][şs])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        return m.Success ? int.Parse(m.Groups[1].Value) : 0;
     }
 
     static IEnumerable<string> Metinler(JsonNode? n, JsonNode? haric)

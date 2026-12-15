@@ -428,6 +428,7 @@ public sealed class TabloDuzenleyici : GroupBox, IDuzenleyici
     {
         public readonly HashSet<string> Dokunulan = new();
         public readonly Dictionary<string, string> Oto = new();
+        public readonly Dictionary<string, int> Adet = new();   // otomatik verilen aralığın nokta / tel sayısı
     }
     readonly Dictionary<DataGridViewRow, SatirDurumu> _yeniSatirlar = new();
     bool _otoYaziyor, _urunYaziyor;
@@ -453,17 +454,22 @@ public sealed class TabloDuzenleyici : GroupBox, IDuzenleyici
 
     string? SutunOneki(int sutun) => OtoNumara.SutunOneki(Izgara.Rows.Cast<DataGridViewRow>().Where(x => !x.IsNewRow).Select(x => HucreMetni(x, sutun)));
 
-    void OtoYaz(DataGridViewRow r, int sutun, string deger)
+    void OtoYaz(DataGridViewRow r, int sutun, string deger, int adet = 0)
     {
         _otoYaziyor = true;
         try { r.Cells[sutun].Value = HucreDegeri(sutun, deger); }
         finally { _otoYaziyor = false; }
         if (_yeniSatirlar.TryGetValue(r, out var d))
         {
-            if (deger.Length > 0) d.Oto[_sutunlar[sutun].Anahtar] = deger;
-            else d.Oto.Remove(_sutunlar[sutun].Anahtar);
+            var k = _sutunlar[sutun].Anahtar;
+            if (deger.Length > 0) { d.Oto[k] = deger; d.Adet[k] = adet; }
+            else { d.Oto.Remove(k); d.Adet.Remove(k); }
         }
     }
+
+    // PLC adresi: aynı sütundaki diğer satırların aralıklarından sonraki boş aralık (ör. X40-X47 varsa X50-X57).
+    string SonrakiAdres(DataGridViewRow r, int sutun, string harf, int adet) =>
+        OtoNumara.SonrakiAdres(Izgara.Rows.Cast<DataGridViewRow>().Where(x => !x.IsNewRow && x != r).Select(x => HucreMetni(x, sutun)), harf, adet);
 
     /// <param name="urunle">Satıra ürün seçildi: eski (yüklenen) satırlarda da boş numara alanları doldurulur.</param>
     void OtoDoldur(DataGridViewRow r, bool urunle)
@@ -483,7 +489,12 @@ public sealed class TabloDuzenleyici : GroupBox, IDuzenleyici
                 if (a.Oto is not { } oto || durum.Dokunulan.Contains(a.Anahtar) || !durum.Oto.TryGetValue(a.Anahtar, out var verilen)) continue;
                 if (HucreMetni(r, i).Trim() != verilen) continue;
                 bool kosul = oto.Kosul is null || oto.Kosul(d);
-                bool adetDegisti = kosul && oto.Tur == OtoTur.Tel && verilen.Split(',').Length != (oto.Adet?.Invoke(d) ?? 1);
+                bool adetDegisti = kosul && oto.Tur switch
+                {
+                    OtoTur.Tel => verilen.Split(',').Length != (oto.Adet?.Invoke(d) ?? 1),
+                    OtoTur.Adres => durum.Adet.TryGetValue(a.Anahtar, out var n) && n != (oto.Adet?.Invoke(d) ?? 1),   // ör. tür 8 DI → 16 DI
+                    _ => false
+                };
                 if (!kosul || adetDegisti) OtoYaz(r, i, "");
             }
         // 2) Doldurma: boş ve koşulu sağlanan alanlara sıradaki numara
@@ -492,9 +503,44 @@ public sealed class TabloDuzenleyici : GroupBox, IDuzenleyici
             var a = _sutunlar[i];
             if (a.Oto is not { } oto || durum?.Dokunulan.Contains(a.Anahtar) == true || durum?.Oto.ContainsKey(a.Anahtar) == true) continue;
             if (HucreMetni(r, i).Trim().Length > 0 || (oto.Kosul != null && !oto.Kosul(d))) continue;
+            int adet = oto.Adet?.Invoke(d) ?? 1;
+            if (oto.Tur == OtoTur.Adres)
+            {
+                OtoYaz(r, i, SonrakiAdres(r, i, oto.OnEk, adet), adet);
+                continue;
+            }
             var onEk = oto.OnEkSec?.Invoke(d) ?? (oto.Tur == OtoTur.Bmk ? SutunOneki(i) ?? oto.OnEk : oto.OnEk);
             if (onEk.Length == 0 && oto.Tur != OtoTur.Tel) continue;
-            OtoYaz(r, i, Sonraki(oto.Tur, onEk, oto.Adet?.Invoke(d) ?? 1));
+            OtoYaz(r, i, Sonraki(oto.Tur, onEk, adet), adet);
+        }
+    }
+
+    // Aynı ürün tabloda başka bir satırda varsa, hatırlanan alanlardan boş kalanlar o satırdan alınır
+    // (ör. ikinci DVP16SP11T satırına ilk DVP16SP11T satırının '8 DI / 8 DO' türü). Alt listelerdeki PLC adresleri alınmaz.
+    void AyniUrunUygula(DataGridViewRow r, UrunSecim u, int sutun)
+    {
+        if (!u.HafizaVar) return;
+        if (sutun < 0) sutun = Array.FindIndex(_sutunlar, a => ReferenceEquals(a.Urun, u));
+        if (sutun < 0) return;
+        var ad = HucreMetni(r, sutun).Trim();
+        if (ad.Length == 0) return;
+        var kaynak = Izgara.Rows.Cast<DataGridViewRow>().FirstOrDefault(x => x != r && !x.IsNewRow && string.Equals(HucreMetni(x, sutun).Trim(), ad, StringComparison.OrdinalIgnoreCase));
+        if (kaynak is null) return;
+        var o = kaynak.Tag is JsonObject t ? (JsonObject)t.DeepClone() : new JsonObject();
+        for (int i = 0; i < _sutunlar.Length; i++)
+            o[_sutunlar[i].Anahtar] = _sutunlar[i].Tur == Tur.Onay ? kaynak.Cells[i].Value is true : HucreMetni(kaynak, i);
+        var h = UrunHafizasi.Olustur(u.Hatirla, o);
+        var hedef = SatirNesnesi(r);
+        foreach (var k in u.Hatirla)
+        {
+            if (h[k] is not JsonNode n) continue;
+            if (Izgara.Columns.Contains(k))
+            {
+                int ci = Izgara.Columns[k]!.Index;
+                if (HucreMetni(r, ci).Trim().Length == 0) r.Cells[ci].Value = HucreDegeri(ci, J.Oku(h, k));
+            }
+            else if (hedef[k] is null || hedef[k] is JsonArray { Count: 0 } || (hedef[k] is JsonValue && J.Oku(hedef, k).Trim().Length == 0))
+                hedef[k] = n.DeepClone();
         }
     }
 
@@ -577,6 +623,7 @@ public sealed class TabloDuzenleyici : GroupBox, IDuzenleyici
                 r.Cells[ci].Value = HucreDegeri(ci, deger);
             }
             if (u.HafizaVar && urun.SatirHafizasi(u.HafizaAdi) is { } h) HafizaUygula(r, u, h);
+            AyniUrunUygula(r, u, sutun);
         }
         finally { _urunYaziyor = false; }
         if (u.HafizaVar) HafizaIsaretle(r);

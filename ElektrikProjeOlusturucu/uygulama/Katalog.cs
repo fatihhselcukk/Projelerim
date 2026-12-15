@@ -46,7 +46,7 @@ public sealed record KatalogUrunu(string Kategori, string Deger, string Marka, s
     /// <summary>Alan doldururken kullanılan özellikler (UrunSecim.Doldur'daki adlar).</summary>
     public string Ozellik(string ad) => ad switch
     {
-        "deger" => Deger,
+        "deger" => Deger.Length > 0 ? Deger : Kategori is "PLC" or "PLC modülü" ? KatalogAktarici.PlcNoktalari(Kod) : "",
         "kod" => Kod,
         "marka" => Marka,
         "ad" => Ad,
@@ -494,6 +494,29 @@ public static class KatalogAktarici
 
     static readonly CultureInfo Tr = CultureInfo.GetCultureInfo("tr-TR");
 
+    /// <summary>
+    /// Delta DVP model kodundan giriş / çıkış sayısı: DVP16SP11T → "8 DI / 8 DO", DVP16SP11R → "8 DI / 8 DO röle",
+    /// DVP08SM11N → "8 DI", DVP16SN11T → "16 DO", DVP28SV11T → "CPU 16 DI / 12 DO". Tanınmayan kod → "".
+    /// </summary>
+    public static string PlcNoktalari(string kod)
+    {
+        var m = Regex.Match(kod.Trim().ToUpperInvariant(), @"^DVP(\d\d)(SP|SM|SN|SV|SS2|SA2|SE|SX2)\d*([RT])?");
+        if (!m.Success) return "";
+        int n = int.Parse(m.Groups[1].Value);
+        string role = m.Groups[3].Value == "R" ? " röle" : "";
+        return (m.Groups[2].Value, n) switch
+        {
+            ("SP", _) => $"{n / 2} DI / {n / 2} DO{role}",
+            ("SM", _) => $"{n} DI",
+            ("SN", _) => $"{n} DO{role}",
+            ("SV", 28) => $"CPU 16 DI / 12 DO{role}",
+            ("SS2", 14) => $"CPU 8 DI / 6 DO{role}",
+            ("SA2", 12) or ("SE", 12) => $"CPU 8 DI / 4 DO{role}",
+            ("SX2", 20) => $"CPU 8 DI / 6 DO{role}",
+            _ => ""
+        };
+    }
+
     /// <summary>Üretici kodundan (bulunamazsa belge metninden) marka tahmini.</summary>
     public static string MarkaTahmin(string kod, string metin = "")
     {
@@ -663,7 +686,7 @@ public static class KatalogAktarici
                 if (di.Success) p.Add((di.Groups[1].Value + di.Groups[3].Value) + " DI");
                 if (dout.Success) p.Add((dout.Groups[1].Value + dout.Groups[3].Value) + " DO");
                 if (p.Count == 0 && Regex.IsMatch(n, @"\bCPU\b")) p.Add("CPU");
-                return (string.Join(" / ", p), "");
+                return (p.Count > 0 ? string.Join(" / ", p) : PlcNoktalari(kod), "");
             }
             case "operatör paneli":
             {

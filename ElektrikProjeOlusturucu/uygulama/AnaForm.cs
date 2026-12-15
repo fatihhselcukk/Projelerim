@@ -505,10 +505,13 @@ public sealed class AnaForm : Form
                 break;
             case "PLC modülleri ve panel":
                 l.Add(Bilgi("Modül veya operatör paneli girilirse 'Donanım' sayfası çizilir. Giriş/çıkış sayfalarının başlığı, adresin düştüğü modülün BMK ve modeliyle yazılır."));
+                l.Add(Bilgi("Model seçilince Tür modelden (Delta DVP kodu) ya da tablodaki aynı modelli satırdan gelir; boş giriş/çıkış adresleri türdeki DI/DO sayısına göre " +
+                            "sıradaki boş aralıktan verilir (Delta sekizli: X40-X47'den sonra X50-X57). Elle yazdığınız adres değiştirilmez."));
                 l.Add(new TabloDuzenleyici("PLC ve genişleme modülleri (ilk satır CPU)", J.Nesne(p, "plc"), "moduller", new[]
                 {
-                    new Alan("bmk", "BMK", Genislik: 65), new Alan("model", "Model", Genislik: 150, Urun: U("PLC,PLC modülü", "model=kod", "tur=?deger").Hafiza("plcModul", "tur, giris, cikis").Bmk("bmk", "-A")), new Alan("tur", "Tür (ör. CPU, DI/DO)", Genislik: 110),
-                    new Alan("giris", "Giriş adresleri (ör. X0-X17)", Genislik: 150), new Alan("cikis", "Çıkış adresleri (ör. Y0-Y13)", Genislik: 150), new Alan("not", "Not", Genislik: 260)
+                    new Alan("bmk", "BMK", Genislik: 65, Oto: Oto.Bmk("-A")), new Alan("model", "Model", Genislik: 150, Urun: U("PLC,PLC modülü", "model=kod", "tur=?deger").Hafiza("plcModul", "tur").Bmk("bmk", "-A")), new Alan("tur", "Tür (ör. CPU, DI/DO)", Genislik: 110),
+                    new Alan("giris", "Giriş adresleri (ör. X0-X17)", Genislik: 150, Oto: Oto.Adres("X", d => OtoNumara.NoktaSayisi(Bos(d, "tur"), true))),
+                    new Alan("cikis", "Çıkış adresleri (ör. Y0-Y13)", Genislik: 150, Oto: Oto.Adres("Y", d => OtoNumara.NoktaSayisi(Bos(d, "tur"), false))), new Alan("not", "Not", Genislik: 260)
                 }, 260, "Adres aralığı: 'X20-X27' veya 'I0.0-I1.7'; birden çok aralık virgülle."));
                 l.Add(new FormDuzenleyici("Operatör paneli (HMI)", J.Nesne(p, "plc"), new[]
                 {

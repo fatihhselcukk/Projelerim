@@ -65,7 +65,7 @@ Bir ürün satırda seçilip satırın bilgileri girilince, **Kaydet**'te bu bil
 |---|---|
 | Servo sürücü | besleme, sigorta, motor tipi / gücü, fren, fren direnci, güç ve enkoder kablo tipi, CN1 sinyalleri |
 | PLC | giriş / çıkış başlıkları, ortak uçlar, klemens düzeni |
-| PLC modülü | tür, giriş / çıkış sayısı |
+| PLC modülü | tür (ör. 8 DI / 8 DO) |
 | Uzak G/Ç modülü | kanal, silindir tipi |
 | HMI | bağlantı |
 | Güvenlik cihazı, PLC giriş / çıkış cihazı | açıklama / tür |
@@ -109,12 +109,29 @@ Yeni bir satır açıp bir şey yazınca ya da satıra katalogdan ürün seçinc
 | Motorlar | motor (-M), koruma (-Q), kontaktör (-K; ileri-geri'de ikinci -K), sürücü / yol verici (-U), kablo, tel no'ları (3 faz: 3 tel) |
 | Servo eksenleri | sürücü (-U), otomat (-F), motor (-M), güç ve enkoder kablosu, tel |
 | Güvenlik | tür seçilince cihaz (acil stop -S, kapı / bariyer -B), röle (-K, acil stop ve bariyerde), kablo, tel no'ları |
+| PLC modülleri | BMK (-A); tür bilinince giriş / çıkış adresleri |
 | Ağ cihazları, Kablolar, Teller | kablo / tel numarası |
 
 - Yeni satırda koşul değişirse kendiliğinden yazılan numara geri alınır. Örneğin yol verme `surucu` olunca kontaktör BMK silinir, sürücü BMK verilir.
 - Ürün seçilince ilgili BMK boşsa doldurulur: kontaktör → -K, motor koruma → -Q, röle → -K, servo → -U, PLC / modül / HMI / switch → -A, ana şalter → -Q, kaçak akım → -F. Cihaz listesinde ve yük tipinde önek ürünün kategorisinden gelir (güç kaynağı -T, sensör -B …).
 - Ürün seçilince boşsa açıklama da yazılır (ör. güvenlik cihazı açıklaması, yük açıklaması: "Güç kaynağı 24 V 5 A").
 - Sütunda başka bir önek kullanılıyorsa (ör. motor koruma -F ile yazılmışsa) o önek sürdürülür.
+- Aynı ürün tabloda başka bir satırda varsa, boş kalan bilgiler (ör. PLC modülünün türü) o satırdan alınır.
+
+### PLC modül adresleri
+
+- **Tür:** model seçilince Tür modelden gelir. Delta DVP kodundan sayı çözülür (DVP16SP11T → `8 DI / 8 DO`, DVP16SP11R → `8 DI / 8 DO röle`, DVP28SV11T → `CPU 16 DI / 12 DO`). Çözülemezse aynı modelli satırdan ya da ürün hafızasından gelir; yeni satırda elle de yazılabilir.
+- **Adresler:** giriş ve çıkış adresleri türdeki DI / DO sayısına göre sütundaki son aralıktan sonraki boş aralıktan verilir:
+
+| Adres tipi | Örnek |
+|---|---|
+| X / Y (Delta, sekizli sayılır) | X40-X47'den sonra 8 giriş → X50-X57; CPU Y0-Y13'ten sonra → Y20-Y27 |
+| Nokta-bit (Siemens) | I0.0-I1.7'den sonra 8 giriş → I2.0-I2.7 |
+
+- Tür değişirse (ör. `8 DI` → `16 DI`) yeni satırdaki adres yeniden verilir. Çıkışı olmayan türde çıkış adresi boş kalır.
+- Elle yazdığınız adres değiştirilmez.
+- Adresler projeye özgüdür, ürün hafızasına yazılmaz.
+- Önceden eklenmiş, türü boş bir satırda Model hücresinden ürünü yeniden seçmeniz yeterli: Tür ve boş adresler dolar.
 
 ## Kablo ve tel numaralandırma
 
