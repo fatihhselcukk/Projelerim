@@ -13,6 +13,7 @@ Commit geçmişini görmek için (repo kökünden): `git log --all --author=fase
 
 En yeni en üstte. Her satır: tarih — ne yapıldı — doğrulama/kanıt — açık kalan.
 
+- **2026-12-15** — `ElektrikProjeOlusturucu`: EPLAN örneklerinden yeni sayfa türleri (donanım, motor güç devreleri, servo sürücü, fiş tablosu, kablo renk tablosu) + 4 yeni form bölümü, ASDA-B2 hazır listesi, Excel'e 3 sayfa (4a23120). — derleme 0/0; eski örnek 23/23 sayfa aynı; yeni örnekten 26 sayfa PDF — pano görünüşü/DXF yok.
 - **2026-12-14** — Yeni proje `ElektrikProjeOlusturucu`: formdan elektrik şeması PDF + Excel listeleri; örnek proje (müşteri verisi) depoda yok (31ea7bb). — derleme 0 hata; örnekten 23 sayfa PDF + 8 sayfa Excel — 2. aşama (pano/DXF) yok.
 - **2026-12-14** — `UrunBulmaProjeListeleme`: listeden malzeme silme (onaylı, `silinen-malzemeler.json`) + onaysız marka yazısı artık kaydedilmez (49d4e50). — derleme 0/0; program içi test 23/23 — silinenleri geri getirme yok.
 - **2026-12-14** — Yeni proje `UrunBulmaProjeListeleme/` eklendi (62ff80d): "Bilinmiyor" markaya tıklayıp yazma, onay + kilit, kayıt `marka-duzeltmeleri.json`. — derleme 0 hata/0 uyarı; elle girilen marka yeniden açılışta geri geldi — onay/kilit elle denenmedi.
