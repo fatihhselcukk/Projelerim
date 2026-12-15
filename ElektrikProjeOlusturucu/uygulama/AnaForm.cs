@@ -463,8 +463,8 @@ public sealed class AnaForm : Form
                 break;
             case "Güvenlik":
                 l.Add(Bilgi("Yalnız doğrulanmış bağlantılar çizilir (Pilz PNOZ X2.8P, kılavuz 1004082-EN-26 s.13-14): acilstop1 = tek kanal acil stop, bariyer = OSSD1/OSSD2, kapi = seri kapı switchleri → PLC girişi. Röle yalnız PLC girişi verir."));
-                l.Add(Bilgi("Saha klemensi acil stop ve bariyerde kullanılır (2 klemens, emniyet şeridinde sıradaki boş numaralar: -X7:5,6). Kapı switchinde kablo +24 V dağıtım klemensine ve PLC giriş klemensine bağlanır; " +
-                            "saha klemensi ve röle çizilmez. Önceden eklenmiş satırda boş alanlar için satırı seçip 'Boşları doldur'a basın."));
+                l.Add(Bilgi("Saha klemensi: 2 klemens, emniyet şeridinde sıradaki boş numaralar (ör. -X7:5,6). Kapı switchinde 1. uç +24 V'den switchlere, 2. uç switchlerden PLC girişine gider. " +
+                            "Kapı tipinde röle çizilmez (röle tipi seçilirse BMK yine verilir). Önceden eklenmiş satırda boş alanlar için satırı seçip 'Boşları doldur'a basın."));
                 l.Add(new TabloDuzenleyici("Güvenlik devreleri", p, "guvenlik", new[]
                 {
                     new Alan("tur", "Tür", Tur.Secim, new[] { "acilstop1", "bariyer", "kapi" }, 80),
@@ -474,7 +474,7 @@ public sealed class AnaForm : Form
                     new Alan("cihazAciklama", "Cihaz açıklaması", Genislik: 140),
                     new Alan("cihazTip", "Cihaz tipi", Genislik: 140, Urun: U("buton,acil stop,sensör,kapı switchi,bariyer", "cihazTip=markaKod", "cihazAciklama=?tanim").Hafiza("guvenlikCihaz", "cihazAciklama").Bmk("cihazBmk")),
                     new Alan("cihazYer", "Yer", Genislik: 55, Oto: Oto.Kopya(d => Bos(d, "tur").Length > 0)), new Alan("kablo", "Kablo(lar)", Genislik: 80, Oto: Oto.Kablo()),
-                    new Alan("sahaKlemens", "Saha klemensi (ör. -X4:5,6)", Genislik: 130, Oto: Oto.Klemens("emniyet|güvenlik|safety", d => Bos(d, "tur") is "acilstop1" or "bariyer" ? 2 : 0)),
+                    new Alan("sahaKlemens", "Saha klemensi (ör. -X4:5,6)", Genislik: 130, Oto: Oto.Klemens("emniyet|güvenlik|safety", d => Bos(d, "tur").Length > 0 ? 2 : 0)),
                     new Alan("plcGiris", "PLC girişi", Genislik: 60),
                     new Alan("teller", "Tel no'ları", Genislik: 80, Oto: Oto.Tel(d => Bos(d, "tur").Length > 0, d => Bos(d, "tur") == "kapi" ? 1 : 3))
                 }, 280, "Birden çok kapı switchi: '-B2, -B3' gibi virgülle yazın. Tel no'ları sırayla: acil stop S11, S12, S21-22 köprüsü; bariyer S21-22, OSSD2, OSSD1. Yeni satırda tür seçilince BMK, kablo ve tel numaraları kendiliğinden verilir."));

@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Text.Json.Nodes;
 
 namespace ElektrikProjeOlusturucu;
@@ -198,7 +199,8 @@ public sealed class UrunSecici : Form
                 sec(u);
             });
         };
-        Deactivate += (_, _) => { if (!_bitti) { DisaTiklandi = DateTime.UtcNow; Kapat(disariTiklandi: true); } };
+        // Etkinlik başka bir programa geçtiyse (kullanıcı başka pencereye tıkladı) program sonra öne alınmaz.
+        Deactivate += (_, _) => { if (!_bitti) { DisaTiklandi = DateTime.UtcNow; Kapat(disariTiklandi: true, baskaUygulama: OndekiSurec() != Environment.ProcessId); } };
         KeyDown += (_, e) => { if (e.KeyCode == Keys.Escape) { Kapat(); e.Handled = true; } };
 
         if (!_secim.Uygun(Katalog.Urunler).Any()) _tumu.Checked = true; // bu alan için ürün yoksa tüm katalog
@@ -268,7 +270,7 @@ public sealed class UrunSecici : Form
     // Modeless form: Close aynı zamanda Dispose eder.
     // Liste etkin pencereyken kapanırsa Windows bazen başka bir uygulamayı öne alır ve program arkaya düşer;
     // bu yüzden önce sahip pencere etkinleştirilir. Başka uygulamaya tıklanınca (Deactivate) dokunulmaz.
-    void Kapat(bool disariTiklandi = false)
+    void Kapat(bool disariTiklandi = false, bool baskaUygulama = false)
     {
         if (_bitti) return;
         _bitti = true;
@@ -280,9 +282,44 @@ public sealed class UrunSecici : Form
             sahip.Activate();
         }
         Close();
-        // Yine de programın hiçbir penceresi önde değilse (kapanış sırasında başka pencere öne geçtiyse) sahibi geri getir.
-        if (etkindi && sahip is { IsDisposed: false, IsHandleCreated: true })
-            sahip.BeginInvoke(() => { if (ActiveForm is null && !sahip.IsDisposed && sahip.Visible) sahip.Activate(); });
+        if (!baskaUygulama && sahip is { IsDisposed: false, IsHandleCreated: true }) OndeTut(sahip);
+    }
+
+    // Kapanıştan sonraki ~0,6 sn içinde ön plan (kullanıcı bir şeye dokunmadan) başka bir programa geçerse sahibi geri getirir.
+    // Windows etkin pencere kapanınca öne alınacak pencereyi bazen başka programdan seçer; bu gecikmeli de olabiliyor.
+    static void OndeTut(Form sahip)
+    {
+        uint basla = SonGirdi();
+        int tur = 0;
+        var t = new System.Windows.Forms.Timer { Interval = 60 };
+        t.Tick += (_, _) =>
+        {
+            bool bitir = ++tur >= 10 || sahip.IsDisposed || !sahip.Visible || sahip.WindowState == FormWindowState.Minimized || SonGirdi() != basla;
+            if (!bitir && OndekiSurec() is var s && s != Environment.ProcessId)
+            {
+                sahip.Activate();
+                bitir = true;
+            }
+            if (bitir) { t.Stop(); t.Dispose(); }
+        };
+        t.Start();
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct LASTINPUTINFO { public uint cbSize; public uint dwTime; }
+    [DllImport("user32.dll")] static extern bool GetLastInputInfo(ref LASTINPUTINFO plii);
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+
+    static uint SonGirdi() { var i = new LASTINPUTINFO { cbSize = (uint)Marshal.SizeOf<LASTINPUTINFO>() }; return GetLastInputInfo(ref i) ? i.dwTime : 0; }
+
+    /// <summary>Öndeki pencerenin süreç kimliği (yoksa 0).</summary>
+    static int OndekiSurec()
+    {
+        var h = GetForegroundWindow();
+        if (h == IntPtr.Zero) return 0;
+        GetWindowThreadProcessId(h, out var pid);
+        return (int)pid;
     }
 }
 

@@ -480,8 +480,6 @@ public sealed class TabloDuzenleyici : GroupBox, IDuzenleyici
         if (_otoYaziyor || r.IsNewRow || r.Index < 0 || r.DataGridView != Izgara) return;
         bool yeni = _yeniSatirlar.TryGetValue(r, out var durum);
         if (!yeni && !urunle) return;
-        // Yeni satırda kullanıcı numara dışında bir şey girmeden numara verilmez (boş bırakılan satır kaydedilmesin).
-        if (!urunle && !_sutunlar.Select((a, i) => (a, i)).Any(x => x.a.Oto is null && HucreMetni(r, x.i).Trim().Length > 0)) return;
         Func<string, string> d = k => Deger(r, k);
         // 1) Geri alma: koşul bozulduysa otomatik numara silinir; tel sayısı değiştiyse (ör. motor 3 faz → L1) yeniden verilmek üzere silinir.
         //    Önce hepsi silinir ki yeniden verilen numaralar boşluk bırakmasın.
@@ -500,6 +498,8 @@ public sealed class TabloDuzenleyici : GroupBox, IDuzenleyici
                 };
                 if (!kosul || adetDegisti) OtoYaz(r, i, "");
             }
+        // Yeni satırda kullanıcı numara dışında bir şey girmeden numara verilmez (boş bırakılan satır kaydedilmesin).
+        if (!urunle && !_sutunlar.Select((a, i) => (a, i)).Any(x => x.a.Oto is null && HucreMetni(r, x.i).Trim().Length > 0)) return;
         // 2) Doldurma: boş ve koşulu sağlanan alanlara sıradaki numara
         for (int i = 0; i < _sutunlar.Length; i++)
         {
@@ -577,9 +577,19 @@ public sealed class TabloDuzenleyici : GroupBox, IDuzenleyici
     {
         if (u.BmkAlani is not { } b || !Izgara.Columns.Contains(b.Alan)) return;
         int ci = Izgara.Columns[b.Alan]!.Index;
-        if (HucreMetni(r, ci).Trim().Length > 0) return;
-        var onEk = b.OnEk.Length == 0 ? OtoNumara.KategoriOneki(urun.Kategori) : SutunOneki(ci) ?? b.OnEk;
-        if (!string.IsNullOrEmpty(onEk)) OtoYaz(r, ci, Sonraki(OtoTur.Bmk, onEk, 1));
+        if (HucreMetni(r, ci).Trim().Length == 0)
+        {
+            var onEk = b.OnEk.Length == 0 ? OtoNumara.KategoriOneki(urun.Kategori) : SutunOneki(ci) ?? b.OnEk;
+            if (!string.IsNullOrEmpty(onEk)) OtoYaz(r, ci, Sonraki(OtoTur.Bmk, onEk, 1));
+        }
+        // Ürün seçilen cihazın BMK'si artık koşula bağlı otomatik numara değil: koşul kuralı (ör. güvenlikte röle yalnız
+        // acil stop / bariyerde) onu geri almasın. Kullanıcının yazdığı gibi sayılır.
+        if (HucreMetni(r, ci).Trim().Length > 0 && _yeniSatirlar.TryGetValue(r, out var d))
+        {
+            d.Oto.Remove(b.Alan);
+            d.Adet.Remove(b.Alan);
+            d.Dokunulan.Add(b.Alan);
+        }
     }
 
     void SatirSil()

@@ -860,7 +860,7 @@ function sahaPage(items) {
       notes.push(g.roleBmk + ' 23-24 → PLC ' + str(g.plcGiris) + (IN.find(io => io.adr === g.plcGiris) ? ' (' + str(IN.find(io => io.adr === g.plcGiris).sembol) + ').' : '.'));
     } else {
       s += sahaKapi(g, ox); wEnd = ox + 95;
-      notes.push('Kapı switchleri ' + names(g.cihazBmk).join(', ') + (names(g.cihazBmk).length > 1 ? ' seri' : '') + ' → PLC ' + str(g.plcGiris) + '.');
+      notes.push('Kapı switchleri ' + names(g.cihazBmk).join(', ') + (names(g.cihazBmk).length > 1 ? ' seri' : '') + (parseKl(g.sahaKlemens) ? ' (saha klemensi ' + str(g.sahaKlemens) + ')' : '') + ' → PLC ' + str(g.plcGiris) + '.');
     }
   });
   const nxp = 38 + wEnd + 7;
@@ -893,7 +893,10 @@ function sahaKapi(g, o) {
   let s = '';
   const x = 100 + o, yP = 35, kS = dcIdx('Saha');
   const sw = names(g.cihazBmk), kab = names(g.kablo), tl = names(g.teller);
+  // Saha klemensi (ör. -X7:5,6): 1. uç +24V'den switchlere giden, 2. uç switchlerden PLC girişine dönen
+  const kl = parseKl(g.sahaKlemens);
   s += L(x, yP, x, 55) + TAPD(x, yP) + KL(x, 55, DCS, KU(kS), true) + L(x, 56, x, 80);
+  if (kl) s += KL(x, 72, kl.seri, kl.nos[0], true) + (kl.nos[1] ? KL(x, 190, kl.seri, kl.nos[1], true) : '');
   sw.slice(0, 4).forEach((b, i) => {
     const y = 80 + i * 30;
     if (i) s += L(x, y - 20, x, y) + TN(x, y - 10, tl[i - 1]);
@@ -904,7 +907,7 @@ function sahaKapi(g, o) {
   const pi = plcInText(g.plcGiris);
   s += L(x, yl, x, 200) + (pi.i >= 0 ? KL(x, 200, PLS, klIn(pi.i), true) : '') + L(x, 201, x, 214) + arrowDown(x, 214) + T(x + 1.5, 219, pi.t, { s: 2, c: 'xr' });
   if (REC && g.plcGiris) SIG[g.plcGiris] = { t: sw[sw.length - 1] + ':12', p: CUR, x };
-  s += TN(x, 45, '+24') + TN(x, 68, '+24') + TN(x, 160, g.plcGiris) + TN(x, 208, g.plcGiris);
+  s += TN(x, 45, '+24') + TN(x, kl ? 64 : 68, '+24') + TN(x, 160, g.plcGiris) + TN(x, 208, g.plcGiris);
   return s;
 }
 
