@@ -180,11 +180,28 @@ public static class Numaralandirma
         }
     }
 
+    static readonly Regex Ayrac = new(@"[,;\s]+");
+
+    // 3 fazlı beslemede teller faz başınadır (şema ile aynı kural): şalter çıkışı tek sayıysa üç numaraya açılır ("1" → "1, 2, 3");
+    // giriş ve bara alanı faz başına liste değilse şemada görünmez, numara harcamasın.
+    static List<(JsonObject Nesne, string Alan)> TelAlanlariHazirla(JsonObject p)
+    {
+        var alanlar = Alanlar(p, TelAlanlari).ToList();
+        if (p["besleme"] is JsonObject b && J.Oku(b, "faz").Trim() == "3")
+        {
+            string[] Parca(string a) => Ayrac.Split(J.Oku(b, a).Trim()).Where(x => x.Length > 0).ToArray();
+            var s = Parca("telSalter");
+            if (s.Length == 1 && int.TryParse(s[0], out var n)) b["telSalter"] = $"{n}, {n + 1}, {n + 2}";
+            alanlar.RemoveAll(x => x.Nesne == b && x.Alan is "telGiris" or "telBara" && Parca(x.Alan).Length < 3);
+        }
+        return alanlar;
+    }
+
     static void TelNumarala(JsonObject p, int baslangic, Rapor rapor)
     {
         var sira = new List<string>();
         var gorulen = new HashSet<string>();
-        var alanlar = Alanlar(p, TelAlanlari).ToList();
+        var alanlar = TelAlanlariHazirla(p);
         foreach (var (o, a) in alanlar)
             foreach (Match m in TelRe.Matches(J.Oku(o, a)))
                 if (m.Value.TrimStart('0').Length > 0 && gorulen.Add(m.Value)) sira.Add(m.Value); // "0" = 0 V, değişmez

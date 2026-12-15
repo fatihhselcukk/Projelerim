@@ -382,7 +382,16 @@ function beslemePage(k, items, off, last) {
   const cx = cond.map((c, i) => 24 + i * 6);
   const xPE = cx[cx.length - 1], poles = cx.slice(0, -1);
   const busY = {}; cond.forEach((c, i) => { busY[c] = 124 - (cond.length - 1 - i) * 6; });
-  const telBus = c => c === 'N' || c === 'PE' ? c : (tri ? c : str(BES.telBara) || c);
+  // 3 fazda tel numarası alanı faz başına: "1, 2, 3" (ya da "1 2 3") her faza bir numara; tekSayi ise "1" → 1, 2, 3
+  const telFaz = (v, c, yedek, tekSayi) => {
+    const i = ph.indexOf(c), t = str(v).split(/[,;\s]+/).filter(Boolean);
+    if (i < 0 || !t.length) return yedek;
+    if (t.length >= ph.length) return t[i];
+    return tekSayi && t.length === 1 && /^\d+$/.test(t[0]) ? String(+t[0] + i) : yedek;
+  };
+  const telSalter = c => c === 'N' || c === 'PE' ? c : (tri ? telFaz(BES.telSalter, c, c, true) : str(BES.telSalter));
+  // bara: 3 fazda yalnız faz başına liste ("11, 12, 13") kullanılır; yoksa kaçak akım yoksa şalter çıkışının numarası devam eder
+  const telBus = c => c === 'N' || c === 'PE' ? c : (tri ? telFaz(BES.telBara, c, BES.kacakAkimBmk ? c : telSalter(c), false) : str(BES.telBara) || c);
   // son besleme sayfasından sonra motor / servo sayfaları varsa hat onlara devam eder
   const pv = PG.besleme + k - 1, nx = last ? chainNb(CP, CUR)[1] : PG.besleme + k + 1;
   const endPh = nx ? 385 : 368, endN = nx ? 385 : 398, x0 = k ? 28 : 0;
@@ -408,8 +417,10 @@ function beslemePage(k, items, off, last) {
     cond.forEach((c, i) => { s += L(cx[i], c === 'PE' ? 53 : yA, cx[i], busY[c]) + L(cx[i], busY[c], c === 'PE' || c === 'N' ? endN : endPh, busY[c]); });
     // tel numaraları
     cond.forEach((c, i) => {
-      const t1 = c === 'N' || c === 'PE' ? c : (tri ? c : str(BES.telGiris));
-      const t2 = c === 'N' || c === 'PE' ? c : (tri ? c : str(BES.telSalter));
+      // 3 fazda giriş telleri faz adıyla (L1, L2, L3) kalır; alana her faz için numara yazılırsa ("1, 2, 3") o kullanılır
+      const tg = str(BES.telGiris).split(/[,;\s]+/).filter(Boolean);
+      const t1 = c === 'N' || c === 'PE' ? c : (tri ? (tg.length >= ph.length ? tg[ph.indexOf(c)] : c) : str(BES.telGiris));
+      const t2 = telSalter(c);
       s += TN(cx[i], 47, t1);
       if (c !== 'PE') s += TN(cx[i], 57.5, t1) + TN(cx[i], 75, t2);
       if (!tri) s += TN(cx[i], 102, telBus(c));

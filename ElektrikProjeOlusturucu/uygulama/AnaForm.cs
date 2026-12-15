@@ -384,6 +384,7 @@ public sealed class AnaForm : Form
                     new Alan("telSalter", "Tel no: şalter çıkışı"), new Alan("telBara", "Tel no: bara"),
                     new Alan("altBaslik", "Sayfa alt başlığı", Tur.CokSatir), new Alan("not", "Sayfa notu", Tur.CokSatir)
                 }));
+                l.Add(Bilgi("Tel no, 3 faz: şalter çıkışına \"1\" yazılırsa teller 1, 2, 3 olur (ya da her faz için \"1, 2, 3\"). Giriş boşsa L1, L2, L3 yazılır; bara boşsa şalter çıkışının numarası devam eder."));
                 l.Add(new TabloDuzenleyici("Sigortalı devreler (sayfa başına 5 devre)", p, "devreler", new[]
                 {
                     new Alan("sigorta", "Sigorta BMK", Genislik: 70), new Alan("deger", "Değer", Genislik: 55, Urun: USigorta), new Alan("kutup", "Kutup", Tur.Secim, new[] { "1", "3" }, 50),
