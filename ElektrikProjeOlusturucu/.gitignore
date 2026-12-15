@@ -7,6 +7,11 @@ Program/
 ornek/
 ornek_proje/
 cikti/
+# Şirket malzeme listesinden alınan ürün kataloğu (stok kodları) yalnız yerelde kalır; depodaki genel katalog uygulama/sablonlar/katalog.json
+/katalog.json
+/uygulama/katalog.json
+katalog_al.log
+*.csv
 *.pdf
 *.xlsx
 *.jpg

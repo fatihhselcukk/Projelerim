@@ -23,6 +23,7 @@ Program: `Program\ElektrikProjeOlusturucu.exe`.
 2. Soldaki bölümleri doldurun: proje bilgileri, besleme, motorlar, servo eksenleri, 24 V, güvenlik, PLC G/Ç, PLC modülleri ve panel, Ethernet, valf adası, uzak G/Ç, klemensler, kablolar, fiş tabloları, teller, cihazlar, notlar, makine görselleri.
    - Tablolara Excel'den kopyalayıp Ctrl+V ile yapıştırabilirsiniz.
    - Servo eksenleri ve fişlerde üst tablodan satır seçilir, alttaki tabloya o satırın sinyalleri / pinleri yazılır. **Hazır: Delta ASDA-B2** düğmesi Akım projelerindeki CN1 bağlantısını (pin, sinyal, kablo rengi) doldurur.
+   - Başlığında **▾** olan alanlar (sigorta değeri / tipi, motor koruma, kontaktör, röle, güvenlik rölesi, PLC, HMI, servo, kablo tipi, cihaz listesi …) katalogdan seçilir: bkz. **Ürün kataloğu**.
 3. **Kaydet**: her proje için ayrı bir klasör seçin. Proje `proje.json` olarak kaydedilir, görseller `gorseller` klasörüne kopyalanır.
 4. **Önizle**: şemayı tarayıcıda açar.
 5. **Oluştur (PDF + Excel)**: çıktıları proje klasöründeki `cikti` alt klasörüne yazar.
@@ -31,6 +32,30 @@ Program: `Program\ElektrikProjeOlusturucu.exe`.
    - `kaynak\` (şema HTML'i ve veri)
 
 Komut satırından üretim (deneme için): `ElektrikProjeOlusturucu.exe --olustur <proje.json>`. Kayıt `cikti\olusturma.log` dosyasına yazılır; çıkış kodu 0 ise başarılıdır.
+
+## Ürün kataloğu
+
+Ürün alanına tıklayınca (ya da F4) alanın altında o alana uyan ürünler alt alta açılır. Örneğin sigorta değerinde C2, C4, C6, C10 … listelenir; her satırda değer, ürün adı, marka, üretici kodu ve stok kodu vardır.
+
+- Yazarak süzülür (ör. `10`, `pnoz`, `5sl6`, stok kodunun başı). Enter seçer, Esc kapatır.
+- Seçilen ürün bağlı alanları da doldurur:
+  - sigorta → değer (C6), tip (Siemens 5SL6106-7), kutup;
+  - motor koruma → tip ve ayar aralığı;
+  - servo sürücü → model, marka, güç;
+  - cihaz listesi → üretici, tip, sistem kartı (stok kodu), boşsa açıklama.
+- Listede olmayan bir değer için arama kutusuna yazıp **Yazdığımı kullan**'a basın ya da hücrede yazmaya başlayın.
+- **Tüm katalog** işaretlenirse kategori süzgeci kalkar.
+
+**Ürün kataloğu…** düğmesi kataloğu tablo olarak açar (ekle, sil, düzelt, ara). **Excel / CSV'den al…** malzeme listesini okur:
+
+- Beklenen sütunlar: sipariş / stok kodu, marka, sistem kartı / açıklama. Başlık satırı kendiliğinden bulunur.
+- Her kalemin kategorisi (sigorta, kaçak akım, motor koruma, kontaktör, ana şalter, güvenlik rölesi, röle, PLC, PLC modülü, operatör paneli, servo, invertör, güç kaynağı, trafo, buton, acil stop, sensör, kapı switchi, bariyer, ethernet switch, klemens, konnektör, kablo, valf, pano …), değeri (C6, 3,5…5 A, 5,5 kW, 24 V 5 A …), üretici kodu ve markası açıklamadan çıkarılır.
+- Siemens 5SL / 5SV / 3RV / 3RT / 3LD, Delta, Omron S8VK ve Finder kodlarından değerler kod üzerinden de okunur.
+- Elektrik ürünü olmayan kalemler (matkap, kalem, rekor …) alınmaz.
+
+Kendi kataloğunuz programın yanına `katalog.json` olarak yazılır ve **depoya girmez** (şirket stok kodları içerir). O dosya yoksa depodaki genel katalog (`uygulama\sablonlar\katalog.json`, stok kodsuz) kullanılır.
+
+Komut satırından: `ElektrikProjeOlusturucu.exe --katalog-al <liste.xlsx> [--ekle]`. Özet ve sınıflandırılamayan kalemler `katalog_al.log` dosyasına yazılır.
 
 ## Neler otomatik hesaplanır
 
@@ -82,4 +107,5 @@ Excel'e ayrıca **Motorlar**, **Servo sinyalleri** ve **Fiş bağlantıları** s
 | `uygulama\` | Kaynak kod (C# WinForms, .NET 10) |
 | `uygulama\sablonlar\sema.html` | Genel şema şablonu |
 | `uygulama\sablonlar\bos_proje.json` | **Yeni** projenin başlangıç değerleri |
+| `uygulama\sablonlar\katalog.json` | Genel ürün kataloğu (kendi listeniz alınınca programın yanındaki `katalog.json` kullanılır) |
 | `uygulama\sablonlar\logo.js` | Antet logosu |

@@ -4,8 +4,8 @@ namespace ElektrikProjeOlusturucu;
 
 public enum Tur { Metin, CokSatir, Secim, Onay }
 
-/// <summary>Bir form alanı veya tablo sütunu: JSON anahtarı, görünen başlık, tür.</summary>
-public sealed record Alan(string Anahtar, string Baslik, Tur Tur = Tur.Metin, string[]? Secenekler = null, int Genislik = 110);
+/// <summary>Bir form alanı veya tablo sütunu: JSON anahtarı, görünen başlık, tür. Urun verilirse tıklayınca katalogdan ürün listesi açılır.</summary>
+public sealed record Alan(string Anahtar, string Baslik, Tur Tur = Tur.Metin, string[]? Secenekler = null, int Genislik = 110, UrunSecim? Urun = null);
 
 public interface IDuzenleyici
 {
@@ -16,10 +16,16 @@ public interface IDuzenleyici
 /// <summary>Bir JSON nesnesinin alanlarını iki sütunlu formda düzenler (değişiklik anında yazılır).</summary>
 public sealed class FormDuzenleyici : GroupBox, IDuzenleyici
 {
+    readonly JsonObject _hedef;
+    readonly Dictionary<string, Control> _kutular = new();
     public event EventHandler? Degisti;
+
+    /// <summary>Alanın kutusu (TextBox / ComboBox / CheckBox).</summary>
+    public Control? Kutu(string anahtar) => _kutular.GetValueOrDefault(anahtar);
 
     public FormDuzenleyici(string baslik, JsonObject hedef, IReadOnlyList<Alan> alanlar, int sutun = 2)
     {
+        _hedef = hedef;
         Text = baslik;
         Dock = DockStyle.Top;
         Padding = new Padding(8, 6, 8, 6);
@@ -57,8 +63,10 @@ public sealed class FormDuzenleyici : GroupBox, IDuzenleyici
                     var tb = new TextBox { Dock = DockStyle.Fill, Text = J.Oku(hedef, a.Anahtar), Multiline = genis, ScrollBars = genis ? ScrollBars.Vertical : ScrollBars.None };
                     tb.TextChanged += (_, _) => { hedef[a.Anahtar] = tb.Text; Degisti?.Invoke(this, EventArgs.Empty); };
                     k = tb;
+                    if (a.Urun is { } u && !genis) k = UrunKutusu(tb, u);
                     break;
             }
+            _kutular[a.Anahtar] = k is Panel p && p.Tag is TextBox ic ? ic : k;
             t.Controls.Add(lbl, col * 2, row);
             t.Controls.Add(k, col * 2 + 1, row);
             if (genis) { t.SetColumnSpan(k, sutun * 2 - 1); col = sutun; }
@@ -68,6 +76,36 @@ public sealed class FormDuzenleyici : GroupBox, IDuzenleyici
         t.RowCount = t.RowStyles.Count;
         Controls.Add(t);
         Height = yukseklik + 30;
+    }
+
+    // Metin kutusu + ▾ düğmesi: düğmeye (ya da boş kutuya) tıklayınca katalog listesi açılır.
+    Panel UrunKutusu(TextBox tb, UrunSecim u)
+    {
+        var pnl = new Panel { Dock = DockStyle.Fill, Margin = new Padding(3, 3, 3, 3), Tag = tb };
+        var b = new Button { Text = "▾", Dock = DockStyle.Right, Width = 28, FlatStyle = FlatStyle.Flat, TabStop = false, ForeColor = Color.FromArgb(0, 90, 160), Cursor = Cursors.Hand };
+        b.FlatAppearance.BorderColor = Color.FromArgb(180, 180, 180);
+        new ToolTip().SetToolTip(b, "Katalogdan seç (F4)");
+        pnl.Controls.Add(tb);
+        pnl.Controls.Add(b);
+        void Ac() => UrunAc(u, pnl, tb);
+        b.Click += (_, _) => Ac();
+        tb.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left && tb.TextLength == 0) Ac(); };
+        tb.KeyDown += (_, e) => { if (e.KeyCode == Keys.F4 || (e.Alt && e.KeyCode == Keys.Down)) { Ac(); e.Handled = e.SuppressKeyPress = true; } };
+        return pnl;
+    }
+
+    void UrunAc(UrunSecim u, Control alan, TextBox tb) =>
+        UrunSecici.Ac(this, alan.RectangleToScreen(alan.ClientRectangle), u, tb.Text, urun => UrunYaz(u, urun), metin => tb.Text = metin);
+
+    /// <summary>Seçilen ürünü alanlara yazar (formdaki kutular güncellenir, formda olmayan alanlar doğrudan JSON'a).</summary>
+    public void UrunYaz(UrunSecim u, KatalogUrunu urun)
+    {
+        foreach (var (alan, deger) in u.Degerler(urun, k => _kutular.TryGetValue(k, out var c) ? c.Text : J.Oku(_hedef, k)))
+        {
+            if (_kutular.TryGetValue(alan, out var c) && c is not CheckBox) c.Text = deger;
+            else if (c is null) _hedef[alan] = deger;
+        }
+        Degisti?.Invoke(this, EventArgs.Empty);
     }
 
     public void Kaydet() { }
@@ -133,9 +171,22 @@ public sealed class TabloDuzenleyici : GroupBox, IDuzenleyici
             c.HeaderText = a.Baslik;
             c.Width = a.Genislik;
             c.SortMode = DataGridViewColumnSortMode.NotSortable;
+            if (a.Urun != null)
+            {
+                c.HeaderText = a.Baslik + " ▾";
+                c.ToolTipText = "Tıklayın: katalogdan seçin (F4). Elle yazmak için hücrede yazmaya başlayın.";
+                c.DefaultCellStyle.Padding = new Padding(0, 0, 14, 0);
+                c.Width += 14;
+            }
             g.Columns.Add(c);
         }
         Yukle();
+        g.CellPainting += UrunHucreCiz;
+        g.CellMouseClick += (_, e) =>
+        {
+            if (e.Button == MouseButtons.Left && e.RowIndex >= 0 && e.ColumnIndex >= 0 && ModifierKeys == Keys.None && _sutunlar[e.ColumnIndex].Urun != null)
+                UrunAc(e.RowIndex, e.ColumnIndex);
+        };
         g.CellValueChanged += (_, _) => Bildir();
         g.RowsRemoved += (_, _) => Bildir();
         g.UserAddedRow += (_, _) => Bildir();
@@ -260,8 +311,69 @@ public sealed class TabloDuzenleyici : GroupBox, IDuzenleyici
         Bildir();
     }
 
+    // ---------------- katalogdan ürün seçimi ----------------
+    void UrunHucreCiz(object? sender, DataGridViewCellPaintingEventArgs e)
+    {
+        if (e.RowIndex < 0 || e.ColumnIndex < 0 || _sutunlar[e.ColumnIndex].Urun is null || e.Graphics is null) return;
+        e.Paint(e.CellBounds, DataGridViewPaintParts.All);
+        var r = new Rectangle(e.CellBounds.Right - 15, e.CellBounds.Top, 13, e.CellBounds.Height - 1);
+        bool sec = (e.State & DataGridViewElementStates.Selected) != 0;
+        TextRenderer.DrawText(e.Graphics, "▾", Izgara.Font, r, sec ? Color.White : Color.FromArgb(0, 90, 160), TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+        e.Handled = true;
+    }
+
+    /// <summary>Hücrenin altında ürün listesini açar.</summary>
+    public void UrunAc(int satir, int sutun)
+    {
+        if (_ebeveyn is null || _sutunlar[sutun].Urun is not { } u) return;
+        if (Izgara.IsCurrentCellInEditMode) Izgara.EndEdit();
+        var rect = Izgara.RectangleToScreen(Izgara.GetCellDisplayRectangle(sutun, satir, false));
+        var mevcut = Convert.ToString(Izgara.Rows[satir].Cells[sutun].Value) ?? "";
+        var satirNesnesi = Izgara.Rows[satir];
+        UrunSecici.Ac(this, rect, u, mevcut, urun => UrunYaz(satirNesnesi, u, urun, sutun), metin => SerbestYaz(satirNesnesi, sutun, metin));
+    }
+
+    // Yeni satıra (en alttaki boş satır) yazılacaksa önce gerçek satır açılır.
+    DataGridViewRow GercekSatir(DataGridViewRow r)
+    {
+        if (r.Index >= 0 && !r.IsNewRow) return r;
+        int i = Izgara.Rows.Count - (Izgara.AllowUserToAddRows ? 1 : 0);
+        Izgara.Rows.Insert(i, 1);
+        return Izgara.Rows[i];
+    }
+
+    /// <summary>Seçilen ürünü satırın ilgili sütunlarına yazar (ör. sigorta: değer, tip, kutup).</summary>
+    public void UrunYaz(DataGridViewRow satir, UrunSecim u, KatalogUrunu urun, int sutun = -1)
+    {
+        var r = GercekSatir(satir);
+        foreach (var (alan, deger) in u.Degerler(urun, k => Izgara.Columns.Contains(k) ? Convert.ToString(r.Cells[k].Value) : null))
+        {
+            if (!Izgara.Columns.Contains(alan)) continue;
+            int ci = Izgara.Columns[alan]!.Index;
+            r.Cells[ci].Value = HucreDegeri(ci, deger);
+        }
+        if (sutun >= 0) Izgara.CurrentCell = r.Cells[sutun];
+        Izgara.Focus();
+        Bildir();
+    }
+
+    void SerbestYaz(DataGridViewRow satir, int sutun, string metin)
+    {
+        var r = GercekSatir(satir);
+        r.Cells[sutun].Value = HucreDegeri(sutun, metin);
+        Izgara.CurrentCell = r.Cells[sutun];
+        Izgara.Focus();
+        Bildir();
+    }
+
     void IzgaraTus(object? sender, KeyEventArgs e)
     {
+        if ((e.KeyCode == Keys.F4 || (e.Alt && e.KeyCode == Keys.Down)) && Izgara.CurrentCell is { } cc && _sutunlar[cc.ColumnIndex].Urun != null && !Izgara.IsCurrentCellInEditMode)
+        {
+            UrunAc(cc.RowIndex, cc.ColumnIndex);
+            e.Handled = true;
+            return;
+        }
         if (e.Control && e.KeyCode == Keys.V)
         {
             Yapistir();
@@ -334,9 +446,9 @@ public sealed class UzakDuzenleyici : Panel, IDuzenleyici
         Height = 760;
         _moduller = new TabloDuzenleyici("Uzak giriş modülleri (her modül bir şema sayfası)", proje, "remote", new[]
         {
-            new Alan("word", "Veri kelimesi", Genislik: 80), new Alan("modul", "Modül BMK", Genislik: 80), new Alan("tip", "Tip", Genislik: 100),
+            new Alan("word", "Veri kelimesi", Genislik: 80), new Alan("modul", "Modül BMK", Genislik: 80), new Alan("tip", "Tip", Genislik: 110, Urun: UrunSecim.Yap("PLC modülü", "tip=markaKod")),
             new Alan("baglanti", "Bağlantı açıklaması", Genislik: 170), new Alan("master", "Bağlı olduğu modül", Genislik: 90), new Alan("port", "Port", Genislik: 45),
-            new Alan("kablo", "Kablo", Genislik: 60), new Alan("kabloTip", "Kablo tipi", Genislik: 130),
+            new Alan("kablo", "Kablo", Genislik: 60), new Alan("kabloTip", "Kablo tipi", Genislik: 130, Urun: UrunSecim.Yap("kablo,konnektör", "kabloTip=kodDeger")),
             new Alan("kanal", "Kanal adı", Tur.Secim, new[] { "ch", "m12" }, 70), new Alan("bg", "Sensör no öneki", Genislik: 70),
             new Alan("silindirTip", "Silindir sensörü tipi", Genislik: 110), new Alan("not", "Sayfa notu", Genislik: 220)
         }, 300, "Modülü seçin, bitlerini aşağıda yazın. 'Bağlı olduğu modül' valf adasındaki master modülün BMK'sıdır (ör. -A4.2).");
