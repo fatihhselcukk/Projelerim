@@ -13,6 +13,7 @@ Commit geçmişini görmek için (repo kökünden): `git log --all --author=fase
 
 En yeni en üstte. Her satır: tarih — ne yapıldı — doğrulama/kanıt — açık kalan.
 
+- **2026-12-15** — `ElektrikProjeOlusturucu`: ürün kataloğu + tıklayınca açılan ürün seçimi (sigorta, röle, güvenlik rölesi, PLC, servo, kablo, cihaz listesi …), Excel malzeme listesinden otomatik sınıflandırarak katalog alma (30df957). — derleme 0/0; 1582 kalemden 939 ürün; program içi test 10/10 — şirket kataloğu yalnız yerelde (Program\katalog.json).
 - **2026-12-15** — `ElektrikProjeOlusturucu`: EPLAN örneklerinden yeni sayfa türleri (donanım, motor güç devreleri, servo sürücü, fiş tablosu, kablo renk tablosu) + 4 yeni form bölümü, ASDA-B2 hazır listesi, Excel'e 3 sayfa (4a23120). — derleme 0/0; eski örnek 23/23 sayfa aynı; yeni örnekten 26 sayfa PDF — pano görünüşü/DXF yok.
 - **2026-12-14** — Yeni proje `ElektrikProjeOlusturucu`: formdan elektrik şeması PDF + Excel listeleri; örnek proje (müşteri verisi) depoda yok (31ea7bb). — derleme 0 hata; örnekten 23 sayfa PDF + 8 sayfa Excel — 2. aşama (pano/DXF) yok.
 - **2026-12-14** — `UrunBulmaProjeListeleme`: listeden malzeme silme (onaylı, `silinen-malzemeler.json`) + onaysız marka yazısı artık kaydedilmez (49d4e50). — derleme 0/0; program içi test 23/23 — silinenleri geri getirme yok.
