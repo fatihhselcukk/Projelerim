@@ -186,6 +186,9 @@ public sealed class TabloDuzenleyici : GroupBox, IDuzenleyici
         Dugme("Sil", SatirSil);
         Dugme("▲", () => Tasi(-1));
         Dugme("▼", () => Tasi(1));
+        if (sutunlar.Any(a => a.Oto != null))
+            new ToolTip().SetToolTip(Dugme("Boşları doldur", BoslariDoldur),
+                "Seçili satırlarda (seçim yoksa bulunduğunuz satırda) boş kalan numara, kablo, tel, klemens, adres alanlarını sıradaki değerle doldurur. Dolu alanlara dokunmaz.");
         arac.Controls.Add(new Label { Text = aciklama ?? "İpucu: Excel'den satırları kopyalayıp bir hücreye tıklayıp Ctrl+V ile yapıştırabilirsiniz.", AutoSize = true, ForeColor = Color.DimGray, Padding = new Padding(8, 7, 0, 0) });
 
         var g = Izgara;
@@ -492,7 +495,7 @@ public sealed class TabloDuzenleyici : GroupBox, IDuzenleyici
                 bool adetDegisti = kosul && oto.Tur switch
                 {
                     OtoTur.Tel => verilen.Split(',').Length != (oto.Adet?.Invoke(d) ?? 1),
-                    OtoTur.Adres => durum.Adet.TryGetValue(a.Anahtar, out var n) && n != (oto.Adet?.Invoke(d) ?? 1),   // ör. tür 8 DI → 16 DI
+                    OtoTur.Adres or OtoTur.Klemens => durum.Adet.TryGetValue(a.Anahtar, out var n) && n != (oto.Adet?.Invoke(d) ?? 1),   // ör. tür 8 DI → 16 DI
                     _ => false
                 };
                 if (!kosul || adetDegisti) OtoYaz(r, i, "");
@@ -507,6 +510,20 @@ public sealed class TabloDuzenleyici : GroupBox, IDuzenleyici
             if (oto.Tur == OtoTur.Adres)
             {
                 OtoYaz(r, i, SonrakiAdres(r, i, oto.OnEk, adet), adet);
+                continue;
+            }
+            var digerleri = Izgara.Rows.Cast<DataGridViewRow>().Where(x => !x.IsNewRow && x != r).Select(x => HucreMetni(x, i).Trim()).ToList();
+            if (oto.Tur == OtoTur.Kopya)
+            {
+                var v = digerleri.Where(s => s.Length > 0).GroupBy(s => s).OrderByDescending(g => g.Count()).Select(g => g.Key).FirstOrDefault();
+                if (v != null) OtoYaz(r, i, v);
+                continue;
+            }
+            if (oto.Tur == OtoTur.Klemens)
+            {
+                var seri = OtoNumara.KlemensSeridi(digerleri, oto.OnEk);
+                var ekran = Izgara.Rows.Cast<DataGridViewRow>().Where(x => !x.IsNewRow).SelectMany(x => Enumerable.Range(0, _sutunlar.Length).Select(c => HucreMetni(x, c))).ToList();
+                if (seri != null) OtoYaz(r, i, OtoNumara.SonrakiKlemens(seri, adet, _ebeveyn?[_anahtar], ekran), adet);
                 continue;
             }
             var onEk = oto.OnEkSec?.Invoke(d) ?? (oto.Tur == OtoTur.Bmk ? SutunOneki(i) ?? oto.OnEk : oto.OnEk);
@@ -542,6 +559,17 @@ public sealed class TabloDuzenleyici : GroupBox, IDuzenleyici
             else if (hedef[k] is null || hedef[k] is JsonArray { Count: 0 } || (hedef[k] is JsonValue && J.Oku(hedef, k).Trim().Length == 0))
                 hedef[k] = n.DeepClone();
         }
+    }
+
+    /// <summary>Seçili (yoksa geçerli) satırlarda boş otomatik alanları doldurur; önceden eklenmiş satırlar için.</summary>
+    public void BoslariDoldur()
+    {
+        if (_ebeveyn is null) return;
+        if (Izgara.IsCurrentCellInEditMode) Izgara.EndEdit();
+        var satirlar = Izgara.SelectedRows.Cast<DataGridViewRow>().Where(r => !r.IsNewRow).OrderBy(r => r.Index).ToList();
+        if (satirlar.Count == 0 && Izgara.CurrentCell is { } c && !Izgara.Rows[c.RowIndex].IsNewRow) satirlar.Add(Izgara.Rows[c.RowIndex]);
+        foreach (var r in satirlar) OtoDoldur(r, urunle: true);
+        Bildir();
     }
 
     // Ürüne bağlı BMK (ör. kontaktör tipi seçilince Kontaktör BMK boşsa -K…)

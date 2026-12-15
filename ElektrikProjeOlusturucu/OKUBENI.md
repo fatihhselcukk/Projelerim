@@ -108,7 +108,7 @@ Yeni bir satır açıp bir şey yazınca ya da satıra katalogdan ürün seçinc
 | Sigortalı devreler | sigorta BMK (-F), tel no (3 kutuplu devrede 3 tel); yük `disari` / `fan` / `motor` ise kablo; röle BMK yazılınca röle sonrası tel |
 | Motorlar | motor (-M), koruma (-Q), kontaktör (-K; ileri-geri'de ikinci -K), sürücü / yol verici (-U), kablo, tel no'ları (3 faz: 3 tel) |
 | Servo eksenleri | sürücü (-U), otomat (-F), motor (-M), güç ve enkoder kablosu, tel |
-| Güvenlik | tür seçilince cihaz (acil stop -S, kapı / bariyer -B), röle (-K, acil stop ve bariyerde), kablo, tel no'ları |
+| Güvenlik | tür seçilince cihaz (acil stop -S, kapı / bariyer -B), röle (-K, acil stop ve bariyerde), kablo, tel no'ları; acil stop ve bariyerde saha klemensi (emniyet şeridinde sıradaki 2 numara, ör. -X7:5,6); yer (sütunda en çok yazılan, ör. +MAK) |
 | PLC modülleri | BMK (-A); tür bilinince giriş / çıkış adresleri |
 | Ağ cihazları, Kablolar, Teller | kablo / tel numarası |
 
@@ -117,6 +117,9 @@ Yeni bir satır açıp bir şey yazınca ya da satıra katalogdan ürün seçinc
 - Ürün seçilince boşsa açıklama da yazılır (ör. güvenlik cihazı açıklaması, yük açıklaması: "Güç kaynağı 24 V 5 A").
 - Sütunda başka bir önek kullanılıyorsa (ör. motor koruma -F ile yazılmışsa) o önek sürdürülür.
 - Aynı ürün tabloda başka bir satırda varsa, boş kalan bilgiler (ör. PLC modülünün türü) o satırdan alınır.
+- Önceden eklenmiş satırlarda kendiliğinden doldurma yapılmaz. Bu satırlar için satırı (ya da birkaçını) seçip tablonun üstündeki **Boşları doldur** düğmesine basın: yalnız boş alanlar doldurulur.
+- Kapı switchinde saha klemensi ve röle çizilmez: kablo +24 V dağıtım klemensine ve PLC giriş klemensine bağlanır. Bu yüzden kapı satırında saha klemensi boş kalır.
+- PLC girişi elle yazılır: PLC giriş listesindeki adresle eşleşmesi gerekir.
 
 ### PLC modül adresleri
 

@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 
 namespace ElektrikProjeOlusturucu;
 
-public enum OtoTur { Bmk, Kablo, Tel, Adres }
+public enum OtoTur { Bmk, Kablo, Tel, Adres, Klemens, Kopya }
 
 /// <summary>
 /// Tablo sütununun otomatik numarası: yeni satırda (ya da satıra ürün seçilince) alan boşsa sıradaki boş numara yazılır.
@@ -22,6 +22,10 @@ public sealed record Oto(OtoTur Tur, string OnEk = "", Func<Func<string, string>
     public static Oto Tel(Func<Func<string, string>, bool>? kosul = null, Func<Func<string, string>, int>? adet = null) => new(OtoTur.Tel, "", kosul, adet);
     /// <summary>PLC adres aralığı: sütundaki son aralıktan sonraki boş aralık (adet nokta). harf: sütunda adres yoksa kullanılan harf (X / Y).</summary>
     public static Oto Adres(string harf, Func<Func<string, string>, int> adet) => new(OtoTur.Adres, harf, d => adet(d) > 0, adet);
+    /// <summary>Saha klemensi: sütunda kullanılan şeritte (yoksa açıklaması seritDeseni'ne uyan klemens şeridinde) sıradaki boş numaralar, ör. "-X7:5,6".</summary>
+    public static Oto Klemens(string seritDeseni, Func<Func<string, string>, int> adet) => new(OtoTur.Klemens, seritDeseni, d => adet(d) > 0, adet);
+    /// <summary>Sütunun diğer satırlarında en çok yazılan değer (ör. yer '+MAK').</summary>
+    public static Oto Kopya(Func<Func<string, string>, bool>? kosul = null) => new(OtoTur.Kopya, "", kosul);
 }
 
 /// <summary>Projede kullanılmayan sıradaki BMK / kablo / tel numarası.</summary>
@@ -121,6 +125,34 @@ public static class OtoNumara
     {
         var m = Regex.Match(tur, giris ? @"(\d+)\s*(?:DI|DX|IN|giri[şs])" : @"(\d+)\s*(?:DO|DY|OUT|RO|TO|[çc][ıi]k[ıi][şs])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         return m.Success ? int.Parse(m.Groups[1].Value) : 0;
+    }
+
+    static readonly Regex SeritRe = new(@"^\s*(-?[A-Z]{1,3}\d+)\s*:", RegexOptions.CultureInvariant);
+
+    /// <summary>Klemens şeridi: sütunda en çok kullanılan ("-X7:1,2" → -X7); yoksa projenin klemens şeritlerinden açıklaması desene uyan; o da yoksa null.</summary>
+    public static string? KlemensSeridi(IEnumerable<string> sutun, string desen)
+    {
+        var s = sutun.Select(x => SeritRe.Match(x)).Where(m => m.Success)
+            .GroupBy(m => m.Groups[1].Value).OrderByDescending(g => g.Count()).Select(g => g.Key).FirstOrDefault();
+        if (s != null || desen.Length == 0 || Proje()?["klemensSerileri"] is not JsonArray seritler) return s;
+        var re = new Regex(desen, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        return seritler.OfType<JsonObject>().Where(o => re.IsMatch(J.Oku(o, "aciklama"))).Select(o => J.Oku(o, "seri").Trim()).FirstOrDefault(x => x.Length > 0);
+    }
+
+    /// <summary>Şeritte projede kullanılmayan sıradaki klemens numaraları: "-X7:5,6". Taranan: "-X7:1,2" gibi yazılar ve klemens listesindeki satırlar.</summary>
+    public static string SonrakiKlemens(string seri, int adet, JsonNode? haric, IEnumerable<string> ekran)
+    {
+        var p = Proje();
+        var re = new Regex(@"(?<![A-Za-z0-9])" + Regex.Escape(seri) + @"\s*:\s*(\d+(?:\s*[,;\-]\s*\d+)*)", RegexOptions.CultureInvariant);
+        int max = 0;
+        foreach (var s in (p is null ? Enumerable.Empty<string>() : Metinler(p, haric)).Concat(ekran))
+            foreach (Match m in re.Matches(s))
+                foreach (Match n in Regex.Matches(m.Groups[1].Value, @"\d+"))
+                    if (int.TryParse(n.Value, out var v) && v > max) max = v;
+        if (p?["terminals"] is JsonArray kl)
+            foreach (var t in kl.OfType<JsonObject>())
+                if (J.Oku(t, "seri").Trim() == seri && int.TryParse(J.Oku(t, "no").Trim(), out var v) && v > max) max = v;
+        return seri + ":" + string.Join(",", Enumerable.Range(max + 1, Math.Max(1, adet)));
     }
 
     static IEnumerable<string> Metinler(JsonNode? n, JsonNode? haric)
