@@ -477,7 +477,8 @@ public sealed class AnaForm : Form
                 }, 380, "Güvenlik röleleri, bariyer ve 'Saha' satırı klemens numarasını buradan alır. BMK'sı 'Saha' olan satır butonlar/sensörler içindir."));
                 break;
             case "Güvenlik":
-                l.Add(Bilgi("Yalnız doğrulanmış bağlantılar çizilir (Pilz PNOZ X2.8P, kılavuz 1004082-EN-26 s.13-14): acilstop1 = tek kanal acil stop, bariyer = OSSD1/OSSD2, kapi = seri kapı switchleri → PLC girişi. Röle yalnız PLC girişi verir."));
+                l.Add(Bilgi("Yalnız doğrulanmış bağlantılar çizilir: Pilz PNOZ X2.8P (kılavuz 1004082-EN-26 s.13-14) ve SICK RLY3-OSSD200 / ReLy OSSD2 (yalnız bariyer: OSSD1 → I1, OSSD2 → I2, R1-S1 köprü). " +
+                            "acilstop1 = tek kanal acil stop, bariyer = OSSD1/OSSD2, kapi = seri kapı switchleri → PLC girişi. Röle yalnız PLC girişi verir. Başka röle tipinde Pilz uçları çizilir ve şemada uyarı çıkar."));
                 l.Add(Bilgi("Saha klemensi: 2 klemens, emniyet şeridinde sıradaki boş numaralar (ör. -X7:5,6). Kapı switchinde 1. uç +24 V'den switchlere, 2. uç switchlerden PLC girişine gider. " +
                             "Kapı tipinde röle çizilmez (röle tipi seçilirse BMK yine verilir). Önceden eklenmiş satırda boş alanlar için satırı seçip 'Boşları doldur'a basın."));
                 l.Add(new TabloDuzenleyici("Güvenlik devreleri", p, "guvenlik", new[]
@@ -492,7 +493,7 @@ public sealed class AnaForm : Form
                     new Alan("sahaKlemens", "Saha klemensi (ör. -X4:5,6)", Genislik: 130, Oto: Oto.Klemens("emniyet|güvenlik|safety", d => Bos(d, "tur").Length > 0 ? 2 : 0)),
                     new Alan("plcGiris", "PLC girişi", Genislik: 60),
                     new Alan("teller", "Tel no'ları", Genislik: 80, Oto: Oto.Tel(d => Bos(d, "tur").Length > 0, d => Bos(d, "tur") == "kapi" ? 1 : 3))
-                }, 280, "Birden çok kapı switchi: '-B2, -B3' gibi virgülle yazın. Tel no'ları sırayla: acil stop S11, S12, S21-22 köprüsü; bariyer S21-22, OSSD2, OSSD1. Yeni satırda tür seçilince BMK, kablo ve tel numaraları kendiliğinden verilir."));
+                }, 280, "Birden çok kapı switchi: '-B2, -B3' gibi virgülle yazın. Tel no'ları sırayla: acil stop S11, S12, S21-22 köprüsü; bariyer köprü (Pilz S21-22, SICK R1-S1), OSSD2, OSSD1. Yeni satırda tür seçilince BMK, kablo ve tel numaraları kendiliğinden verilir."));
                 break;
             case "PLC giriş / çıkış":
                 l.Add(new FormDuzenleyici("PLC", J.Nesne(p, "plc"), new[]

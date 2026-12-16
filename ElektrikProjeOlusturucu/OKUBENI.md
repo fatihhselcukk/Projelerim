@@ -218,9 +218,11 @@ Excel'e ayrıca **Motorlar**, **Servo sinyalleri** ve **Fiş bağlantıları** s
 
 ## Sınırlar
 
-- **Güvenlik:** yalnız doğrulanmış devreler çizilir.
-  - Pilz PNOZ X2.8P tek kanal acil stop
-  - Bariyer OSSD1/OSSD2
+- **Güvenlik:** yalnız doğrulanmış devreler çizilir. Röle uçları seçilen röle tipine göre çizilir:
+  - Pilz PNOZ X2.8P: tek kanal acil stop (S11 → S12, S12-S52 ve S21-S22 köprü) ve bariyer (OSSD1 → S12, OSSD2 → S52, S21-S22 köprü); otomatik start S12-S34.
+  - SICK RLY3-OSSD200 (ReLy OSSD2, sipariş no 1085344): yalnız bariyer. OSSD1 → I1, OSSD2 → I2, R1-S1 köprü = otomatik reset, EDM yok; Y1/Y2 diyagnostik çıkışları boş kalır (veri sayfası s. 5, montaj kılavuzu IM0087133). Bu röle acil stop'a seçilirse giriş bağlantısı çizilmez, şemada kırmızı uyarı çıkar (röle yalnız OSSD çıkışlı sensörler içindir).
+  - Başka röle tipinde Pilz PNOZ X2.8P uçları çizilir ve röle kutusunda kırmızı uyarı çıkar: bağlantıyı kılavuzla kontrol edin.
+  - Tel no'ları sırayla: bariyerde köprü (Pilz S21-S22, SICK R1-S1), OSSD2, OSSD1.
   - Seri kapı switchleri → PLC girişi
 - **Servo:** hazır CN1 listesi yalnız Delta ASDA-B2 için var; diğer sürücülerde (ör. RS Automation CSD5) sinyaller elle girilir.
 - **Pano:** cihaz görselleri temsilidir (türüne göre çizilir, gerçek ürün fotoğrafı değildir). Otomatik yerleşim bir öneridir: kablo kanalı doluluğu, ısı ve kapak açıklığı kontrol edilmez. Varsayılan ölçüler (kırmızı) veri sayfasından doğrulanmalıdır.

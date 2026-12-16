@@ -29,6 +29,7 @@ svg text.tn { fill: #b91c1c; }
 .onayli .sug { stroke: #000; stroke-dasharray: none; }
 .onayli .sugf { stroke: #000; stroke-dasharray: 3 .8 .6 .8; }
 .onayli svg text.sugt, .onayli svg text.kt { fill: #000; }
+svg text.uy { fill: #c00; }
 </style>
 </head>
 <body>
@@ -769,20 +770,49 @@ function plcInText(adr, xx) {
   const p = inPos(i);
   return { i, t: adrBmk(adr, 'giris') + ' ' + adr + '  ' + str(IN[i].sembol) + '  ' + xr(p.p, p.x) };
 }
-function roleAcil(g, o) {
+// Güvenlik rölesi uç profili. Yalnız kılavuzla doğrulanmış bağlantılar çizilir:
+//  pilz      Pilz PNOZ X2.8P — kılavuz 1004082-EN-26 s.13-14 (OSSD1 → S12, OSSD2 → S52, S21-S22 köprü, otomatik start S12-S34)
+//  sickOssd2 SICK ReLy OSSD2 = RLY3-OSSD200 (sipariş no 1085344) — veri sayfası s.5 ve montaj kılavuzu IM0087133:
+//            OSSD1 → I1, OSSD2 → I2, R1-S1 köprü = otomatik reset, EDM yok; Y1/Y2 diyagnostik çıkış (güvenli değil).
+//            Yalnız OSSD çıkışlı sensörler içindir: acil stop girişi çizilmez, uyarı yazılır.
+// Tanınmayan tipte Pilz çizimi kalır, röle kutusunda kırmızı uyarı çıkar.
+function roleProfil(tip) {
+  const t = str(tip).toUpperCase();
+  if (/RLY3-OSSD2|RELY\s*OSSD2|\b1085344\b/.test(t)) return { tur: 'sickOssd2', ad: 'SICK ReLy OSSD2', ossd1: 'I1', ossd2: 'I2' };
+  return { tur: 'pilz', ad: 'Pilz PNOZ X2.8P', ossd1: 'S12', ossd2: 'S52', bilinmiyor: !/PNOZ\s*X\s*2\.8/.test(t) };
+}
+const plcAdr = g => str(g.plcGiris) || 'PLC girişi seçilmedi';
+const ROLE_UYARI = 'Uyarı: bu röle tipinin uç şeması tanımlı değil; Pilz PNOZ X2.8P uçları çizildi, kılavuzla kontrol edin.';
+// Rölelerin ortak kısmı: A1/A2 besleme, 23-24 → PLC girişi, 13-14 yedek kontak (x: A1/A2, 23-24, 13-14 uçlarının yeri)
+function roleOrtak(g, xA, x23, x13) {
   let s = '';
-  const X = v => v + o, yP = 35, y0 = 236, by = 140, bh = 36, bt = by + bh;
-  const pin = (x, k, alt) => C(x, alt ? bt : by, .9, 'f') + T(x + 1.3, alt ? bt - 1.6 : by + 3.6, k, { s: 1.9 });
+  const yP = 35, y0 = 236, by = 140, bt = 176;
   const ic = x => L(x, by + .9, x, by + 12, 't') + cNO(x, by + 12, 't') + L(x, by + 22, x, bt - .9, 't');
   const kR = dcIdx(g.roleBmk), kS = dcIdx('Saha');
+  s += rolePin(xA, 'A1') + rolePin(x23, '23') + rolePin(x13, '13') + rolePin(xA, 'A2', true) + rolePin(x23, '24', true) + rolePin(x13, '14', true) + ic(x23) + ic(x13);
+  s += L(x13, by - .9, x13, 130) + L(x13, bt + .9, x13, 186) + T(x13 + 1.5, 186, 'yedek', { s: 1.8, c: 'xr' });
+  s += L(xA, yP, xA, 55) + TAPD(xA, yP) + KL(xA, 55, DCS, KU(kR), true) + L(xA, 56, xA, by - .9);
+  s += L(xA, bt + .9, xA, 214) + KL(xA, 214, DCS, KA(kR), true) + L(xA, 215, xA, y0) + TAPU(xA, y0);
+  s += L(x23, yP, x23, 55) + TAPD(x23, yP) + KL(x23, 55, DCS, KU(kS), true) + L(x23, 56, x23, by - .9);
+  const pi = plcInText(g.plcGiris);
+  s += L(x23, bt + .9, x23, 200) + (pi.i >= 0 ? KL(x23, 200, PLS, klIn(pi.i), true) : '') + L(x23, 201, x23, 214) + arrowDown(x23, 214) + T(x23 + 1.5, 219, pi.t, { s: 2, c: 'xr' });
+  if (REC && g.plcGiris) SIG[g.plcGiris] = { t: g.roleBmk + ':24', p: CUR, x: x23 };
+  [xA, x23].forEach(x => { s += TN(x, 46, '+24') + TN(x, 100, '+24'); });
+  s += TN(xA, 195, '0') + TN(xA, 226, '0') + TN(x23, 190, g.plcGiris) + TN(x23, 208, g.plcGiris);
+  return s;
+}
+function rolePin(x, k, alt) { const by = 140, bt = 176; return C(x, alt ? bt : by, .9, 'f') + T(x + 1.3, alt ? bt - 1.6 : by + 3.6, k, { s: 1.9 }); }
+function roleAcil(g, o) {
+  const pr = roleProfil(g.roleTip);
+  if (pr.tur !== 'pilz') return roleAcilUygunDegil(g, o, pr);
+  let s = '';
+  const X = v => v + o, by = 140, bh = 36, bt = by + bh;
   s += R(X(20), by, 170, bh, 'bb') + T(X(26), by + bh / 2 + 1, g.roleBmk + '  ' + str(g.roleTip) + ' (acil stop)', { s: 2.6, b: true });
+  if (pr.bilinmiyor) s += T(X(26), by + 8, ROLE_UYARI, { s: 1.8, c: 'uy', b: true });
   s += T(X(42), bt - 3, '13-14, 33-34, 41-42 yedek · giriş: acil stop, tek kanal', { s: 1.7, c: 'xr' });
-  const k3 = { A1: 36, S11: 52, S12: 68, S52: 84, S21: 102, S22: 118, S34: 136, '23': 160, '13': 180 };
-  Object.keys(k3).forEach(k => { s += pin(X(k3[k]), k); });
-  s += pin(X(36), 'A2', true) + pin(X(160), '24', true) + pin(X(180), '14', true) + ic(X(160)) + ic(X(180));
-  s += L(X(180), by - .9, X(180), 130) + L(X(180), bt + .9, X(180), 186) + T(X(181.5), 186, 'yedek', { s: 1.8, c: 'xr' });
-  s += L(X(36), yP, X(36), 55) + TAPD(X(36), yP) + KL(X(36), 55, DCS, KU(kR), true) + L(X(36), 56, X(36), by - .9);
-  s += L(X(36), bt + .9, X(36), 214) + KL(X(36), 214, DCS, KA(kR), true) + L(X(36), 215, X(36), y0) + TAPU(X(36), y0);
+  const k3 = { S11: 52, S12: 68, S52: 84, S21: 102, S22: 118, S34: 136 };
+  Object.keys(k3).forEach(k => { s += rolePin(X(k3[k]), k); });
+  s += roleOrtak(g, X(36), X(160), X(180));
   s += L(X(52), by - .9, X(52), 92) + L(X(52), 92, X(60), 92) + cNC(X(60), 92) + act(X(60), 92, 'estop', 'nc') + pins(X(60), 92, '21', '22') + L(X(60), 102, X(60), 112) + L(X(60), 112, X(68), 112) + L(X(68), 112, X(68), by - .9);
   const kl = parseKl(g.sahaKlemens);
   if (kl) s += KL(X(52), 107, kl.seri, kl.nos[0], true) + (kl.nos[1] ? KL(X(60), 107, kl.seri, kl.nos[1], false) : '');
@@ -790,50 +820,49 @@ function roleAcil(g, o) {
   s += DOT(X(68), 121) + L(X(68), 121, X(136), 121) + L(X(136), 121, X(136), by - .9) + T(X(108), 119.4, 'otomatik start', { s: 1.7, a: 'middle', c: 'xr' });
   s += DOT(X(68), 130) + L(X(68), 130, X(84), 130) + L(X(84), 130, X(84), by - .9) + T(X(76), 128.6, 'köprü', { s: 1.6, a: 'middle', c: 'xr' });
   s += L(X(102), by - .9, X(102), 131) + L(X(102), 131, X(118), 131) + L(X(118), 131, X(118), by - .9) + T(X(110), 129.6, 'köprü', { s: 1.6, a: 'middle', c: 'xr' });
-  s += L(X(160), yP, X(160), 55) + TAPD(X(160), yP) + KL(X(160), 55, DCS, KU(kS), true) + L(X(160), 56, X(160), by - .9);
-  const pi = plcInText(g.plcGiris);
-  s += L(X(160), bt + .9, X(160), 200) + (pi.i >= 0 ? KL(X(160), 200, PLS, klIn(pi.i), true) : '') + L(X(160), 201, X(160), 214) + arrowDown(X(160), 214) + T(X(161.5), 219, pi.t, { s: 2, c: 'xr' });
-  if (REC && g.plcGiris) SIG[g.plcGiris] = { t: g.roleBmk + ':24', p: CUR, x: X(160) };
-  s += note(X(42), 182, 103, ['Pilz kılavuzu 1004082-EN-26 s. 13-14: acil stop tek kanal', 'S11 → S12, S12-S52 ve S21-S22 köprü, otomatik start S12-S34.', 'Röle yalnız PLC girişi verir (23-24 → ' + str(g.plcGiris) + ');', 'valf beslemesini kesmez.']);
+  s += note(X(42), 182, 103, ['Pilz kılavuzu 1004082-EN-26 s. 13-14: acil stop tek kanal', 'S11 → S12, S12-S52 ve S21-S22 köprü, otomatik start S12-S34.', 'Röle yalnız PLC girişi verir (23-24 → ' + plcAdr(g) + ');', 'valf beslemesini kesmez.']);
   const tl = names(g.teller);
-  [36, 160].forEach(x => { s += TN(X(x), 46, '+24') + TN(X(x), 100, '+24'); });
-  s += TN(X(36), 195, '0') + TN(X(36), 226, '0');
   s += TN(X(52), 118, tl[0]) + TN(X(68), 135, tl[1]) + TN(X(90), 121, tl[1], true) + TN(X(136), 131, tl[1]) + TN(X(102), 135.5, tl[2]);
-  s += TN(X(160), 190, g.plcGiris) + TN(X(160), 208, g.plcGiris);
+  return s;
+}
+// Acil stop için uygun olmayan röle (SICK ReLy OSSD2: veri sayfasına göre yalnız OSSD çıkışlı sensörler): giriş bağlantısı çizilmez.
+function roleAcilUygunDegil(g, o, pr) {
+  let s = '';
+  const X = v => v + o, by = 140, bh = 36;
+  s += R(X(20), by, 170, bh, 'bb') + T(X(26), by + bh / 2 + 1, g.roleBmk + '  ' + str(g.roleTip) + ' (acil stop)', { s: 2.6, b: true });
+  s += T(X(26), by + 8, 'Uyarı: ' + pr.ad + ' yalnız OSSD çıkışlı güvenlik sensörleri içindir;', { s: 1.8, c: 'uy', b: true });
+  s += T(X(26), by + 11, 'acil stop için uygun röle seçin (ör. SICK ReLy EMSS1, Pilz PNOZ X2.8P).', { s: 1.8, c: 'uy', b: true });
+  s += T(X(26), by + 14, 'Acil stop ' + str(g.cihazBmk) + ' giriş bağlantısı çizilmedi.', { s: 1.8, c: 'uy', b: true });
+  s += roleOrtak(g, X(36), X(160), X(180));
+  s += note(X(42), 182, 103, ['Veri sayfası: uyumlu sensör = OSSD çıkışlı güvenlik sensörü.', 'Acil stop bu röleye bağlanmaz; röle tipini değiştirin.', 'Röle yalnız PLC girişi verir (23-24 → ' + plcAdr(g) + ').']);
   return s;
 }
 function roleBariyer(g, o) {
+  const pr = roleProfil(g.roleTip), sick = pr.tur === 'sickOssd2';
   let s = '';
-  const X = v => v + o, yP = 35, y0 = 236, by = 140, bh = 36, bt = by + bh;
-  const pin = (x, k, alt) => C(x, alt ? bt : by, .9, 'f') + T(x + 1.3, alt ? bt - 1.6 : by + 3.6, k, { s: 1.9 });
-  const ic = x => L(x, by + .9, x, by + 12, 't') + cNO(x, by + 12, 't') + L(x, by + 22, x, bt - .9, 't');
-  const kR = dcIdx(g.roleBmk), kS = dcIdx('Saha');
+  const X = v => v + o, by = 140, bh = 36, bt = by + bh;
   s += R(X(205), by, 190, bh, 'bb') + T(X(250), by + bh / 2 + 1, g.roleBmk + '  ' + str(g.roleTip) + ' (bariyer)', { s: 2.6, b: true });
-  s += T(X(250), bt - 3, '13-14, 33-34, 41-42 yedek · giriş: ışık perdesi (ESPE)', { s: 1.7, c: 'xr' });
-  const k1 = { '13': 212, '23': 232, S21: 256, S22: 272, S52: 296, S12: 320, S34: 344, A1: 372 };
-  Object.keys(k1).forEach(k => { s += pin(X(k1[k]), k); });
-  s += pin(X(212), '14', true) + pin(X(232), '24', true) + pin(X(372), 'A2', true) + ic(X(212)) + ic(X(232));
-  s += L(X(212), by - .9, X(212), 130) + L(X(212), bt + .9, X(212), 186) + T(X(213.5), 186, 'yedek', { s: 1.8, c: 'xr' });
-  s += L(X(372), yP, X(372), 55) + TAPD(X(372), yP) + KL(X(372), 55, DCS, KU(kR), true) + L(X(372), 56, X(372), by - .9);
-  s += L(X(372), bt + .9, X(372), 214) + KL(X(372), 214, DCS, KA(kR), true) + L(X(372), 215, X(372), y0) + TAPU(X(372), y0);
+  if (pr.bilinmiyor) s += T(X(250), by + 8, ROLE_UYARI, { s: 1.8, c: 'uy', b: true });
+  s += T(X(250), bt - 3, sick ? '13-14 yedek · giriş: ışık perdesi (OSSD) · otomatik reset' : '13-14, 33-34, 41-42 yedek · giriş: ışık perdesi (ESPE)', { s: 1.7, c: 'xr' });
+  // giriş uçları üstte: köprü 256-272, OSSD2 296, OSSD1 320 (SICK'te I2 cihazın alt sırasındadır; şemada üstte çizilir)
+  const k1 = sick ? { S1: 256, R1: 272, I2: 296, I1: 320 } : { S21: 256, S22: 272, S52: 296, S12: 320, S34: 344 };
+  Object.keys(k1).forEach(k => { s += rolePin(X(k1[k]), k); });
+  if (sick) s += rolePin(X(320), 'Y1', true) + rolePin(X(344), 'Y2', true);
+  s += roleOrtak(g, X(372), X(232), X(212));
   s += T(X(373.5), bt + 6, 'bariyerle', { s: 1.7, c: 'xr' }) + T(X(373.5), bt + 9, 'ortak 0V', { s: 1.7, c: 'xr' });
-  s += L(X(256), by - .9, X(256), 128) + L(X(256), 128, X(272), 128) + L(X(272), 128, X(272), by - .9) + T(X(264), 126.4, 'köprü', { s: 1.6, a: 'middle', c: 'xr' });
+  s += L(X(256), by - .9, X(256), 128) + L(X(256), 128, X(272), 128) + L(X(272), 128, X(272), by - .9) + T(X(264), 126.4, sick ? 'köprü: otomatik reset' : 'köprü', { s: 1.6, a: 'middle', c: 'xr' });
   const rx = findRefs(g.cihazBmk + '.2', pg => pg.key === 'saha', 1);
   s += T(X(296), 86, g.cihazBmk + '.2 OSSD2', { s: 1.9, a: 'middle', c: 'xr' }) + T(X(296), 89.2, refStr(rx), { s: 1.7, a: 'middle', c: 'xr' }) + L(X(296), 92, X(296), by - .9) + arrowDown(X(296), 100);
   s += T(X(320), 86, g.cihazBmk + '.2 OSSD1', { s: 1.9, a: 'middle', c: 'xr' }) + T(X(320), 89.2, refStr(rx), { s: 1.7, a: 'middle', c: 'xr' }) + L(X(320), 92, X(320), by - .9) + arrowDown(X(320), 100);
   const kl = parseKl(g.sahaKlemens);
   if (kl) s += (kl.nos[1] ? KL(X(296), 107, kl.seri, kl.nos[1], true) : '') + KL(X(320), 107, kl.seri, kl.nos[0], !kl.nos[1]);
-  s += DOT(X(320), 120) + L(X(320), 120, X(344), 120) + L(X(344), 120, X(344), by - .9) + T(X(332), 118.4, 'otomatik start', { s: 1.7, a: 'middle', c: 'xr' });
-  s += L(X(232), yP, X(232), 55) + TAPD(X(232), yP) + KL(X(232), 55, DCS, KU(kS), true) + L(X(232), 56, X(232), by - .9);
-  const pi = plcInText(g.plcGiris);
-  s += L(X(232), bt + .9, X(232), 200) + (pi.i >= 0 ? KL(X(232), 200, PLS, klIn(pi.i), true) : '') + L(X(232), 201, X(232), 214) + arrowDown(X(232), 214) + T(X(233.5), 219, pi.t, { s: 2, c: 'xr' });
-  if (REC) { if (g.plcGiris) SIG[g.plcGiris] = { t: g.roleBmk + ':24', p: CUR, x: X(232) }; ROLEPOS[g.cihazBmk] = { p: CUR, s12: X(320), s52: X(296) }; }
-  s += note(X(258), 182, 106, ['Pilz kılavuzu 1004082-EN-26 s. 13-14: OSSD1 → S12,', 'OSSD2 → S52, S21-S22 köprü, A2 = bariyer 0V (ortak GND),', 'otomatik start S12-S34. Röle yalnız PLC girişi verir', '(23-24 → ' + str(g.plcGiris) + '); valf beslemesini kesmez.']);
+  if (!sick) s += DOT(X(320), 120) + L(X(320), 120, X(344), 120) + L(X(344), 120, X(344), by - .9) + T(X(332), 118.4, 'otomatik start', { s: 1.7, a: 'middle', c: 'xr' });
+  if (REC) ROLEPOS[g.cihazBmk] = { p: CUR, s12: X(320), s52: X(296) };
+  s += note(X(258), 182, 106, sick
+    ? ['SICK RLY3-OSSD200 veri sayfası s. 5, ReLy OSSD2 montaj', 'kılavuzu: OSSD1 → I1, OSSD2 → I2, A2 = bariyer 0V (ortak GND),', 'R1-S1 köprü = otomatik reset, EDM yok; Y1/Y2 boş.', 'Röle yalnız PLC girişi verir (23-24 → ' + plcAdr(g) + ');', 'valf beslemesini kesmez.']
+    : ['Pilz kılavuzu 1004082-EN-26 s. 13-14: OSSD1 → S12,', 'OSSD2 → S52, S21-S22 köprü, A2 = bariyer 0V (ortak GND),', 'otomatik start S12-S34. Röle yalnız PLC girişi verir', '(23-24 → ' + plcAdr(g) + '); valf beslemesini kesmez.']);
   const tl = names(g.teller);
-  [232, 372].forEach(x => { s += TN(X(x), 46, '+24') + TN(X(x), 100, '+24'); });
-  s += TN(X(372), 195, '0') + TN(X(372), 226, '0');
-  s += TN(X(232), 190, g.plcGiris) + TN(X(232), 208, g.plcGiris);
-  s += TN(X(256), 134, tl[0]) + TN(X(296), 116, tl[1]) + TN(X(320), 115, tl[2]) + TN(X(344), 130, tl[2]);
+  s += TN(X(256), 134, tl[0]) + TN(X(296), 116, tl[1]) + TN(X(320), 115, tl[2]) + (sick ? '' : TN(X(344), 130, tl[2]));
   return s;
 }
 
@@ -881,9 +910,9 @@ function sahaBariyer(g, o) {
     s += L(X(x), 150, X(x), 210) + KL(X(x), 210, DCS, KA(kb), j === 0) + L(X(x), 211, X(x), y0) + TAPU(X(x), y0);
     s += TN(X(x), 47, '+24') + TN(X(x), 90, '+24') + TN(X(x), 180, '0') + TN(X(x), 224, '0');
   });
-  const rp = PREV && PREV.ROLEPOS[g.cihazBmk];
-  s += T(X(151.5), 148.6, 'OSSD1', { s: 1.6, c: 'xr' }) + L(X(150), 150, X(150), 205) + arrowDown(X(150), 205) + T(X(151.5), 210, g.roleBmk + ':S12  ' + (rp ? xr(rp.p, rp.s12) : ''), { s: 2, c: 'xr' });
-  s += T(X(171.5), 148.6, 'OSSD2', { s: 1.6, c: 'xr' }) + L(X(170), 150, X(170), 190) + arrowDown(X(170), 190) + T(X(171.5), 195, g.roleBmk + ':S52  ' + (rp ? xr(rp.p, rp.s52) : ''), { s: 2, c: 'xr' });
+  const rp = PREV && PREV.ROLEPOS[g.cihazBmk], pr = roleProfil(g.roleTip);
+  s += T(X(151.5), 148.6, 'OSSD1', { s: 1.6, c: 'xr' }) + L(X(150), 150, X(150), 205) + arrowDown(X(150), 205) + T(X(151.5), 210, g.roleBmk + ':' + pr.ossd1 + '  ' + (rp ? xr(rp.p, rp.s12) : ''), { s: 2, c: 'xr' });
+  s += T(X(171.5), 148.6, 'OSSD2', { s: 1.6, c: 'xr' }) + L(X(170), 150, X(170), 190) + arrowDown(X(170), 190) + T(X(171.5), 195, g.roleBmk + ':' + pr.ossd2 + '  ' + (rp ? xr(rp.p, rp.s52) : ''), { s: 2, c: 'xr' });
   const kl = parseKl(g.sahaKlemens);
   if (kl) {
     s += KL(X(150), 184, kl.seri, kl.nos[0], true) + (kl.nos[1] ? KL(X(170), 178, kl.seri, kl.nos[1], false) : '');
