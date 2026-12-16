@@ -59,6 +59,10 @@ public sealed record KatalogUrunu(string Kategori, string Deger, string Marka, s
         "kutup13" => Kutup switch { "1" or "1+N" => "1", "3" or "3+N" or "4" => "3", _ => "" },
         "uclar" => Cizim?["uclar"] is JsonArray u ? string.Join(", ", u.OfType<JsonObject>().Select(x => J.Oku(x, "uc")).Where(x => x.Length > 0)) : "",
         "tanim" => OtoNumara.Tanim(this),
+        // ürün bilgisindeki ölçü (teknik "Ölçü (G×Y×D)" ya da Genişlik / Yükseklik / Derinlik), mm
+        "olcuG" => PanoYerlesim.KatalogOlcu(this) is { } og && og.G > 0 ? PanoYerlesim.Yaz(og.G) : "",
+        "olcuY" => PanoYerlesim.KatalogOlcu(this) is { } oy && oy.Y > 0 ? PanoYerlesim.Yaz(oy.Y) : "",
+        "olcuD" => PanoYerlesim.KatalogOlcu(this) is { } od && od.D > 0 ? PanoYerlesim.Yaz(od.D) : "",
         _ => ""
     };
 

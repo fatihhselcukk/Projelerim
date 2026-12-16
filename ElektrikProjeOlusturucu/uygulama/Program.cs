@@ -79,6 +79,7 @@ static class Program
             var proje = JsonNode.Parse(File.ReadAllText(tam))!.AsObject();
             var sonuc = Uretici.Uret(proje, tam, pdf: true, excel: true, new Progress<string>(log.Add)).GetAwaiter().GetResult();
             log.AddRange(sonuc.Mesajlar);
+            foreach (var d in sonuc.PanoDosyalari) log.Add("Pano: " + d);
             kod = sonuc.Basarili ? 0 : 1;
         }
         catch (Exception ex)

@@ -21,7 +21,7 @@ public sealed class AnaForm : Form
     {
         "Proje bilgileri", "İşaretler ve renkler", "Ana besleme", "Motorlar", "Servo eksenleri", "24 VDC dağıtım", "Güvenlik",
         "PLC giriş / çıkış", "PLC modülleri ve panel", "Ethernet", "Valf adası", "Uzak G/Ç", "Klemensler", "Kablolar",
-        "Fiş / soket tabloları", "Teller", "Cihaz listesi", "Notlar", "Makine görselleri"
+        "Fiş / soket tabloları", "Teller", "Cihaz listesi", "Notlar", "Makine görselleri", "Pano yerleşimi"
     };
 
     public AnaForm(string? acilacak)
@@ -261,6 +261,8 @@ public sealed class AnaForm : Form
                 sb.AppendLine();
                 if (sonuc.Pdf != null) sb.AppendLine("PDF:   " + sonuc.Pdf);
                 if (sonuc.Excel != null) sb.AppendLine("Liste: " + sonuc.Excel);
+                if (sonuc.PanoDosyalari.Count > 0)
+                    sb.AppendLine("Pano:  " + string.Join(", ", sonuc.PanoDosyalari.Select(Path.GetFileName)));
             }
             else sb.AppendLine("Oluşturma tamamlanamadı.");
             if (sonuc.Mesajlar.Count > 0) { sb.AppendLine(); foreach (var m in sonuc.Mesajlar) sb.AppendLine("• " + m); }
@@ -620,8 +622,134 @@ public sealed class AnaForm : Form
             case "Makine görselleri":
                 l.Add(new GorselDuzenleyici(p, () => _dosya is null ? null : Path.GetDirectoryName(_dosya)));
                 break;
+            case "Pano yerleşimi":
+                PanoBolumu(p, l);
+                break;
         }
         return l;
+    }
+
+    static readonly UrunSecim UPano = U("*", "tip=kodAd", "marka=marka", "gen=olcuG", "yuk=olcuY", "der=olcuD");
+
+    void PanoBolumu(JsonObject p, List<Control> l)
+    {
+        var pano = J.Nesne(p, "pano");
+        if (pano["ciz"] is null) pano["ciz"] = true;   // eski projelerde anahtar yok: çizim açık
+        l.Add(Bilgi("Oluştur'da şemaya ek olarak montaj plakası yerleşimi (ölçülü PDF + DXF), pano görseli (PDF + PNG) ve kapak görünüşü (DXF + PNG) çizilir. " +
+                    "Tablolar boşsa yerleşim projeden (cihaz listesi, sigortalar, PLC, klemensler) otomatik yapılır; 'Projeden yerleştir' aynı yerleşimi tablolara yazar, sonra elle düzeltebilirsiniz."));
+        l.Add(new FormDuzenleyici("Pano ve montaj plakası", pano, new[]
+        {
+            new Alan("ciz", "Pano yerleşimini çiz", Tur.Onay), new Alan("ad", "Pano (marka / tip)", Urun: U("pano", "ad=markaKod")),
+            new Alan("gen", "Pano genişliği mm (boş = öneri)"), new Alan("yuk", "Pano yüksekliği mm"),
+            new Alan("der", "Pano derinliği mm"), new Alan("kapak", "Kapak", Tur.Secim, new[] { "cift", "tek" }),
+            new Alan("kapakMalzeme", "Kapak malzemesi", Tur.Secim, new[] { "sac", "cam" }), new Alan("plakaAd", "Montaj plakası (tip)"),
+            new Alan("plakaGen", "Plaka genişliği mm (boş = pano − 50)"), new Alan("plakaYuk", "Plaka yüksekliği mm (boş = pano − 70)"),
+            new Alan("faydali", "Kapak açıklığı / faydalı genişlik mm"), new Alan("kanal", "Kablo kanalı (G×Y mm)", Tur.Secim, PanoYerlesim.Kanallar),
+            new Alan("kabloGirisi", "Kablo girişi", Tur.Secim, new[] { "ust", "alt" })
+        }));
+
+        var dugmeler = new FlowLayoutPanel { Height = 36 };
+        Button Dugme(string metin, Action is_)
+        {
+            var b = new Button { Text = metin, AutoSize = true };
+            b.Click += (_, _) => { if (!_calisiyor) is_(); };
+            dugmeler.Controls.Add(b);
+            return b;
+        }
+        Dugme("Projeden yerleştir", PanoYerlestir);
+        Dugme("Eksikleri ekle", PanoEksikleriEkle);
+        Dugme("Pano önizle", PanoOnizle);
+        dugmeler.Controls.Add(new Label { Text = "Eksikleri ekle: projede olup tablolarda olmayan cihazları uygun raya ekler.", AutoSize = true, ForeColor = Color.DimGray, Padding = new Padding(6, 8, 0, 0) });
+        l.Add(dugmeler);
+
+        l.Add(new TabloDuzenleyici("Montaj plakası (her ray soldan sağa bu sırayla; 'Sağa yasla' işaretliler rayın sağ ucuna)", pano, "yerlesim", new[]
+        {
+            new Alan("ray", "Ray", Genislik: 40), new Alan("bmk", "BMK", Genislik: 70), new Alan("tur", "Tür", Tur.Secim, PanoYerlesim.PlakaTurleri, 105),
+            new Alan("marka", "Marka", Genislik: 90), new Alan("tip", "Tip", Genislik: 190, Urun: UPano),
+            new Alan("gen", "G mm", Genislik: 50), new Alan("yuk", "Y mm", Genislik: 50), new Alan("der", "D mm", Genislik: 50),
+            new Alan("adet", "Klemens adedi (boş = şemadan)", Genislik: 95), new Alan("kat", "Klemens katı", Tur.Secim, new[] { "tek", "cift" }, 75),
+            new Alan("bosluk", "Boşluk mm", Genislik: 65), new Alan("sag", "Sağa yasla", Tur.Onay, Genislik: 65),
+            new Alan("etiketler", "Klemens etiketleri (boş = şemadan)", Genislik: 170), new Alan("kontrol", "Ölçü doğrulanacak", Tur.Onay, Genislik: 85),
+            new Alan("not", "Not", Genislik: 160)
+        }, 420, "Ölçüler G × Y × D mm (cihazın önden genişliği, yüksekliği, derinliği). Tip seçilince ölçü ürün bilgisinden gelir. Klemens şeridinin genişliği adet × 5,2 + 12 mm; " +
+                "adet ve etiketler boşsa klemens planından alınır (çift katlıda etiket 'üst/alt'). Boşluk: cihazdan önceki ek aralık (sağa yaslananda sağındaki aralık)."));
+        l.Add(new TabloDuzenleyici("Kapaktaki elemanlar", pano, "kapakElemanlari", new[]
+        {
+            new Alan("bmk", "BMK", Genislik: 70), new Alan("tur", "Tür", Tur.Secim, PanoYerlesim.KapakTurleri, 90), new Alan("tip", "Tip / açıklama", Genislik: 220),
+            new Alan("kapak", "Kapak", Tur.Secim, new[] { "sol", "sağ", "tek" }, 60), new Alan("x", "Merkez x mm", Genislik: 75), new Alan("y", "Merkez y mm", Genislik: 75),
+            new Alan("gen", "G mm", Genislik: 55), new Alan("yuk", "Y mm", Genislik: 55), new Alan("kesim", "Kesim (ör. 175 × 175, Ø22,5)", Genislik: 160),
+            new Alan("kontrol", "Doğrulanacak", Tur.Onay, Genislik: 75), new Alan("not", "Not", Genislik: 160)
+        }, 260, "Konum: önden bakışta panonun sol üst köşesinden eleman merkezine (mm). Kesim ölçüsü kapak DXF'ine delik olarak çizilir."));
+        l.Add(new ListeDuzenleyici("Pano notları (her satır bir not; yerleşim sayfasında)", pano, "notlar", 110));
+    }
+
+    /// <summary>Bölüm JSON'dan yeniden kurulsun (açık düzenleyiciler eski değeri geri yazmasın).</summary>
+    void BolumuYenile()
+    {
+        _aktif.Clear();
+        Degisti(this, EventArgs.Empty);
+        BeginInvoke(BolumGoster);
+    }
+
+    void PanoYerlestir()
+    {
+        DuzenleyicileriKaydet();
+        var pano = _proje["pano"] as JsonObject;
+        bool dolu = pano != null && ((pano["yerlesim"] as JsonArray)?.Count > 0 || (pano["kapakElemanlari"] as JsonArray)?.Count > 0);
+        if (dolu && MessageBox.Show(this, "Montaj plakası ve kapak tabloları projeden yeniden yazılacak; elle yaptığınız değişiklikler silinir. Devam edilsin mi?",
+                "Projeden yerleştir", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+        try
+        {
+            var s = PanoYerlesim.Yerlestir(_proje);
+            BolumuYenile();
+            var sb = new StringBuilder($"Yerleştirildi: plakada {s.Plaka.Count} cihaz, kapakta {s.Kapak.Count} eleman.");
+            foreach (var n in s.Notlar) sb.AppendLine().Append("• " + n);
+            Durum(sb.ToString().Split('\n')[0]);
+            if (s.Notlar.Count > 0) MessageBox.Show(this, sb.ToString(), "Projeden yerleştir", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, "Yerleştirilemedi:\n" + ex.Message, "Projeden yerleştir", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+
+    void PanoEksikleriEkle()
+    {
+        DuzenleyicileriKaydet();
+        try
+        {
+            var eklenen = PanoYerlesim.EksikleriEkle(_proje);
+            if (eklenen.Count == 0) { MessageBox.Show(this, "Tablolarda eksik cihaz yok.", "Eksikleri ekle", MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
+            BolumuYenile();
+            Durum("Pano yerleşimine eklendi: " + string.Join(", ", eklenen));
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, "Eklenemedi:\n" + ex.Message, "Eksikleri ekle", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+
+    void PanoOnizle()
+    {
+        if (!KayitliOlsun()) return;
+        try
+        {
+            var mesajlar = new List<string>();
+            var html = Uretici.HtmlYaz(_proje, _dosya!, out var cikti, mesajlar);
+            _sonCikti = cikti;
+            var pano = Uretici.PanoHtml(html);
+            if (pano is null)
+            {
+                MessageBox.Show(this, "Pano yerleşimi kapalı ('Pano yerleşimini çiz' işaretli değil)" + (mesajlar.Count > 0 ? ":\n" + string.Join("\n", mesajlar) : "."), "Pano önizle", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            Process.Start(new ProcessStartInfo(pano) { UseShellExecute = true });
+            Durum("Pano önizlemesi tarayıcıda açıldı" + (mesajlar.Count > 0 ? ": " + string.Join(" · ", mesajlar) : "."));
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, "Önizleme açılamadı:\n" + ex.Message, "Pano önizle", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
     }
 
     // Delta ASDA-B2 CN1: Akım projelerindeki pals/yön kontrol bağlantısı (pin, sinyal, kablo rengi)

@@ -1,6 +1,6 @@
 # Elektrik Proje Oluşturucu
 
-Proje bilgileri girilince EPLAN üslubunda elektrik şeması (A3 PDF) ve Excel listelerini otomatik üretir.
+Proje bilgileri girilince EPLAN üslubunda elektrik şeması (A3 PDF), Excel listeleri ve pano yerleşimi (montaj plakası, pano görseli, kapak; PDF, PNG, DXF) otomatik üretilir.
 
 Gerekenler: .NET 10 masaüstü çalışma ortamı, Microsoft Edge (PDF için) ve Microsoft Excel (listeler için; yoksa CSV yazılır).
 
@@ -20,7 +20,7 @@ Program: `Program\ElektrikProjeOlusturucu.exe`.
 ## Kullanım
 
 1. **Yeni**'ye basın ya da **Örnek projeyi aç** ile başlayın.
-2. Soldaki bölümleri doldurun: proje bilgileri, besleme, motorlar, servo eksenleri, 24 V, güvenlik, PLC G/Ç, PLC modülleri ve panel, Ethernet, valf adası, uzak G/Ç, klemensler, kablolar, fiş tabloları, teller, cihazlar, notlar, makine görselleri.
+2. Soldaki bölümleri doldurun: proje bilgileri, besleme, motorlar, servo eksenleri, 24 V, güvenlik, PLC G/Ç, PLC modülleri ve panel, Ethernet, valf adası, uzak G/Ç, klemensler, kablolar, fiş tabloları, teller, cihazlar, notlar, makine görselleri, pano yerleşimi.
    - Tablolara Excel'den kopyalayıp Ctrl+V ile yapıştırabilirsiniz.
    - Servo eksenleri ve fişlerde üst tablodan satır seçilir, alttaki tabloya o satırın sinyalleri / pinleri yazılır. **Hazır: Delta ASDA-B2** düğmesi Akım projelerindeki CN1 bağlantısını (pin, sinyal, kablo rengi) doldurur.
    - Başlığında **▾** olan alanlar (sigorta değeri / tipi, motor koruma, kontaktör, röle, güvenlik rölesi, PLC, HMI, servo, kablo tipi, cihaz listesi …) katalogdan seçilir: bkz. **Ürün kataloğu**.
@@ -29,7 +29,8 @@ Program: `Program\ElektrikProjeOlusturucu.exe`.
 5. **Oluştur (PDF + Excel)**: çıktıları proje klasöründeki `cikti` alt klasörüne yazar.
    - `<ProjeNo>_Elektrik_Semasi.pdf`
    - `<ProjeNo>_Elektrik_Listeleri.xlsx`
-   - `kaynak\` (şema HTML'i ve veri)
+   - Pano yerleşimi (kapatılmadıysa, bkz. **Pano yerleşimi**): `_Pano_Yerlesimi.pdf`, `_Pano_Gorsel.pdf`, `_Pano_Gorsel.png`, `_Pano_Kapak.png`, `_Montaj_Plakasi.dxf`, `_Pano_Kapak.dxf`
+   - `kaynak\` (şema HTML'i ve veri; `pano.html` pano önizlemesi)
 
 Komut satırından üretim (deneme için): `ElektrikProjeOlusturucu.exe --olustur <proje.json>`. Kayıt `cikti\olusturma.log` dosyasına yazılır; çıkış kodu 0 ise başarılıdır.
 
@@ -148,6 +149,32 @@ Yeni bir satır açıp bir şey yazınca ya da satıra katalogdan ürün seçinc
 - **Teller:** ayrı başlangıç numarası (isteğe bağlı). Yalnız sayı olan tel numaraları değişir; N, PE, +24, 0V ve PLC adresleri (X0.0 …) aynı kalır.
 - Pencere uygulamadan önce eski → yeni listesini gösterir. Seçilen başlangıç numaraları projede saklanır.
 
+## Pano yerleşimi
+
+**Oluştur** şemanın yanında panoyu da çizer:
+
+| Dosya | İçerik |
+|---|---|
+| `_Pano_Yerlesimi.pdf` | Montaj plakası blok çizimi: ölçülü (plaka, delikler, kanallar, ray eksenleri), cihaz tablosu, kapaktakiler, notlar |
+| `_Pano_Gorsel.pdf` | 3 sayfa: pano iç görünüşü, ölçekli gerçekçi plaka, kapak görünüşü ve kesimler |
+| `_Pano_Gorsel.png`, `_Pano_Kapak.png` | Aynı görseller resim olarak (sunum, teklif) |
+| `_Montaj_Plakasi.dxf`, `_Pano_Kapak.dxf` | 1:1 mm (R12): plaka, delikler, kanal, ray, cihaz kutuları / kapak kesimleri; katmanlar türlere göre |
+
+Yerleşim **Pano yerleşimi** bölümündedir:
+
+- **Pano ve montaj plakası:** pano ve plaka ölçüleri, kapak (tek / çift, sac / cam), kablo kanalı, kablo girişi (üst / alt). Boş ölçüler cihaz listesindeki `+PANO` satırından (ör. "Pano 800 G × 600 Y × 300 D, çift sac kapak, montaj plakası …") okunur; o da yoksa cihazlara yeten en küçük standart pano önerilir. Plaka boşsa pano − 50 × pano − 70 mm alınır.
+- **Tablolar boşsa** yerleşim her **Oluştur**'da projeden otomatik yapılır:
+  - 1. ray: klemens şeritleri (PLC, 24 V, diğerleri; dış bağlantı şeritleri sağa yaslı);
+  - 2. ray: PLC, modüller, güvenlik röleleri, röleler, switch;
+  - 3. ray: kaçak akım, ana şalter (panodaysa), sigortalar, motor koruma, kontaktör, güç kaynağı, priz;
+  - en alt ray: sürücüler. Raya sığmayan cihazlar bir sonraki raya geçer; kablo girişi alttansa sıra tersine döner (klemensler altta).
+  - Kapak: ana şalter (sağ kapak üst köşe), USB / butonlar, fan (açıklamadaki "üst" / "alt", "sağ kapak"), HMI (makinede değilse), uyarı etiketi, kilit.
+- **Projeden yerleştir** aynı yerleşimi tablolara yazar; sonra satırları elle düzeltebilirsiniz (ray, sıra, boşluk, sağa yaslama). Tablolar doluysa program artık onlara dokunmaz. **Eksikleri ekle**, projeye sonradan giren cihazları uygun raya ekler. **Pano önizle** çizimi tarayıcıda açar.
+- **Ölçüler:** tip seçilince katalogdaki ürün bilgisinden (teknik "Ölçü (G×Y×D)" ya da Genişlik / Yükseklik / Derinlik), yoksa bilinen tiplerin kütüphanesinden (Pilz PNOZ, Mean Well, Delta, Siemens 3RV/3RT, WAGO 857 …) gelir. Bulunamazsa türün varsayılanı yazılır, **Ölçü doğrulanacak** işaretlenir ve çizimde kırmızı görünür.
+- **Klemensler:** adet ve etiketler boşsa klemens planından alınır (çift katlı, PE sarı-yeşil, N mavi; potansiyelde renk adı yazıyorsa o renk). Şerit genişliği adet × 5,2 + 12 mm (WAGO TOPJOB S).
+- Raylar plakaya ya da cihazlar raya sığmazsa **Oluştur** mesajında ve çizimdeki notlarda yazar.
+- Pano çizilmesin istenirse **Pano yerleşimini çiz** işaretini kaldırın.
+
 ## Neler otomatik hesaplanır
 
 - **Sayfa planı:** sayfa sayısı ve sırası veriden çıkar. Örneğin 16'dan fazla giriş varsa ek sayfa açılır.
@@ -181,15 +208,16 @@ Excel'e ayrıca **Motorlar**, **Servo sinyalleri** ve **Fiş bağlantıları** s
 - `uygulama\sablonlar\sema.html` genel şema şablonudur (HTML/SVG, A3). Program `/*DATA*/null` yerine proje verisini koyar.
 - Edge (headless) önce sayfayı açıp hesaplanan listeleri okur (`<script id="listeler">`), sonra PDF basar.
 - Listeler Excel'e COM ile yazılır. Excel yoksa CSV yazılır.
+- Pano: `PanoYerlesim.cs` otomatik yerleşimi yapar (tablolar boşsa); `sablonlar\pano.js` şemayla aynı sayfada çalışır, klemens planını şemadan alır ve `sema.html?pano=yerlesim | gorsel | png | kapakpng | dxf` kiplerinde çizer.
 
-## Sınırlar (1. aşama)
+## Sınırlar
 
 - **Güvenlik:** yalnız doğrulanmış devreler çizilir.
   - Pilz PNOZ X2.8P tek kanal acil stop
   - Bariyer OSSD1/OSSD2
   - Seri kapı switchleri → PLC girişi
 - **Servo:** hazır CN1 listesi yalnız Delta ASDA-B2 için var; diğer sürücülerde (ör. RS Automation CSD5) sinyaller elle girilir.
-- **Henüz yok:** pano yerleşimi (pano görünüşü), pano görseli ve montaj plakası / kapak DXF'leri (2. aşama).
+- **Pano:** cihaz görselleri temsilidir (türüne göre çizilir, gerçek ürün fotoğrafı değildir). Otomatik yerleşim bir öneridir: kablo kanalı doluluğu, ısı ve kapak açıklığı kontrol edilmez. Varsayılan ölçüler (kırmızı) veri sayfasından doğrulanmalıdır.
 
 ## Klasörler
 
@@ -197,6 +225,7 @@ Excel'e ayrıca **Motorlar**, **Servo sinyalleri** ve **Fiş bağlantıları** s
 |---|---|
 | `uygulama\` | Kaynak kod (C# WinForms, .NET 10) |
 | `uygulama\sablonlar\sema.html` | Genel şema şablonu |
+| `uygulama\sablonlar\pano.js` | Pano yerleşimi, görseli, kapak ve DXF çizimi |
 | `uygulama\sablonlar\bos_proje.json` | **Yeni** projenin başlangıç değerleri |
 | `uygulama\sablonlar\katalog.json` | Genel ürün kataloğu (kendi listeniz alınınca programın yanındaki `katalog.json` kullanılır) |
 | `uygulama\sablonlar\logo.js` | Antet logosu |
