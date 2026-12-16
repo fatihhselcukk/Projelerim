@@ -13,6 +13,7 @@ Commit geçmişini görmek için (repo kökünden): `git log --all --author=fase
 
 En yeni en üstte. Her satır: tarih — ne yapıldı — doğrulama/kanıt — açık kalan.
 
+- 2026-12-16 — Elektrik proje oluşturucu: güvenlik rölesi çizimi röle tipine göre (SICK RLY3-OSSD200: I1/I2, R1-S1 köprü; acil stop'ta ve bilinmeyen tipte uyarı) (128e782) — örnek proje piksel piksel aynı, SICK sayfası görsel kontrol edildi — açık: arayüzde kullanıcı denemesi.
 - 2026-12-16 — Elektrik proje oluşturucu: veri sayfası okuma düzeltmeleri (SICK RLY3-OSSD200: boş web sayfası reddi, otomatik alanların yenilenmesi, tip kodu, kontak akımı, ölçü, şema uçları) (16f3f13) — süreç içi test geçti, katalogdaki SICK kaydı düzeltildi — açık: arayüzde kullanıcı denemesi.
 - 2026-12-16 — Elektrik proje oluşturucu: Delta AS PLC modülleri (tür, X1.0 adres, CPU ilk satır, araya eklemede adres kayması), şemada modül BMK'si, içerik paneli kayması (4088046) — süreç içi test geçti, 3 projede üretim başarılı — açık: arayüzde kullanıcı denemesi.
 - 2026-12-16 — Elektrik proje oluşturucu: pano yerleşimi (montaj plakası PDF + DXF, pano görseli PDF + PNG, kapak PNG + DXF; "Pano yerleşimi" bölümü, otomatik yerleşim) (426530c) — örnek, ST250 ve boş projede üretim başarılı, DXF doğrulandı, süreç içi test geçti — açık: arayüzde kullanıcı denemesi.
