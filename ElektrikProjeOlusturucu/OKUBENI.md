@@ -87,12 +87,14 @@ Bir ürün satırda seçilip satırın bilgileri girilince, **Kaydet**'te bu bil
 2. Veri sayfasını alın:
    - **İnternetten bul:** Mean Well ve Finder veri sayfaları doğrudan indirilir. Siemens ve Schneider otomatik indirmeyi engeller. Bu yüzden tarayıcıda ürünün veri sayfası (ya da arama) açılır; PDF'i indirdiğinizde program İndirilenler klasöründen kendiliğinden alıp okur.
    - **PDF seç…** ya da **Link…** ile elle verin.
+   - İçeriğini tarayıcıda JavaScript ile yükleyen sitelerin (ör. sick.com) ürün sayfası programa boş gelir. Program bunu belge saymaz, uyarır; PDF'i tarayıcıdan indirin.
 3. Belge yerelde kurallarla okunur (yapay zekâ servisi kullanılmaz). Şunlar çıkar:
-   - kategori, değer (ör. 24 V 2,5 A, C6, 24 V DC), kutup, ürün adı;
-   - teknik bilgiler (akım, gerilim, güç, ayar aralığı, kesme kapasitesi, kaçak akım, kontaklar, IP …);
-   - bağlantı uçları (A1/A2, 1/L1 … 2/T1, 13-14, +V/-V, OSSD …);
+   - kategori, değer (ör. 24 V 2,5 A, C6, 24 V DC; güvenlik rölesinde model), kutup, ürün adı;
+   - teknik bilgiler (akım, kontak akımı, gerilim, güç, ayar aralığı, kesme kapasitesi, kaçak akım, kontaklar, IP, ölçü G×Y×D …);
+   - bağlantı uçları (A1/A2, 1/L1 … 2/T1, 13-14, +V/-V, OSSD …; bağlantı şemasındaki uç etiketleri de, ör. SICK ReLy: A1, A2, S1, I1, I2, R1, Y1, Y2, 13-14, 23-24);
    - servo ise CN1 pin tablosu (**Servo CN1 hafızasına yaz** ile ürün hafızasına aktarılır).
-4. Yalnız boş alanlar doldurulur. Kontrol edip **Kaydet**'e basın.
+   - Sipariş numarasıyla arandıysa (ör. SICK 1085344) kod belgenin sipariş tablosundaki tip kodu olur (RLY3-OSSD200); sipariş no nota yazılır.
+4. Boş alanlar ve önceki belgeden kendiliğinden yazılmış alanlar doldurulur. Elle yazdığınız farklı bir değer varsa belgedekinin yazılıp yazılmayacağı sorulur. Kategoriyi değiştirirseniz kendiliğinden yazılan değer yeni kategoriye göre yeniden çıkarılır. Kontrol edip **Kaydet**'e basın.
 
 İndirilen belgeler programın yanındaki `belgeler\` klasöründe saklanır. Kendi alanlarınız ve bağlantı uçları katalogda ürünün `cizim` bilgisine yazılır; Excel'den yeniden katalog alınınca bu bilgiler korunur.
 

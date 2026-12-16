@@ -331,7 +331,8 @@ public static class KatalogAktarici
     {
         ("aksesuar", R(@"\b3R[VT][129]9\d\d|YARDIMCI KONTAK|BARA BAGLANTI|KORUMA KAPAGI|KONTAKTOR DIYOT|ROLE ALTLIK|ROLE SOKET\b|ETIKET.*ACIL STOP|ACIL STOP.*ETIKET|STOP KONTAK|KONTAGI\b|KONTAK BLOK|\bKOPRU\b|NOTR MODUL|BUAT KUTUSU|BARIYER AYAGI")),
         ("kablo", R(@"\bKABLO(?!LU)|\bHELUKABEL|\bH0[57]V|\bLIYCY|\bCAT ?\d|\bNYAF|\bTTR\b|\bCABLE\b")),
-        ("güvenlik rölesi", R(@"PN[O0]Z|EMNIYET ROLE|ROLE (GUVENLIK|EMNIYET)|GUVENLIK ROLE|\bCS AR-|\bAD SR1\b")),
+        // "SAFETY RELAY" genel röle kuralından (\bRELAY) önce: SICK ReLy RLY3-OSSD200, UE10 / UE48
+        ("güvenlik rölesi", R(@"PN[O0]Z|EMNIYET ROLE|ROLE (GUVENLIK|EMNIYET)|GUVENLIK ROLE|\bCS AR-|\bAD SR1\b|SAFETY RELAY|SICHERHEITS(SCHALTGER|RELAIS)|\bRLY3-|\bUE(10|48)-")),
         ("kaçak akım", R(@"KACAK AKIM|\b5S[VM]\d")),
         ("motor koruma", R(@"MOTOR KORUMA|TERMIK SALTER|^TERMIK\b|\b3RV\d{4}|\bGV2ME")),
         ("klemens", R(@"\bKLEMENS")),

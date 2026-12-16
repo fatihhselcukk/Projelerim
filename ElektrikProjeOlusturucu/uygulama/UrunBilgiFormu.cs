@@ -36,6 +36,11 @@ public sealed class UrunBilgiFormu : Form
     DateTime _izlemeBasi;
     readonly HashSet<string> _gorulen = new(StringComparer.OrdinalIgnoreCase);
     bool _okunuyor;
+    // Belgeden kendiliğinden yazılan değerler: kullanıcı değiştirmediyse sonraki belge okumasında yenisiyle değişir
+    // (ör. önce boş web sayfası okunup sonra PDF verilince eski yanlış ad kalmasın).
+    readonly Dictionary<Control, string> _oto = new();
+    string? _otoUclar, _sonMetin;
+    bool _kategoriYaziliyor;
 
     public KatalogUrunu? Sonuc { get; private set; }
 
@@ -154,7 +159,7 @@ public sealed class UrunBilgiFormu : Form
         _durdur.LinkClicked += (_, _) => { IzlemeyiDurdur(); Durum("İzleme durduruldu."); };
         _cn1.Click += (_, _) => Cn1Yaz();
         _izleme.Tick += async (_, _) => await IndirilenleriKontrolEt();
-        _kategori.SelectedIndexChanged += (_, _) => _cn1.Enabled = _kategori.Text == "servo sürücü";
+        _kategori.SelectedIndexChanged += async (_, _) => { _cn1.Enabled = _kategori.Text == "servo sürücü"; if (!_kategoriYaziliyor) await DegeriYenile(); };
         FormClosed += (_, _) => _izleme.Dispose();
 
         // ---- mevcut değerler ----
@@ -199,7 +204,9 @@ public sealed class UrunBilgiFormu : Form
 
         // Daha önce indirilmiş belge varsa onu oku
         var ad = BelgeOkuyucu.GuvenliAd(BelgeAdi());
-        if (Directory.Exists(BelgeOkuyucu.BelgeKlasoru) && Directory.GetFiles(BelgeOkuyucu.BelgeKlasoru, ad + ".*").FirstOrDefault() is { } eski)
+        // önceki denemeden kalan boş web sayfası (JavaScript ile dolan site) belge sayılmaz
+        static bool Bos(string f) => f.EndsWith(".html", StringComparison.OrdinalIgnoreCase) && !BelgeOkuyucu.IcerikVar(BelgeOkuyucu.MetinOku(f, out _));
+        if (Directory.Exists(BelgeOkuyucu.BelgeKlasoru) && Directory.GetFiles(BelgeOkuyucu.BelgeKlasoru, ad + ".*").FirstOrDefault(f => !Bos(f)) is { } eski)
         {
             Durum("Bu ürünün belgesi daha önce indirilmiş, okunuyor…");
             await BelgeyiOku(eski);
@@ -333,13 +340,16 @@ public sealed class UrunBilgiFormu : Form
     {
         Durum("Belge okunuyor: " + Path.GetFileName(dosya) + " …");
         UseWaitCursor = true;
-        string kod = _kod.Text.Trim(), marka = _marka.Text.Trim(), kategori = _kategori.Text;
-        BelgeBilgisi b;
+        // Önceki belgeden kendiliğinden gelmiş kategori / marka yeni belgenin okunmasına yön vermez (yalnız kullanıcının seçtiği verir).
+        bool OncekiOto(Control k) => _oto.TryGetValue(k, out var v) && v == k.Text;
+        string kod = _kod.Text.Trim(), marka = OncekiOto(_marka) ? "" : _marka.Text.Trim(), kategori = OncekiOto(_kategori) ? "" : _kategori.Text;
+        BelgeBilgisi? b;
         try
         {
             b = await Task.Run(() =>
             {
                 var metin = BelgeOkuyucu.MetinOku(dosya, out _);
+                if (!BelgeOkuyucu.IcerikVar(metin)) return null;
                 var k = kod.Length > 0 ? kod : KatalogAktarici.KodTahmin(metin.Length > 3000 ? metin[..3000] : metin);
                 var r = BelgeOkuyucu.Coz(metin, k, marka, kategori);
                 if (kod.Length == 0) r.Teknik.Insert(0, ("Üretici kodu (belgeden)", k));
@@ -352,23 +362,58 @@ public sealed class UrunBilgiFormu : Form
             return;
         }
         finally { UseWaitCursor = false; }
+        if (b is null)
+        {
+            Durum("Belgede okunacak bilgi yok (" + Path.GetFileName(dosya) + "): web sayfası tarayıcıda JavaScript ile doluyor ya da PDF taranmış resim. " +
+                  "Veri sayfası PDF'ini indirip 'PDF seç…' ile verin. Alanlar değiştirilmedi.", true);
+            return;
+        }
 
         _belge.Text = dosya;
+        _sonMetin = b.Metin;
         _metin.Text = b.Metin.Replace("\f", "").Replace("\n", "\r\n");
         if (_kod.Text.Trim().Length == 0 && b.Teknik.FirstOrDefault(t => t.Ad.StartsWith("Üretici kodu")).Deger is { Length: > 0 } kk) _kod.Text = kk;
-        if (_kategori.SelectedIndex < 0 && b.Kategori.Length > 0) _kategori.SelectedItem = b.Kategori;
-        if (_marka.Text.Trim().Length == 0) _marka.Text = b.Marka;
-        if (_deger.Text.Trim().Length == 0) _deger.Text = b.Deger;
-        if (_kutup.Text.Trim().Length == 0) _kutup.Text = b.Kutup;
-        if (_ad.Text.Trim().Length == 0) _ad.Text = b.Ad;
+        // Sipariş numarasıyla arandıysa (SICK 1085344) kod belgedeki tip kodu olur, sipariş no nota yazılır.
+        string kodNotu = "";
+        if (b.Kod.Length > 0 && string.Equals(_kod.Text.Trim(), b.SiparisNo, StringComparison.OrdinalIgnoreCase))
+        {
+            _kod.Text = b.Kod;
+            if (_not.Text.Trim().Length == 0) _not.Text = "Sipariş no " + b.SiparisNo;
+            kodNotu = $" Kod sipariş tablosundan: {b.Kod} (sipariş no {b.SiparisNo} nota yazıldı).";
+        }
+
+        // Boş ya da önceki belgeden kendiliğinden yazılmış alanlar yenisiyle değişir; elle yazılmış farklı değer için sorulur.
+        bool Oto(Control k) => _oto.TryGetValue(k, out var v) && v == k.Text;
+        var alanlar = new (Control K, string Ad, string Yeni)[]
+        {
+            (_kategori, "Kategori", b.Kategori), (_marka, "Marka", b.Marka), (_deger, "Değer", b.Deger), (_kutup, "Kutup", b.Kutup), (_ad, "Ürün adı", b.Ad)
+        };
+        var farkli = alanlar.Where(a => a.Yeni.Length > 0 && a.K.Text.Trim().Length > 0 && !Oto(a.K) && !string.Equals(a.K.Text.Trim(), a.Yeni, StringComparison.OrdinalIgnoreCase)).ToList();
+        bool degistir = farkli.Count > 0 && MessageBox.Show(this,
+            "Belgeden okunan bilgiler dolu alanlardakinden farklı:\n\n" + string.Join("\n", farkli.Select(a => $"{a.Ad}:  {a.K.Text.Trim()}  →  {a.Yeni}")) +
+            "\n\nBelgedekiler yazılsın mı? (Hayır: yalnız boş alanlar doldurulur.)", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
+        foreach (var (k, _, yeni) in alanlar)
+        {
+            if (yeni.Length == 0 || !(k.Text.Trim().Length == 0 || Oto(k) || degistir)) continue;
+            if (k == _kategori)
+            {
+                if (!Katalog.Kategoriler.Contains(yeni)) continue;
+                _kategoriYaziliyor = true;
+                try { _kategori.SelectedItem = yeni; } finally { _kategoriYaziliyor = false; }
+            }
+            else k.Text = yeni;
+            _oto[k] = k.Text;
+        }
 
         _teknik.Rows.Clear();
         foreach (var (a, d) in b.Teknik.Where(t => !t.Ad.StartsWith("Üretici kodu"))) _teknik.Rows.Add(a, d);
         bool uclarDolu = _uclar.Rows.Cast<DataGridViewRow>().Any(r => !r.IsNewRow);
-        if (b.Uclar.Count > 0 && (!uclarDolu || MessageBox.Show(this, $"Belgede {b.Uclar.Count} bağlantı ucu bulundu. Mevcut uç listesi bununla değiştirilsin mi?", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes))
+        if (b.Uclar.Count > 0 && (!uclarDolu || UcImzasi() == _otoUclar
+                                  || MessageBox.Show(this, $"Belgede {b.Uclar.Count} bağlantı ucu bulundu. Mevcut uç listesi bununla değiştirilsin mi?", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes))
         {
             _uclar.Rows.Clear();
             foreach (var (u, a) in b.Uclar) _uclar.Rows.Add(u, a);
+            _otoUclar = UcImzasi();
         }
         if (b.Pinler.Count > 0)
         {
@@ -376,7 +421,23 @@ public sealed class UrunBilgiFormu : Form
             foreach (var (p, a, ac) in b.Pinler) _pinler.Rows.Add(p, a, ac);
         }
         Durum($"Okundu: {b.SayfaSayisi} sayfa · {b.Teknik.Count} teknik bilgi · {b.Uclar.Count} uç" + (b.Pinler.Count > 0 ? $" · {b.Pinler.Count} pin" : "")
-              + ". Boş alanlar dolduruldu; kontrol edip Kaydet'e basın.");
+              + "." + kodNotu + " Kontrol edip Kaydet'e basın.");
+    }
+
+    string UcImzasi() => string.Join("|", _uclar.Rows.Cast<DataGridViewRow>().Where(r => !r.IsNewRow)
+        .Select(r => Convert.ToString(r.Cells[0].Value) + "=" + Convert.ToString(r.Cells[1].Value)));
+
+    // Kategori elle değiştirilince değer (listede ilk) yeni kategoriye göre belgeden yeniden çıkarılır (elle yazılmış değere dokunulmaz):
+    // ör. kategori 'sensör' iken okunan "120 mA", 'güvenlik rölesi' seçilince model kodu olur.
+    async Task DegeriYenile()
+    {
+        if (_sonMetin is null || _kategori.Text.Length == 0) return;
+        if (_deger.Text.Trim().Length > 0 && !(_oto.TryGetValue(_deger, out var v) && v == _deger.Text)) return;
+        string metin = _sonMetin, kod = _kod.Text.Trim(), marka = _marka.Text.Trim(), kategori = _kategori.Text;
+        var yeni = await Task.Run(() => BelgeOkuyucu.Coz(metin, kod, marka, kategori).Deger);
+        if (_kategori.Text != kategori) return;
+        _deger.Text = yeni;
+        _oto[_deger] = yeni;
     }
 
     async Task MetniGoster(string dosya)

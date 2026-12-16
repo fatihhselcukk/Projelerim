@@ -13,6 +13,8 @@ namespace ElektrikProjeOlusturucu;
 public sealed class BelgeBilgisi
 {
     public string Kategori = "", Deger = "", Kutup = "", Marka = "", Ad = "";
+    /// <summary>Sipariş numarasıyla (ör. SICK 1085344) okununca belgenin sipariş tablosundaki tip kodu (RLY3-OSSD200); yoksa "".</summary>
+    public string Kod = "", SiparisNo = "";
     public List<(string Ad, string Deger)> Teknik { get; } = new();
     public List<(string Uc, string Aciklama)> Uclar { get; } = new();
     /// <summary>Konnektör pinleri (ör. servo CN1): pin, ad, aciklama.</summary>
@@ -54,6 +56,12 @@ public static class BelgeOkuyucu
         return uzanti is ".htm" or ".html" || ham.Contains("<html", StringComparison.OrdinalIgnoreCase) ? HtmlMetni(ham) : ham;
     }
 
+    /// <summary>
+    /// Belge metninde ürün bilgisi var mı. İçeriği tarayıcıda JavaScript ile dolan sitelerden (ör. sick.com) program indirince
+    /// yalnız sayfa başlığı gelir ("SICK | Sensor Intelligence"); bu ürün adı / kategori diye okunmamalı.
+    /// </summary>
+    public static bool IcerikVar(string metin) => Regex.Replace(Regex.Replace(metin, @"\f\[sayfa \d+\]", " "), @"\s+", " ").Trim().Length >= 200;
+
     public static string HtmlMetni(string html)
     {
         var s = Regex.Replace(html, @"<(script|style|noscript)[^>]*>.*?</\1>", " ", RegexOptions.Singleline | RegexOptions.IgnoreCase);
@@ -69,13 +77,20 @@ public static class BelgeOkuyucu
     static Regex R(string p) => new(p, RO);
     const string Sayi = @"\d+(?:[.,]\d+)?";
 
-    static readonly Regex Akim = R(@"(?:rated (?:operational |uninterrupted |thermal )?current|nominal current|rated current\s*I[nu]?|bemessungs(?:betriebs)?strom|nennstrom|anma ak[ıi]m[ıi]|output current)[^\d\n]{0,40}?(" + Sayi + @")\s*(m?A)\b");
+    // Ad ile sayı arasında ≤ ≥ &lt; &gt; varsa sınır değerdir, anma değeri değil: "Output current (PNP) ≤ 120 mA", "Output voltage HIGH ≥ Vs – 3 V".
+    static readonly Regex Akim = R(@"(?:rated (?:operational |uninterrupted |thermal )?current|nominal current|rated current\s*I[nu]?|bemessungs(?:betriebs)?strom|nennstrom|anma ak[ıi]m[ıi]|output current)[^\d\n≤≥<>]{0,40}?(" + Sayi + @")\s*(m?A)\b");
+    // Röle / güvenlik rölesi kontak akımı; aralıkta üst değer: "Switching current 10 mA ... 6 A" → 6 A
+    static readonly Regex KontakAkimi = R(@"(?:switching current|contact current|rated contact current|max(?:imum)? switching current|schaltstrom|kontak ak[ıi]m[ıi])[^\d\n≤≥<>]{0,30}?(?:" + Sayi + @"\s*m?A\s*(?:\.\.\.|…|–|-|to|bis)\s*)?(" + Sayi + @")\s*(m?A)\b");
+    // Ölçü: "Dimensions (W x H x D) 18 mm x 124.6 mm x 85.5 mm"; harf sırası verilmişse ona göre
+    static readonly Regex Olcu = R(@"(?:dimensions?|abmessungen|ma(?:ß|ss)e|boyutlar|ölçüler)\s*(\((?:[WHDBTL]\s*[x×]\s*){2}[WHDBTL]\))?[^\d\n]{0,15}?(" + Sayi + @")\s*(?:mm)?\s*[x×]\s*(" + Sayi + @")\s*(?:mm)?\s*[x×]\s*(" + Sayi + @")\s*mm\b");
+    // Güvenlik rölesinin güvenli kontakları: "2 enabling current paths (safe)", "3 safety contacts"
+    static readonly Regex GuvenliKontak = R(@"\b(\d)\s*(?:x\s*)?(?:enabling current paths?|enabling paths?|safety contacts?|safe(?:ty)? N/?O contacts?|sicherheitskontakte|freigabestrompfade?|güvenlik kontak)");
     static readonly Regex Karakteristik = R(@"(?:tripping characteristic|trip(?:ping)? curve|characteristic|auslösecharakteristik|açma karakteristi[ğg]i|karakteristik)\W{0,25}\b([BCDKZ])\b");
     static readonly Regex Karakteristik2 = R(@"\b([BCDKZ])\s?-?\s?(?:characteristic|curve|karakteristik)");
     static readonly Regex Kutup = R(@"(?:number of poles|no\. of poles|poles|polzahl|kutup say[ıi]s[ıi])\D{0,25}?\b([1-4])\b");
     static readonly Regex Kutup2 = R(@"\b([1-4])\s?-?\s?(?:pole|polig|kutuplu)\b|\b([1-4])P(\+N)?\b");
     static readonly Regex Besleme = R(@"(?:rated control supply voltage|control supply voltage|coil voltage|rated coil voltage|supply voltage|operating voltage|input voltage|rated voltage|steuerspeisespannung|spulenspannung|betriebsspannung|besleme gerilimi|bobin gerilimi|çalışma gerilimi)[^\d\n]{0,60}?(" + Sayi + @"(?:\s*(?:\.\.\.|…|-|/)\s*" + Sayi + @")?)\s*V\s*(AC|DC|AC/DC)?");
-    static readonly Regex CikisGerilim = R(@"(?:output voltage|dc voltage|rated output voltage|ausgangsspannung|çıkış gerilimi)[^\d\n]{0,30}?(" + Sayi + @")\s*V\b");
+    static readonly Regex CikisGerilim = R(@"(?:output voltage|dc voltage|rated output voltage|ausgangsspannung|çıkış gerilimi)[^\d\n≤≥<>]{0,30}?(" + Sayi + @")\s*V\b");
     static readonly Regex Guc = R(@"(?:rated (?:output )?power|output power|motor power|power rating|rated motor output|bemessungsleistung|leistung|nominal güç|g[üu]ç)[^\d\n]{0,40}?(" + Sayi + @")\s*(kW|W)\b");
     static readonly Regex AyarAraligi = R(@"(?:setting range|adjustable range|current setting|adjustment range|einstellbereich|ayar aral[ıi][ğg][ıi])[^\d\n]{0,50}?(" + Sayi + @")\s*(?:\.\.\.|…|-|to|bis)\s*(" + Sayi + @")\s*A\b");
     static readonly Regex Kesme = R(@"(?:breaking capacity|short-circuit breaking|I\s?cu|I\s?cn|schaltvermögen|kesme kapasitesi)[^\d\n]{0,30}?(" + Sayi + @")\s*kA\b");
@@ -123,6 +138,9 @@ public static class BelgeOkuyucu
         var duz = Regex.Replace(metin, @"[ \t ]+", " ");
         var bas = duz.Length > 4000 ? duz[..4000] : duz;
 
+        // Sipariş numarasıyla arandıysa (SICK 1085344) sipariş tablosundaki tip kodu (RLY3-OSSD200) ürün kodu olur.
+        if (TipKodu(duz, kod) is { } tip) { b.Kod = tip; b.SiparisNo = kod.Trim(); kod = tip; }
+
         // Ürün adı: kodun geçtiği satırın devamı ya da sonraki anlamlı satır; yoksa ilk anlamlı satır.
         b.Ad = AdBul(duz, kod);
 
@@ -156,8 +174,18 @@ public static class BelgeOkuyucu
         var kacak = Ilk(KacakAkim, m => m.Groups[1].Value + " mA");
         var ip = Ilk(Ip, m => "IP" + m.Groups[1].Value);
         var kontaklar = string.Join(" + ", Kontak.Matches(bas).Select(m => m.Groups[1].Value + " " + KontakAdi(m.Groups[2].Value)).Distinct().Take(3));
+        var guvenliKontak = Ilk(GuvenliKontak, m => m.Groups[1].Value + " NO (güvenlik)");
+        if (guvenliKontak != null && !kontaklar.Contains("NO")) kontaklar = kontaklar.Length > 0 ? guvenliKontak + " + " + kontaklar : guvenliKontak;
+        var kontakAkim = Ilk(KontakAkimi, m => Sayiyaz(m.Groups[1].Value) + " " + m.Groups[2].Value);
+        var olcu = Ilk(Olcu, OlcuYaz);
+        bool roleTuru = b.Kategori is "güvenlik rölesi" or "röle" or "kontaktör";
+        // Karakteristik (B / C / D) yalnız sigorta ve kaçak akımda anlamlı: güvenlik rölesi kılavuzundaki "B" gibi harfler alınmaz.
+        if (b.Kategori.Length > 0 && b.Kategori is not ("sigorta" or "kaçak akım" or "motor koruma")) kar = null;
+        // Çıkış gerilimi güç kaynağı / trafo / sürücü bilgisidir; röledeki diyagnostik çıkış seviyesi değil.
+        if (roleTuru) cikis = null;
 
         Ekle("Anma akımı", akim);
+        if (roleTuru) Ekle("Kontak akımı", kontakAkim);
         Ekle("Karakteristik", kar);
         Ekle("Kutup sayısı", kutup);
         Ekle("Besleme / bobin gerilimi", besleme);
@@ -168,6 +196,8 @@ public static class BelgeOkuyucu
         Ekle("Kaçak akım", kacak);
         Ekle("Kontaklar", kontaklar);
         Ekle("Koruma sınıfı", ip);
+        Ekle("Ölçü (G×Y×D)", olcu);
+        if (b.SiparisNo.Length > 0) Ekle("Sipariş no", b.SiparisNo);
 
         // Katalogdaki "değer" sütunu kategoriye göre
         b.Deger = b.Kategori switch
@@ -178,7 +208,9 @@ public static class BelgeOkuyucu
             "kontaktör" => guc ?? akim ?? "",
             "güç kaynağı" => string.Join(" ", new[] { cikis, akim }.Where(x => x != null)) is { Length: > 0 } g ? g : guc ?? "",
             "servo sürücü" or "servo motor" or "invertör" or "fan" => guc ?? akim ?? "",
-            "röle" or "güvenlik rölesi" or "lamba" or "valf" => besleme ?? "",
+            // güvenlik rölesinde katalogdaki değer modeldir (PNOZ X2.8P, CS AR-05V024, RLY3-OSSD200)
+            "güvenlik rölesi" => KodBenzeri.IsMatch(kod.Trim().Replace(" ", "")) ? kod.Trim() : besleme ?? "",
+            "röle" or "lamba" or "valf" => besleme ?? "",
             "ana şalter" => akim ?? "",
             _ => akim ?? guc ?? ""
         };
@@ -197,6 +229,37 @@ public static class BelgeOkuyucu
     }
 
     static string Sayiyaz(string s) => s.Replace('.', ',');
+
+    // Sipariş tablosu satırı "RLY3-OSSD200 1085344": kod yalnız rakamsa (sipariş no) yanındaki harf + rakamlı kod tip kodudur.
+    static readonly Regex KodBenzeri = new(@"^(?=[^\s]*[A-Za-z])(?=[^\s]*\d)[A-Za-z0-9][A-Za-z0-9\-./]{3,}$", RegexOptions.CultureInvariant);
+
+    static string? TipKodu(string duz, string kod)
+    {
+        var k = kod.Trim();
+        if (!Regex.IsMatch(k, @"^\d{5,10}$")) return null;
+        foreach (var satir in duz.Split('\n'))
+        {
+            var t = satir.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (t.Length != 2 || !t.Contains(k)) continue;
+            var diger = t[0] == k ? t[1] : t[0];
+            if (KodBenzeri.IsMatch(diger) && !Regex.IsMatch(diger, @"^(www\.|http)", RO)) return diger;
+        }
+        return null;
+    }
+
+    // "(W x H x D) 18 x 124.6 x 85.5" → "18 × 124,6 × 85,5" (genişlik × yükseklik × derinlik; harf sırası verilmişse ona göre dizilir)
+    static string OlcuYaz(Match m)
+    {
+        var v = new[] { m.Groups[2].Value, m.Groups[3].Value, m.Groups[4].Value }.Select(Sayiyaz).ToArray();
+        var harf = Regex.Matches(m.Groups[1].Value.ToUpperInvariant(), "[WHDBTL]").Select(x => x.Value).ToArray();
+        if (harf.Length == 3)
+        {
+            int Sira(params string[] h) => Array.FindIndex(harf, x => h.Contains(x));
+            int g = Sira("W", "B"), y = Sira("H"), d = Sira("D", "T", "L");
+            if (g >= 0 && y >= 0 && d >= 0 && new[] { g, y, d }.Distinct().Count() == 3) v = new[] { v[g], v[y], v[d] };
+        }
+        return string.Join(" × ", v);
+    }
 
     // Seri tablosu: "HDR-30-5 HDR-30-12 HDR-30-15 HDR-30-24 MODEL" satırında kodun sırası bulunur; ardından gelen ve aynı sayıda
     // değer taşıyan "5V 12V 15V 24V", "3A 2A 2A 1.5A", "15W 24W 30W 36W" satırlarından o sıradaki değer alınır.
@@ -247,8 +310,10 @@ public static class BelgeOkuyucu
         // Anlamlı ad: rakamsız en az 'kelime' sözcük (kod listesi / tablo başlığı / dosya adı satırı değil)
         bool Anlamli(string s, int kelime) => s.Length is >= 12 and <= 160
             && Regex.Matches(s, @"(?<![\w\-])[A-Za-zÇĞİÖŞÜçğıöşü]{3,}(?![\w\-])").Count >= kelime
-            && !Regex.IsMatch(s, @"^(page|seite|sayfa|data ?sheet|datenblatt|file name|www\.|http|copyright|©|subject to|\d+\s*/\s*\d+$)", RO);
-        string Cikar(string s, string parca) => Regex.Replace(s, Regex.Escape(parca) + @"\w*", "", RO).Replace("  ", " ").Trim(' ', '-', ':', '|', ',');
+            && !Regex.IsMatch(s, @"^(page|seite|sayfa|data ?sheet|datenblatt|file name|www\.|http|copyright|©|subject to|\d+\s*/\s*\d+$)", RO)
+            // adres içeren satır ("Further device versions … at www.sick.com/ReLy"), web sayfası başlığı ("SICK | Sensor Intelligence"), kalıp yazılar ad değildir
+            && !Regex.IsMatch(s, @"www\.|https?://|\.(?:com|de|net|org)\b|\s\|\s|illustration may differ|subject to change|ordering information|further (?:device|information)", RO);
+        string Cikar(string s, string parca) => SatirAdi(Regex.Replace(s, Regex.Escape(parca) + @"\w*", "", RO).Replace("  ", " ").Trim(' ', '-', ':', '|', ','));
         if (kod.Length > 2)
         {
             var nk = Norm(kod);
@@ -259,7 +324,7 @@ public static class BelgeOkuyucu
                 var kalan = Cikar(satirlar[i], kod);
                 if (Anlamli(kalan, 2)) return Kisalt(kalan);
                 for (int j = i + 1; j < Math.Min(satirlar.Count, i + 3); j++)
-                    if (Anlamli(satirlar[j], 3)) return Kisalt(satirlar[j]);
+                    if (Anlamli(satirlar[j], 3)) return Kisalt(SatirAdi(satirlar[j]));
             }
             // 2) seri adının geçtiği satır (ör. "30W Ultra Slim Step Shape DIN Rail HDR-30 series")
             int tire = kod.LastIndexOf('-');
@@ -270,7 +335,16 @@ public static class BelgeOkuyucu
                     if (s.Contains(seri, StringComparison.OrdinalIgnoreCase) && Cikar(s, seri) is var k2 && Anlamli(k2, 3)) return Kisalt(k2);
             }
         }
-        return Kisalt(satirlar.Take(60).FirstOrDefault(s => Anlamli(s, 3)) ?? "");
+        return Kisalt(SatirAdi(satirlar.Take(60).FirstOrDefault(s => Anlamli(s, 3)) ?? ""));
+    }
+
+    // Tamamı büyük harf başlık ("SAFETY RELAYS") → "Safety relays"; rakamlı kodlar olduğu gibi kalır.
+    static string SatirAdi(string s)
+    {
+        if (s.Any(char.IsLower) || s.Count(char.IsLetter) < 4) return s;
+        var en = CultureInfo.InvariantCulture.TextInfo;
+        var k = string.Join(" ", s.Split(' ').Select(w => w.Any(char.IsDigit) ? w : en.ToLower(w)));
+        return k.Length > 0 ? char.ToUpperInvariant(k[0]) + k[1..] : k;
     }
 
     static string Norm(string s) => Regex.Replace(s.ToUpperInvariant(), @"[\s\-./]", "");
@@ -290,12 +364,74 @@ public static class BelgeOkuyucu
     };
     static readonly Regex KontakCifti = R(@"\b([1-9])([1-4])\s?[-/–]\s?\1([1-4])(?:\s?[-/–]\s?\1([1-4]))?\b");
 
+    // Bağlantı şemasındaki uç etiketi satırları ("A1 S1", "Y1 I1 23 13", "Y2 I2 24 14A2"): satırdaki her parça uç adı.
+    // K1 / F1 / Q1 gibi dış cihaz BMK'ları uç sayılmaz; kontak numaraları (13, 14 …) çift olarak (13-14) alınır.
+    static readonly Regex UcEtiketi = new(@"^(?:A[1-3]|B[12]|S\d{1,2}|Y\d{1,2}|I\d{1,2}|R\d|X\d{1,2}|T\d{1,2}|[1-9][1-8])$", RegexOptions.CultureInvariant);
+    static readonly Regex HarfliUc = new(@"^[A-Z]", RegexOptions.CultureInvariant);
+
+    static List<string> SemaUclari(string duz)
+    {
+        var satirlar = duz.Split('\n')
+            .Select(s => Regex.Replace(s.Trim(), @"(?<=\b\d{2})(?=[A-Z]\d{1,2}\b)", " ")   // "14A2" → "14 A2"
+                .Split(' ', StringSplitOptions.RemoveEmptyEntries)).ToList();
+        bool Etiket(string[] t) => t.Length > 0 && t.All(x => UcEtiketi.IsMatch(x)) && t.Any(x => HarfliUc.IsMatch(x));
+        var cok = satirlar.Select(t => t.Length >= 2 && Etiket(t)).ToArray();
+        var uclar = new List<string>();
+        for (int i = 0; i < satirlar.Count; i++)
+        {
+            var t = satirlar[i];
+            bool al = cok[i] || (t.Length == 1 && Etiket(t) && ((i > 0 && cok[i - 1]) || (i + 1 < cok.Length && cok[i + 1])));
+            if (al) foreach (var u in t) if (!uclar.Contains(u)) uclar.Add(u);
+        }
+        // S11 / S12 … uçları olan cihazda (Pilz PNOZ) tek haneli S1, S2 şemadaki dış butonlardır (acil stop, reset), uç değildir.
+        if (Regex.IsMatch(duz, @"\bS[1-5][1-4]\b")) uclar.RemoveAll(u => Regex.IsMatch(u, @"^S\d$"));
+        return uclar;
+    }
+
+    // Uç açıklaması: önce IEC / EN 50005 kuralı, yoksa belgedeki işlev yazısına göre (SICK ReLy: I1/I2 güvenlik girişi, S1 test darbesi, R1 reset / EDM, Y diyagnostik çıkış).
+    static string UcAciklamasi(string uc, string duz, string kural)
+    {
+        bool Var(string p) => Regex.IsMatch(duz, p, RO);
+        if (Regex.IsMatch(uc, @"^Y\d+$") && Var(@"diagnostic outputs?|diagnoseausg")) return "Diyagnostik çıkışı (güvenli değil)";
+        if (kural.Length > 0) return kural;
+        if (Regex.IsMatch(uc, @"^I\d+$")) return Var(@"safety inputs?|sicherheitseing") ? "Güvenlik girişi " + uc : "Giriş " + uc;
+        if (Regex.IsMatch(uc, @"^R\d$")) return Var(@"\breset\b") ? (Var(@"external device monitoring|\bEDM\b") ? "Reset / EDM (geri besleme) girişi" : "Reset girişi") : "Giriş " + uc;
+        if (Regex.IsMatch(uc, @"^S\d$")) return Var(@"test pulse outputs?|taktausg") ? "Test darbe çıkışı" : "Start / reset";
+        return "Bağlantı ucu";
+    }
+
     static void UclariBul(string duz, BelgeBilgisi b)
     {
         var bulunan = new List<(string Uc, string Aciklama)>();
+        string Kural(string uc) => UcKurallari.Where(k => k.Re.IsMatch(uc)).Select(k => k.Aciklama).FirstOrDefault() ?? "";
+        // L+ / L− / +V / −V ve OSSD yalnız onları taşıyan cihazlarda uçtur; röle kılavuzunda bağlantı örneğindeki besleme hattı,
+        // ölçü resmi başlığındaki model adları (OSSD1, OSSD2) uç değildir.
+        bool Uygun(string aciklama) => aciklama switch
+        {
+            "DC besleme +" or "DC besleme −" or "DC çıkış +" or "DC çıkış −" or "DC OK çıkışı" =>
+                b.Kategori is "" or "güç kaynağı" or "PLC" or "PLC modülü" or "servo sürücü" or "invertör" or "trafo",
+            "Güvenlik çıkışı OSSD1" or "Güvenlik çıkışı OSSD2" => b.Kategori is "" or "bariyer" or "kapı switchi" or "sensör" or "acil stop",
+            _ => true
+        };
+        // 1) bağlantı şemasının uç etiketleri ve kontak çiftleri
+        var sema = SemaUclari(duz);
+        foreach (var u in sema.Where(u => HarfliUc.IsMatch(u)))
+            bulunan.Add((u, UcAciklamasi(u, duz, Kural(u))));
+        var sayilar = sema.Where(u => !HarfliUc.IsMatch(u)).ToHashSet();
+        foreach (var onlar in sayilar.Select(u => u[0]).Distinct().OrderBy(c => c))
+        {
+            bool V(char c) => sayilar.Contains($"{onlar}{c}");
+            if (V('1') && V('2') && V('4')) bulunan.Add(($"{onlar}1-{onlar}2-{onlar}4", "CO kontak (ortak / NC / NO)"));
+            else if (V('3') && V('4')) bulunan.Add(($"{onlar}3-{onlar}4", "NO kontak"));
+            else if (V('1') && V('2')) bulunan.Add(($"{onlar}1-{onlar}2", "NC kontak"));
+        }
+        // 2) metindeki bilinen uç adları
         foreach (var (re, ac) in UcKurallari)
+        {
+            if (!Uygun(ac)) continue;
             foreach (var u in re.Matches(duz).Select(m => m.Value.Replace(" ", "").ToUpperInvariant()).Distinct().OrderBy(x => x, StringComparer.Ordinal))
-                if (!bulunan.Any(x => x.Uc == u)) bulunan.Add((u, ac));
+                if (!bulunan.Any(x => x.Uc == u)) bulunan.Add((u, UcAciklamasi(u, duz, ac)));
+        }
         // Yardımcı / çıkış kontakları: 13-14 (NO), 21-22 (NC), 11-12-14 (CO)
         foreach (Match m in KontakCifti.Matches(duz))
         {
@@ -307,7 +443,15 @@ public static class BelgeOkuyucu
             if (!bulunan.Any(x => x.Uc == ad)) bulunan.Add((ad, tur));
             if (bulunan.Count > 40) break;
         }
-        b.Uclar.AddRange(bulunan.Take(40));
+        // Sıra: besleme (A, B), girişler (S, I, R), durum (Y), diğer harfli uçlar, kontaklar; aynı harfte numaraya göre
+        static int Grup(string u) => u switch
+        {
+            _ when Regex.IsMatch(u, @"^A\d") => 0, _ when Regex.IsMatch(u, @"^B\d") => 1, _ when Regex.IsMatch(u, @"^S\d") => 2,
+            _ when Regex.IsMatch(u, @"^I\d") => 3, _ when Regex.IsMatch(u, @"^R\d") => 4, _ when Regex.IsMatch(u, @"^Y\d") => 5,
+            _ when char.IsDigit(u[0]) => 7, _ => 6
+        };
+        static int No(string u) => Regex.Match(u, @"\d+") is { Success: true } m ? int.Parse(m.Value) : 0;
+        b.Uclar.AddRange(bulunan.Take(40).OrderBy(x => Grup(x.Uc)).ThenBy(x => Grup(x.Uc) is 6 or 7 ? 0 : No(x.Uc)));
     }
 
     // Konnektör pin tablosu (ör. "41  /PULSE  Darbe girişi"): yalnız "CN1" vb. geçen sayfalarda, satır başı pin numarası + büyük harfli sinyal adı.
@@ -383,6 +527,8 @@ public static class BelgeOkuyucu
         bool pdf = veri.Length > 5 && Encoding.ASCII.GetString(veri, 0, 5) == "%PDF-";
         var tur = yanit.Content.Headers.ContentType?.MediaType ?? "";
         if (!pdf && !tur.Contains("html")) throw new InvalidOperationException("İndirilen dosya PDF ya da web sayfası değil (" + tur + ").");
+        if (!pdf && !IcerikVar(HtmlMetni(Encoding.UTF8.GetString(veri))))
+            throw new InvalidOperationException("Sayfa boş geldi: site içeriğini tarayıcıda JavaScript ile yüklüyor, program okuyamıyor. Veri sayfası PDF'ini tarayıcıdan indirin.");
         Directory.CreateDirectory(BelgeKlasoru);
         var yol = Path.Combine(BelgeKlasoru, GuvenliAd(dosyaAdi) + (pdf ? ".pdf" : ".html"));
         await File.WriteAllBytesAsync(yol, veri, ct);
