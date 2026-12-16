@@ -13,6 +13,7 @@ Commit geçmişini görmek için (repo kökünden): `git log --all --author=fase
 
 En yeni en üstte. Her satır: tarih — ne yapıldı — doğrulama/kanıt — açık kalan.
 
+- 2026-12-16 — Elektrik proje oluşturucu: Delta AS PLC modülleri (tür, X1.0 adres, CPU ilk satır, araya eklemede adres kayması), şemada modül BMK'si, içerik paneli kayması (4088046) — süreç içi test geçti, 3 projede üretim başarılı — açık: arayüzde kullanıcı denemesi.
 - 2026-12-16 — Elektrik proje oluşturucu: pano yerleşimi (montaj plakası PDF + DXF, pano görseli PDF + PNG, kapak PNG + DXF; "Pano yerleşimi" bölümü, otomatik yerleşim) (426530c) — örnek, ST250 ve boş projede üretim başarılı, DXF doğrulandı, süreç içi test geçti — açık: arayüzde kullanıcı denemesi.
 - **2026-12-15** — `ElektrikProjeOlusturucu`: kapı switchi saha klemensi (şemada -X7:5 / -X7:6), ürün seçilen BMK korunur, liste kapanınca program arkaya düşmesin (92c3d9d). — derleme 0/0; testler ve PDF sayfası kontrol edildi.
 - **2026-12-15** — `ElektrikProjeOlusturucu`: güvenlik saha klemensi (-X7 sıradaki 2 numara), yer (+MAK) kendiliğinden; tablolara "Boşları doldur" düğmesi (fc23a7e). — derleme 0/0; program içi test geçti.
