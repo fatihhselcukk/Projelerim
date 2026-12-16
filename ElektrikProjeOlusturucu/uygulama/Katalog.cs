@@ -499,12 +499,23 @@ public static class KatalogAktarici
     static readonly CultureInfo Tr = CultureInfo.GetCultureInfo("tr-TR");
 
     /// <summary>
-    /// Delta DVP model kodundan giriş / çıkış sayısı: DVP16SP11T → "8 DI / 8 DO", DVP16SP11R → "8 DI / 8 DO röle",
-    /// DVP08SM11N → "8 DI", DVP16SN11T → "16 DO", DVP28SV11T → "CPU 16 DI / 12 DO". Tanınmayan kod → "".
+    /// Delta model kodundan giriş / çıkış sayısı (kod metnin içinde de olabilir, ör. "Delta AS228P-A"). Tanınmayan kod → "".
+    /// DVP: DVP16SP11T → "8 DI / 8 DO", DVP16SP11R → "8 DI / 8 DO röle", DVP08SM11N → "8 DI", DVP16SN11T → "16 DO", DVP28SV11T → "CPU 16 DI / 12 DO".
+    /// AS: AS228P-A → "CPU 16 DI / 12 DO", AS332T-A → "CPU 16 DI / 16 DO", AS16AP11P-A → "8 DI / 8 DO", AS16AM10N-A → "16 DI", AS16AN01T-A → "16 DO".
     /// </summary>
     public static string PlcNoktalari(string kod)
     {
-        var m = Regex.Match(kod.Trim().ToUpperInvariant(), @"^DVP(\d\d)(SP|SM|SN|SV|SS2|SA2|SE|SX2)\d*([RT])?");
+        var k = kod.Trim().ToUpperInvariant();
+        var a = Regex.Match(k, @"(?<![A-Z0-9])AS(\d\d)A([MNP])\d\d([NTPR])?");
+        if (a.Success)
+        {
+            int an = int.Parse(a.Groups[1].Value);
+            string ar = a.Groups[3].Value == "R" ? " röle" : "";
+            return a.Groups[2].Value switch { "M" => $"{an} DI", "N" => $"{an} DO{ar}", _ => $"{an / 2} DI / {an / 2} DO{ar}" };
+        }
+        var c = Regex.Match(k, @"(?<![A-Z0-9])AS(228|332)([TPR])");
+        if (c.Success) return (c.Groups[1].Value == "228" ? "CPU 16 DI / 12 DO" : "CPU 16 DI / 16 DO") + (c.Groups[2].Value == "R" ? " röle" : "");
+        var m = Regex.Match(k, @"(?<![A-Z0-9])DVP(\d\d)(SP|SM|SN|SV|SS2|SA2|SE|SX2)\d*([RT])?");
         if (!m.Success) return "";
         int n = int.Parse(m.Groups[1].Value);
         string role = m.Groups[3].Value == "R" ? " röle" : "";

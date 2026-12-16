@@ -316,7 +316,8 @@ plan('notlar', 'bilgi', SAYFA3, '', '', () => {
 // ---------- Donanım: PLC, genişleme modülleri, operatör paneli ----------
 const MODS = arr(PLC.moduller).filter(m => m && (m.bmk || m.model));
 const HMI = str(PLC.hmiModel) ? { bmk: str(PLC.hmiBmk) || '-A2', model: str(PLC.hmiModel), baglanti: str(PLC.hmiBaglanti), not: str(PLC.hmiNot) } : null;
-function adrNum(a) { const m = str(a).match(/(\d+(?:\.\d+)?)/); return m ? parseFloat(m[1]) : NaN; }
+// kelime.bit ayrı sayılır: X0.8 < X0.15 < X1.0 (ondalık sayı gibi okunsaydı X0.8 > X0.15 olurdu)
+function adrNum(a) { const m = str(a).match(/(\d+)(?:\.(\d+))?/); return m ? (m[2] !== undefined ? +m[1] * 1000 + +m[2] : +m[1]) : NaN; }
 function adrPre(a) { return str(a).trim().replace(/[\d.\s].*$/, '').toUpperCase(); }
 // adres bir aralıkta mı: "X0-X17", "X20-X27, X30-X37", "I0.0-I1.7"
 function inRange(adr, rng) {
@@ -328,6 +329,8 @@ function inRange(adr, rng) {
   });
 }
 function modOf(adr, kind) { return MODS.find(m => inRange(adr, kind === 'giris' ? m.giris : m.cikis)); }
+// adresin bulunduğu modülün BMK'si (modül tablosu yoksa / adres hiçbir aralıkta değilse PLC BMK)
+function adrBmk(adr, kind) { return (modOf(adr, kind) || {}).bmk || PLCB; }
 function modLabel(items, kind) {
   const ms = [];
   items.forEach(io => { const m = modOf(io.adr, kind); if (m && !ms.includes(m)) ms.push(m); });
@@ -764,7 +767,7 @@ function plcInText(adr, xx) {
   const i = IN.findIndex(io => io.adr === adr);
   if (i < 0) return { i, t: '' };
   const p = inPos(i);
-  return { i, t: PLCB + ' ' + adr + '  ' + str(IN[i].sembol) + '  ' + xr(p.p, p.x) };
+  return { i, t: adrBmk(adr, 'giris') + ' ' + adr + '  ' + str(IN[i].sembol) + '  ' + xr(p.p, p.x) };
 }
 function roleAcil(g, o) {
   let s = '';
@@ -913,7 +916,7 @@ function sahaKapi(g, o) {
 
 // ---------- PLC girişleri (sayfa başına 16) ----------
 if (IN.length) chunk(IN, 16).forEach((items, k) => plan('giris', 'sema', 'PLC girişleri ' + items[0].adr + ' … ' + items[items.length - 1].adr,
-  PLCB + ' ' + PLCM + ' · klemens ' + PLS + (CIFT ? ' üst kat (tek numaralar)' : ''), '+PANO', () => girisPage(items, k * 16), PLCB + ' ' + PLCM));
+  modLabel(items, 'giris') + ' · klemens ' + PLS + (CIFT ? ' üst kat (tek numaralar)' : ''), '+PANO', () => girisPage(items, k * 16), modLabel(items, 'giris')));
 function girisPage(items, off) {
   let s = '';
   const yP = 28, bx = 26, by = 150, bh = 22;
@@ -964,8 +967,8 @@ function girisPage(items, off) {
 
 // ---------- PLC çıkışları (sayfa başına 12) ----------
 if (OUT.length) chunk(OUT, 12).forEach((items, k) => plan('cikis', 'sema', 'PLC çıkışları ' + items[0].adr + ' … ' + items[items.length - 1].adr,
-  PLCB + ' ' + PLCM + ' · ortaklar ' + (str(PLC.cikisOrtaklar) || '—') + ' · klemens ' + PLS + (CIFT ? ' alt kat (çift numaralar)' : ''), '+PANO', () => cikisPage(items, k * 12),
-  PLCB + ' ' + PLCM + ', ' + Array.from(new Set(items.filter(o => o.cihaz).map(o => o.cihaz))).slice(0, 6).join(', ')));
+  modLabel(items, 'cikis') + ' · ortaklar ' + (str(PLC.cikisOrtaklar) || '—') + ' · klemens ' + PLS + (CIFT ? ' alt kat (çift numaralar)' : ''), '+PANO', () => cikisPage(items, k * 12),
+  modLabel(items, 'cikis') + ', ' + Array.from(new Set(items.filter(o => o.cihaz).map(o => o.cihaz))).slice(0, 6).join(', ')));
 function cikisPage(items, off) {
   let s = '';
   const by = 30, bh = 22, y0 = 200;
@@ -1231,10 +1234,10 @@ function klemensRows() {
   });
   if (IN.length || OUT.length) {
     right.push({ __group: PLS + '  PLC G/Ç' + (ac(PLS) ? ' · ' + ac(PLS) : '') + (CIFT ? ' (üst kat tek no giriş, alt kat çift no çıkış)' : '') });
-    const inRow = (io, i) => ({ seri: PLS, no: klIn(i), kat: CIFT ? 'üst' : '', tel: io.tel, sig: io.adr, ic: PLCB + ' ' + io.adr, dis: io.cihaz ? io.cihaz + '  ' + str(io.aciklama) : 'yedek' });
+    const inRow = (io, i) => ({ seri: PLS, no: klIn(i), kat: CIFT ? 'üst' : '', tel: io.tel, sig: io.adr, ic: adrBmk(io.adr, 'giris') + ' ' + io.adr, dis: io.cihaz ? io.cihaz + '  ' + str(io.aciklama) : 'yedek' });
     const outRow = (o, i) => o.tur === 'role'
       ? { seri: PLS, no: klOut(i), kat: CIFT ? 'alt' : '', sig: '—', ic: '', dis: 'boş (' + o.adr + ' → ' + o.cihaz + ' bobini pano içinde bağlı)', bos: true }
-      : { seri: PLS, no: klOut(i), kat: CIFT ? 'alt' : '', tel: o.tel, sig: o.adr, ic: PLCB + ' ' + o.adr, dis: o.cihaz ? o.cihaz + '  ' + str(o.aciklama) : 'yedek' };
+      : { seri: PLS, no: klOut(i), kat: CIFT ? 'alt' : '', tel: o.tel, sig: o.adr, ic: adrBmk(o.adr, 'cikis') + ' ' + o.adr, dis: o.cihaz ? o.cihaz + '  ' + str(o.aciklama) : 'yedek' };
     if (CIFT) {
       const n = Math.max(IN.length, OUT.length);
       for (let i = 0; i < n; i++) {
@@ -1370,8 +1373,8 @@ function telRows() {
   const gc = arr(D.telRenkleri).find(r => /G\/Ç/.test(str(r.ad)));
   const renk = gc ? str(gc.renk) : 'koyu mavi';
   const io = [];
-  IN.forEach((x, i) => { if (x.tel && !have.has(str(x.tel))) { have.add(str(x.tel)); io.push({ no: x.tel, pot: x.aciklama, renk, kesit: '0,5 mm²', baglanti: [x.cihaz, PLS + ':' + klIn(i), PLCB + ' ' + x.adr].filter(Boolean).join(' · ') }); } });
-  OUT.forEach((x, i) => { if (x.tel && !have.has(str(x.tel))) { have.add(str(x.tel)); io.push({ no: x.tel, pot: x.aciklama, renk, kesit: '0,5 mm²', baglanti: [PLCB + ' ' + x.adr, x.tur === 'role' ? x.cihaz + ' A1 (pano içi)' : PLS + ':' + klOut(i), x.tur === 'role' ? '' : x.cihaz].filter(Boolean).join(' · ') }); } });
+  IN.forEach((x, i) => { if (x.tel && !have.has(str(x.tel))) { have.add(str(x.tel)); io.push({ no: x.tel, pot: x.aciklama, renk, kesit: '0,5 mm²', baglanti: [x.cihaz, PLS + ':' + klIn(i), adrBmk(x.adr, 'giris') + ' ' + x.adr].filter(Boolean).join(' · ') }); } });
+  OUT.forEach((x, i) => { if (x.tel && !have.has(str(x.tel))) { have.add(str(x.tel)); io.push({ no: x.tel, pot: x.aciklama, renk, kesit: '0,5 mm²', baglanti: [adrBmk(x.adr, 'cikis') + ' ' + x.adr, x.tur === 'role' ? x.cihaz + ' A1 (pano içi)' : PLS + ':' + klOut(i), x.tur === 'role' ? '' : x.cihaz].filter(Boolean).join(' · ') }); } });
   const pe = t.findIndex(r => str(r.no) === 'PE');
   if (pe >= 0 && pe === t.length - 1) t.splice(pe, 0, ...io); else t.push(...io);
   return t;
@@ -1436,8 +1439,8 @@ document.getElementById('root').innerHTML = SVGS.map(b => `<svg class="pg" xmlns
 document.title = str(M.projeNo) + ' ' + str(M.belge) + ' (' + SVGS.length + ' sayfa)';
 
 // Excel listeleri için hesaplanmış veriler (program --dump-dom ile okur)
-LISTE.plc = IN.map((io, i) => ({ bmk: (modOf(io.adr, 'giris') || {}).bmk || PLCB, yon: 'Giriş', adr: io.adr, sembol: io.sembol, aciklama: io.aciklama, cihaz: io.cihaz, klemens: PLS + ':' + klIn(i), sayfa: String(inPos(i).p), eskiAdr: io.eskiAdr }))
-  .concat(OUT.map((io, i) => ({ bmk: (modOf(io.adr, 'cikis') || {}).bmk || PLCB, yon: 'Çıkış', adr: io.adr, sembol: io.sembol, aciklama: io.aciklama, cihaz: io.cihaz, klemens: io.tur === 'role' ? 'pano içi (' + io.cihaz + ' A1)' : PLS + ':' + klOut(i), sayfa: String(outPos(i).p), eskiAdr: io.eskiAdr })));
+LISTE.plc = IN.map((io, i) => ({ bmk: adrBmk(io.adr, 'giris'), yon: 'Giriş', adr: io.adr, sembol: io.sembol, aciklama: io.aciklama, cihaz: io.cihaz, klemens: PLS + ':' + klIn(i), sayfa: String(inPos(i).p), eskiAdr: io.eskiAdr }))
+  .concat(OUT.map((io, i) => ({ bmk: adrBmk(io.adr, 'cikis'), yon: 'Çıkış', adr: io.adr, sembol: io.sembol, aciklama: io.aciklama, cihaz: io.cihaz, klemens: io.tur === 'role' ? 'pano içi (' + io.cihaz + ' A1)' : PLS + ':' + klOut(i), sayfa: String(outPos(i).p), eskiAdr: io.eskiAdr })));
 LISTE.uzak = [];
 VALVES.forEach((v, i) => {
   const m = VA ? [VA.bmk, VA.tip ? '(' + VA.tip + ')' : ''].filter(Boolean).join(' ') : '';

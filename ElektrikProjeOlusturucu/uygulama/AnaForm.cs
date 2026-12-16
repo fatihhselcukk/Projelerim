@@ -11,7 +11,7 @@ public sealed class AnaForm : Form
     bool _degisti;
     bool _calisiyor;
     readonly ListBox _bolumler = new() { Dock = DockStyle.Fill, IntegralHeight = false, Font = new Font("Segoe UI", 10f), ItemHeight = 26, DrawMode = DrawMode.OwnerDrawFixed };
-    readonly Panel _icerik = new() { Dock = DockStyle.Fill, AutoScroll = true, Padding = new Padding(10) };
+    readonly KaymayanPanel _icerik = new() { Dock = DockStyle.Fill, AutoScroll = true, Padding = new Padding(10) };
     readonly List<IDuzenleyici> _aktif = new();
     readonly ToolStripStatusLabel _durum = new() { Spring = true, TextAlign = ContentAlignment.MiddleLeft };
     readonly ToolStrip _arac = new() { GripStyle = ToolStripGripStyle.Hidden, Padding = new Padding(6, 2, 6, 2), ImageScalingSize = new Size(20, 20) };
@@ -355,6 +355,19 @@ public sealed class AnaForm : Form
     int MotorTelSayisi(Func<string, string> d) => UcFaz() && Bos(d, "faz") is "" or "3" ? 3 : 1;
     static string MotorTur(Func<string, string> d) => Bos(d, "tur") is "" ? "kontaktor" : Bos(d, "tur");
 
+    // PLC modülleri tablosu boşken ilk satır: 'PLC giriş / çıkış' sayfasındaki CPU (BMK, model; tür ürün hafızasından / katalogdan / Delta kodundan).
+    internal static JsonObject? PlcCpuSatiri(JsonObject plc)
+    {
+        var model = J.Oku(plc, "model").Trim();
+        if (model.Length == 0) return null;
+        var urun = Katalog.Urunler.FirstOrDefault(u => u.Kategori is "PLC" or "PLC modülü" && u.Kod.Length > 0
+            && (string.Equals(u.Kod, model, StringComparison.OrdinalIgnoreCase) || string.Equals(u.MarkaKod, model, StringComparison.OrdinalIgnoreCase)));
+        var tur = J.Oku(urun?.SatirHafizasi("plcModul"), "tur").Trim();
+        if (tur.Length == 0) tur = urun?.Ozellik("deger") ?? "";
+        if (tur.Length == 0) tur = KatalogAktarici.PlcNoktalari(model);
+        return new JsonObject { ["bmk"] = J.Oku(plc, "bmk").Trim(), ["model"] = model, ["tur"] = tur };
+    }
+
     List<Control> BolumOlustur(string bolum)
     {
         var p = _proje;
@@ -510,14 +523,19 @@ public sealed class AnaForm : Form
                 break;
             case "PLC modülleri ve panel":
                 l.Add(Bilgi("Modül veya operatör paneli girilirse 'Donanım' sayfası çizilir. Giriş/çıkış sayfalarının başlığı, adresin düştüğü modülün BMK ve modeliyle yazılır."));
-                l.Add(Bilgi("Model seçilince Tür modelden (Delta DVP kodu) ya da tablodaki aynı modelli satırdan gelir; boş giriş/çıkış adresleri türdeki DI/DO sayısına göre " +
-                            "sıradaki boş aralıktan verilir (Delta sekizli: X40-X47'den sonra X50-X57). Elle yazdığınız adres değiştirilmez."));
-                l.Add(new TabloDuzenleyici("PLC ve genişleme modülleri (ilk satır CPU)", J.Nesne(p, "plc"), "moduller", new[]
+                l.Add(Bilgi("Model seçilince Tür modelden (Delta DVP / AS kodu) ya da tablodaki aynı modelli satırdan gelir; boş giriş/çıkış adresleri türdeki DI/DO sayısına göre " +
+                            "sıradaki boş aralıktan verilir (Delta DVP sekizli: X40-X47'den sonra X50-X57; Delta AS kelime.bit: CPU X0.0-X0.15, sonraki modül X1.0-X1.7). " +
+                            "Tablo boşken ilk satır eklenince CPU 'PLC giriş / çıkış' sayfasındaki modelden başa kendiliğinden gelir. " +
+                            "Üste satır eklenirse alttaki satırların bu oturumda verilen adresleri sırayla yeniden verilir. Elle yazdığınız adres değiştirilmez."));
+                int PlcKelime(Func<string, string> d) => OtoNumara.KelimeBoyu(Bos(d, "model")) is > 0 and var k ? k : OtoNumara.KelimeBoyu(J.Oku(J.Nesne(p, "plc"), "model"));
+                var plcModulleri = new TabloDuzenleyici("PLC ve genişleme modülleri (ilk satır CPU)", J.Nesne(p, "plc"), "moduller", new[]
                 {
                     new Alan("bmk", "BMK", Genislik: 65, Oto: Oto.Bmk("-A")), new Alan("model", "Model", Genislik: 150, Urun: U("PLC,PLC modülü", "model=kod", "tur=?deger").Hafiza("plcModul", "tur").Bmk("bmk", "-A")), new Alan("tur", "Tür (ör. CPU, DI/DO)", Genislik: 110),
-                    new Alan("giris", "Giriş adresleri (ör. X0-X17)", Genislik: 150, Oto: Oto.Adres("X", d => OtoNumara.NoktaSayisi(Bos(d, "tur"), true))),
-                    new Alan("cikis", "Çıkış adresleri (ör. Y0-Y13)", Genislik: 150, Oto: Oto.Adres("Y", d => OtoNumara.NoktaSayisi(Bos(d, "tur"), false))), new Alan("not", "Not", Genislik: 260)
-                }, 260, "Adres aralığı: 'X20-X27' veya 'I0.0-I1.7'; birden çok aralık virgülle."));
+                    new Alan("giris", "Giriş adresleri (ör. X0-X17)", Genislik: 150, Oto: Oto.Adres("X", d => OtoNumara.NoktaSayisi(Bos(d, "tur"), true), PlcKelime)),
+                    new Alan("cikis", "Çıkış adresleri (ör. Y0-Y13)", Genislik: 150, Oto: Oto.Adres("Y", d => OtoNumara.NoktaSayisi(Bos(d, "tur"), false), PlcKelime)), new Alan("not", "Not", Genislik: 260)
+                }, 260, "Adres aralığı: 'X20-X27', 'X1.0-X1.7' veya 'I0.0-I1.7'; birden çok aralık virgülle.");
+                plcModulleri.IlkSatir = PlcCpuSatiri;
+                l.Add(plcModulleri);
                 l.Add(new FormDuzenleyici("Operatör paneli (HMI)", J.Nesne(p, "plc"), new[]
                 {
                     new Alan("hmiBmk", "HMI BMK"), new Alan("hmiModel", "HMI modeli (boş = yok)", Urun: U("operatör paneli", "hmiModel=kod").Hafiza("hmi", "hmiBaglanti").Bmk("hmiBmk", "-A")),
@@ -821,5 +839,23 @@ public sealed class AnaForm : Form
         int s = _bolumler.SelectedIndex;
         _bolumler.SelectedIndex = -1;
         _bolumler.SelectedIndex = s;
+    }
+}
+
+/// <summary>
+/// Odak değişince içeriği kendiliğinden kaydırmayan kaydırmalı panel.
+/// WinForms, etkin denetim (ör. tablo) odak aldığında ya da form yeniden etkinleşince (ürün listesinden seçip dönünce)
+/// AutoScroll paneli o denetimi gösterecek şekilde kaydırır; uzun tablolarda bu sayfayı aşağı çeker.
+/// Denetimin bir kısmı görünüyorsa kaydırılmaz; tamamen dışardaysa (ör. Tab ile geçildi) eskisi gibi kaydırılır.
+/// </summary>
+public sealed class KaymayanPanel : Panel
+{
+    protected override Point ScrollToControl(Control activeControl)
+    {
+        // denetimin bu panelin istemci alanındaki konumu (iç içe denetimlerde ebeveynlerin konumu eklenir)
+        var konum = activeControl.Location;
+        for (var c = activeControl.Parent; c != null && c != this; c = c.Parent) konum.Offset(c.Location);
+        var r = new Rectangle(konum, activeControl.Size);
+        return r.IntersectsWith(ClientRectangle) ? DisplayRectangle.Location : base.ScrollToControl(activeControl);
     }
 }

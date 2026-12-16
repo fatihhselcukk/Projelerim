@@ -15,13 +15,16 @@ public sealed record Oto(OtoTur Tur, string OnEk = "", Func<Func<string, string>
 {
     /// <summary>BMK öneki satıra göre seçilir (ör. güvenlik: acil stop -S, kapı / bariyer -B); verilirse sütundaki önek kullanılmaz.</summary>
     public Func<Func<string, string>, string>? OnEkSec { get; init; }
+    /// <summary>PLC adresinde kelime boyu (ör. Delta AS: 16 → X0.0-X0.15, sonraki modül X1.0); 0 = sütundaki adreslerden anlaşılır.</summary>
+    public Func<Func<string, string>, int>? Kelime { get; init; }
 
     public static Oto Bmk(string onEk, Func<Func<string, string>, bool>? kosul = null) => new(OtoTur.Bmk, onEk, kosul);
     public static Oto Bmk(Func<Func<string, string>, string> onEk, Func<Func<string, string>, bool>? kosul = null) => new(OtoTur.Bmk, "", kosul) { OnEkSec = onEk };
     public static Oto Kablo(Func<Func<string, string>, bool>? kosul = null) => new(OtoTur.Kablo, Numaralandirma.KabloOnEki, kosul);
     public static Oto Tel(Func<Func<string, string>, bool>? kosul = null, Func<Func<string, string>, int>? adet = null) => new(OtoTur.Tel, "", kosul, adet);
     /// <summary>PLC adres aralığı: sütundaki son aralıktan sonraki boş aralık (adet nokta). harf: sütunda adres yoksa kullanılan harf (X / Y).</summary>
-    public static Oto Adres(string harf, Func<Func<string, string>, int> adet) => new(OtoTur.Adres, harf, d => adet(d) > 0, adet);
+    public static Oto Adres(string harf, Func<Func<string, string>, int> adet, Func<Func<string, string>, int>? kelime = null) =>
+        new(OtoTur.Adres, harf, d => adet(d) > 0, adet) { Kelime = kelime };
     /// <summary>Saha klemensi: sütunda kullanılan şeritte (yoksa açıklaması seritDeseni'ne uyan klemens şeridinde) sıradaki boş numaralar, ör. "-X7:5,6".</summary>
     public static Oto Klemens(string seritDeseni, Func<Func<string, string>, int> adet) => new(OtoTur.Klemens, seritDeseni, d => adet(d) > 0, adet);
     /// <summary>Sütunun diğer satırlarında en çok yazılan değer (ör. yer '+MAK').</summary>
@@ -98,17 +101,19 @@ public static class OtoNumara
     /// Sütundaki adres aralıklarından ("X0-X17", "X20-X27", "I0.0-I1.7", "X0.0-X0.15") sonraki boş aralık.
     /// Delta DVP gibi sekizli X / Y adreslerinde yeni modül sonraki 8'lik gruptan başlar: X17 → X20, X47 → X50.
     /// Nokta-bit adreslerde sonraki bayttan (bit en çok 7) ya da sonraki kelimeden (bit 8–15 görülürse) başlar.
+    /// kelime &gt; 0 (ör. Delta AS: 16): adres her zaman nokta-bit ve kelime kelime verilir (X0.0-X0.15, X1.0-X1.7); sütundaki eski biçim adresler sayılmaz.
     /// </summary>
-    public static string SonrakiAdres(IEnumerable<string> mevcut, string varsayilanHarf, int adet)
+    public static string SonrakiAdres(IEnumerable<string> mevcut, string varsayilanHarf, int adet, int kelime = 0)
     {
         adet = Math.Max(1, adet);
         var t = mevcut.SelectMany(s => AdresRe.Matches(s)).ToList();
+        if (kelime > 0) t = t.Where(m => m.Groups[3].Success).ToList();
         string h = t.GroupBy(m => m.Groups[1].Value).OrderByDescending(g => g.Count()).Select(g => g.Key).FirstOrDefault() ?? varsayilanHarf;
         t = t.Where(m => m.Groups[1].Value == h).ToList();
-        if (t.Any(m => m.Groups[3].Success))
+        if (kelime > 0 || t.Any(m => m.Groups[3].Success))
         {
-            int boy = t.Any(m => m.Groups[3].Success && int.Parse(m.Groups[3].Value) > 7) ? 16 : 8;
-            int bas = t.Max(m => int.Parse(m.Groups[2].Value)) + 1;
+            int boy = kelime > 0 ? kelime : t.Any(m => m.Groups[3].Success && int.Parse(m.Groups[3].Value) > 7) ? 16 : 8;
+            int bas = t.Count == 0 ? 0 : t.Max(m => int.Parse(m.Groups[2].Value)) + 1;
             int kac = (adet + boy - 1) / boy;
             return $"{h}{bas}.0-{h}{bas + kac - 1}.{adet - (kac - 1) * boy - 1}";
         }
@@ -119,6 +124,10 @@ public static class OtoNumara
         string F(int v) => Convert.ToString(v, taban);
         return $"{h}{F(ilk)}-{h}{F(ilk + adet - 1)}";
     }
+
+    /// <summary>PLC modelinin adres kelime boyu: Delta AS (AS228P-A, AS16AP11P-A …) 16 bit → X0.0-X0.15, sonraki modül X1.0; bilinmiyorsa 0.</summary>
+    public static int KelimeBoyu(string model) =>
+        Regex.IsMatch(model, @"(?<![A-Z0-9])AS\d{2,3}[A-Z]", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant) ? 16 : 0;
 
     /// <summary>Modül türünden giriş / çıkış sayısı: "8 DI / 8 DO" → 8 / 8, "16 DI" → 16 / 0, "8 giriş 8 çıkış röle" → 8 / 8.</summary>
     public static int NoktaSayisi(string tur, bool giris)

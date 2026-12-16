@@ -125,14 +125,18 @@ Yeni bir satır açıp bir şey yazınca ya da satıra katalogdan ürün seçinc
 
 ### PLC modül adresleri
 
-- **Tür:** model seçilince Tür modelden gelir. Delta DVP kodundan sayı çözülür (DVP16SP11T → `8 DI / 8 DO`, DVP16SP11R → `8 DI / 8 DO röle`, DVP28SV11T → `CPU 16 DI / 12 DO`). Çözülemezse aynı modelli satırdan ya da ürün hafızasından gelir; yeni satırda elle de yazılabilir.
+- **CPU ilk satır:** tablo boşken ilk satırı eklediğinizde (**+ Satır ekle**, **Araya ekle** ya da boş satırda Model seçimi) CPU, *PLC giriş / çıkış* sayfasındaki PLC BMK ve modeliyle başa kendiliğinden gelir. CPU'yu kendiniz seçerseniz ikinci satır açılmaz; BMK boşsa PLC BMK'si (ör. -A1) yazılır.
+- **Tür:** model seçilince Tür modelden gelir. Delta DVP ve AS kodundan sayı çözülür (DVP16SP11T → `8 DI / 8 DO`, DVP16SP11R → `8 DI / 8 DO röle`, DVP28SV11T → `CPU 16 DI / 12 DO`; AS228P-A → `CPU 16 DI / 12 DO`, AS332T-A → `CPU 16 DI / 16 DO`, AS16AP11P-A → `8 DI / 8 DO`, AS16AM10N-A → `16 DI`, AS16AN01T-A → `16 DO`). Çözülemezse aynı modelli satırdan ya da ürün hafızasından gelir; yeni satırda elle de yazılabilir.
 - **Adresler:** giriş ve çıkış adresleri türdeki DI / DO sayısına göre sütundaki son aralıktan sonraki boş aralıktan verilir:
 
 | Adres tipi | Örnek |
 |---|---|
-| X / Y (Delta, sekizli sayılır) | X40-X47'den sonra 8 giriş → X50-X57; CPU Y0-Y13'ten sonra → Y20-Y27 |
+| X / Y (Delta DVP, sekizli sayılır) | X40-X47'den sonra 8 giriş → X50-X57; CPU Y0-Y13'ten sonra → Y20-Y27 |
+| X / Y (Delta AS, kelime.bit; modelden anlaşılır) | CPU X0.0-X0.15 / Y0.0-Y0.11; sonraki 8 DI / 8 DO modül X1.0-X1.7 / Y1.0-Y1.7 |
 | Nokta-bit (Siemens) | I0.0-I1.7'den sonra 8 giriş → I2.0-I2.7 |
 
+- Üste satır eklenirse (ör. önce modül, sonra araya CPU) alttaki satırların bu oturumda kendiliğinden verilmiş adresleri sırayla yeniden verilir: modül CPU'dan sonraki aralığa kayar. Elle yazılmış ya da önceki oturumdan kalan adres kaymaz; onu silip **Boşları doldur**'a basın.
+- Şema sayfa başlıkları, klemens, tel ve PLC listelerinde adresin yanına düştüğü modülün BMK'si yazılır (ör. X1.0 → -A10).
 - Tür değişirse (ör. `8 DI` → `16 DI`) yeni satırdaki adres yeniden verilir. Çıkışı olmayan türde çıkış adresi boş kalır.
 - Elle yazdığınız adres değiştirilmez.
 - Adresler projeye özgüdür, ürün hafızasına yazılmaz.

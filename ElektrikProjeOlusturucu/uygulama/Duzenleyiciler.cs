@@ -181,8 +181,8 @@ public sealed class TabloDuzenleyici : GroupBox, IDuzenleyici
             arac.Controls.Add(b);
             return b;
         }
-        Dugme("+ Satır ekle", () => { if (_ebeveyn is null) return; int i = Izgara.Rows.Count - (Izgara.AllowUserToAddRows ? 1 : 0); Izgara.Rows.Insert(i, 1); YeniSatir(Izgara.Rows[i]); Sec(i); Bildir(); });
-        Dugme("Araya ekle", () => { if (_ebeveyn is null) return; int i = Izgara.CurrentCell?.RowIndex ?? 0; if (i < 0) i = 0; i = Math.Min(i, Izgara.Rows.Count - 1); Izgara.Rows.Insert(i, 1); YeniSatir(Izgara.Rows[i]); Sec(i); Bildir(); });
+        Dugme("+ Satır ekle", () => { if (_ebeveyn is null) return; IlkSatiriKoy(); int i = Izgara.Rows.Count - (Izgara.AllowUserToAddRows ? 1 : 0); Izgara.Rows.Insert(i, 1); YeniSatir(Izgara.Rows[i]); Sec(i); Bildir(); });
+        Dugme("Araya ekle", () => { if (_ebeveyn is null) return; IlkSatiriKoy(); int i = Izgara.CurrentCell?.RowIndex ?? 0; if (i < 0) i = 0; i = Math.Min(i, Izgara.Rows.Count - 1); Izgara.Rows.Insert(i, 1); YeniSatir(Izgara.Rows[i]); Sec(i); Bildir(); });
         Dugme("Sil", SatirSil);
         Dugme("▲", () => Tasi(-1));
         Dugme("▼", () => Tasi(1));
@@ -470,9 +470,78 @@ public sealed class TabloDuzenleyici : GroupBox, IDuzenleyici
         }
     }
 
-    // PLC adresi: aynı sütundaki diğer satırların aralıklarından sonraki boş aralık (ör. X40-X47 varsa X50-X57).
-    string SonrakiAdres(DataGridViewRow r, int sutun, string harf, int adet) =>
-        OtoNumara.SonrakiAdres(Izgara.Rows.Cast<DataGridViewRow>().Where(x => !x.IsNewRow && x != r).Select(x => HucreMetni(x, sutun)), harf, adet);
+    // PLC adresi: aynı sütundaki diğer satırların aralıklarından sonraki boş aralık (ör. X40-X47 varsa X50-X57; Delta AS: X0.0-X0.15 varsa X1.0).
+    string SonrakiAdres(DataGridViewRow r, int sutun, string harf, int adet, int kelime) =>
+        OtoNumara.SonrakiAdres(Izgara.Rows.Cast<DataGridViewRow>().Where(x => !x.IsNewRow && x != r).Select(x => HucreMetni(x, sutun)), harf, adet, kelime);
+
+    // Satıra adres verilirken alttaki satırların bu oturumda otomatik verilmiş (elle değiştirilmemiş) adresleri sırayla yeniden verilir:
+    // ör. önce genişleme modülü eklenip sonra üstüne CPU eklenince modül CPU'dan sonraki aralığa kayar.
+    void AdresVer(DataGridViewRow r, int sutun, Oto oto, int adet)
+    {
+        var k = _sutunlar[sutun].Anahtar;
+        var alt = Izgara.Rows.Cast<DataGridViewRow>()
+            .Where(x => !x.IsNewRow && x.Index > r.Index && _yeniSatirlar.TryGetValue(x, out var dx) && !dx.Dokunulan.Contains(k)
+                        && dx.Oto.TryGetValue(k, out var v) && HucreMetni(x, sutun).Trim() == v)
+            .OrderBy(x => x.Index).ToList();
+        foreach (var x in alt) OtoYaz(x, sutun, "");
+        foreach (var x in alt.Prepend(r))
+        {
+            Func<string, string> dx = a => Deger(x, a);
+            int n = x == r ? adet : oto.Adet?.Invoke(dx) ?? 1;
+            if (x != r && oto.Kosul != null && !oto.Kosul(dx)) continue;
+            OtoYaz(x, sutun, SonrakiAdres(x, sutun, oto.OnEk, n, oto.Kelime?.Invoke(dx) ?? 0), n);
+        }
+    }
+
+    /// <summary>Tablo boşken eklenen ilk satırdan önce başa konacak satır (ör. PLC modüllerinde 'PLC giriş / çıkış' sayfasındaki CPU); null = yok.</summary>
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    public Func<JsonObject, JsonObject?>? IlkSatir { get; set; }
+
+    // Seçilen / yazılan değer IlkSatir'ın ürün sütunundakiyle aynıysa (kullanıcı CPU'yu kendisi seçiyor) o satır; değilse null.
+    JsonObject? IlkSatirEsi(string? secilen)
+    {
+        if (IlkSatir is null || _ebeveyn is null || string.IsNullOrWhiteSpace(secilen) || IlkSatir(_ebeveyn) is not { } o) return null;
+        var s = Katalog.Norm(secilen).Trim();
+        bool Ayni(string v) => (v = Katalog.Norm(v).Trim()).Length > 0 && (v == s || v.EndsWith(" " + s) || s.EndsWith(" " + v));   // "Delta AS228P-A" = "AS228P-A"
+        return o.Any(kv => Izgara.Columns.Contains(kv.Key) && _sutunlar[Izgara.Columns[kv.Key]!.Index].Urun != null && Ayni(J.Oku(o, kv.Key))) ? o : null;
+    }
+
+    // CPU kendisi seçildiyse boş alanları (ör. BMK: 'PLC giriş / çıkış' sayfasındaki -A1) ilk satır bilgisinden alır; tabloda başka satırda olan değer alınmaz.
+    void IlkSatirBilgisi(DataGridViewRow r, JsonObject o)
+    {
+        foreach (var kv in o)
+        {
+            if (!Izgara.Columns.Contains(kv.Key) || J.Oku(o, kv.Key).Trim() is not { Length: > 0 } v) continue;
+            int ci = Izgara.Columns[kv.Key]!.Index;
+            if (HucreMetni(r, ci).Trim().Length > 0 || _sutunlar[ci].Urun != null) continue;
+            if (Izgara.Rows.Cast<DataGridViewRow>().Any(x => x != r && !x.IsNewRow && HucreMetni(x, ci).Trim() == v)) continue;
+            r.Cells[ci].Value = HucreDegeri(ci, v);
+        }
+    }
+
+    // Tablo boşsa IlkSatir'ın verdiği satır başa konur ve boş numaraları doldurulur.
+    // secilen: kullanıcının o an yazdığı / seçtiği değer ilk satırdakiyle aynıysa (CPU'yu kendisi seçiyor) konmaz.
+    void IlkSatiriKoy(string? secilen = null)
+    {
+        if (IlkSatir is null || _ebeveyn is null || Izgara.Rows.Cast<DataGridViewRow>().Any(x => !x.IsNewRow)) return;
+        if (IlkSatir(_ebeveyn) is not { } o || IlkSatirEsi(secilen) != null) return;
+        if (Izgara.IsCurrentCellInEditMode) Izgara.EndEdit();
+        Izgara.Rows.Insert(0, 1);
+        var r = Izgara.Rows[0];
+        YeniSatir(r);
+        _urunYaziyor = true;
+        try
+        {
+            foreach (var kv in o)
+                if (Izgara.Columns.Contains(kv.Key) && J.Oku(o, kv.Key).Trim().Length > 0)
+                {
+                    int ci = Izgara.Columns[kv.Key]!.Index;
+                    r.Cells[ci].Value = HucreDegeri(ci, J.Oku(o, kv.Key));
+                }
+        }
+        finally { _urunYaziyor = false; }
+        OtoDoldur(r, urunle: true);
+    }
 
     /// <param name="urunle">Satıra ürün seçildi: eski (yüklenen) satırlarda da boş numara alanları doldurulur.</param>
     void OtoDoldur(DataGridViewRow r, bool urunle)
@@ -509,7 +578,7 @@ public sealed class TabloDuzenleyici : GroupBox, IDuzenleyici
             int adet = oto.Adet?.Invoke(d) ?? 1;
             if (oto.Tur == OtoTur.Adres)
             {
-                OtoYaz(r, i, SonrakiAdres(r, i, oto.OnEk, adet), adet);
+                AdresVer(r, i, oto, adet);
                 continue;
             }
             var digerleri = Izgara.Rows.Cast<DataGridViewRow>().Where(x => !x.IsNewRow && x != r).Select(x => HucreMetni(x, i).Trim()).ToList();
@@ -649,11 +718,14 @@ public sealed class TabloDuzenleyici : GroupBox, IDuzenleyici
     /// <summary>Seçilen ürünü satırın ilgili sütunlarına yazar (ör. sigorta: değer, tip, kutup).</summary>
     public void UrunYaz(DataGridViewRow satir, UrunSecim u, KatalogUrunu urun, int sutun = -1)
     {
+        var secilen = urun.Kod.Length > 0 ? urun.Kod : urun.Ad;
+        if (satir.IsNewRow || satir.Index < 0) IlkSatiriKoy(secilen);
         var r = GercekSatir(satir);
         UrunUygulaniyor?.Invoke(r);
         _urunYaziyor = true;
         try
         {
+            if (IlkSatirEsi(secilen) is { } ilk) IlkSatirBilgisi(r, ilk);
             foreach (var (alan, deger) in u.Degerler(urun, k => Izgara.Columns.Contains(k) ? Convert.ToString(r.Cells[k].Value) : null))
             {
                 if (!Izgara.Columns.Contains(alan)) continue;
@@ -675,6 +747,7 @@ public sealed class TabloDuzenleyici : GroupBox, IDuzenleyici
 
     void SerbestYaz(DataGridViewRow satir, int sutun, string metin)
     {
+        if (satir.IsNewRow || satir.Index < 0) IlkSatiriKoy(metin);
         var r = GercekSatir(satir);
         r.Cells[sutun].Value = HucreDegeri(sutun, metin);
         Izgara.CurrentCell = r.Cells[sutun];
