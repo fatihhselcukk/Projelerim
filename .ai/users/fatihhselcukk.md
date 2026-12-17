@@ -13,6 +13,7 @@ Commit geçmişini görmek için (repo kökünden): `git log --all --author=fase
 
 En yeni en üstte. Her satır: tarih — ne yapıldı — doğrulama/kanıt — açık kalan.
 
+- 2026-12-17 — Elektrik proje oluşturucu: güvenlik rölesi bağlantısı veriden; ürün kartında Güvenlik bağlantısı sekmesi (PDF'ten kendiliğinden, doğrulanmış kütüphane + uçlardan öneri), şema her röleyi tariften çizer (33a81a0) — örnek proje piksel piksel aynı, 10 röleli deneme görsel kontrol, testler geçti — açık: arayüzde kullanıcı denemesi.
 - 2026-12-17 — Elektrik proje oluşturucu: güvenlik rölesinde reset otomatik/manuel (Pilz S12-S34 reset butonu, SICK ReLy +24 V → S1 butonu; Reset ve Reset butonu BMK sütunları) (ace2b46) — örnek proje piksel piksel aynı, 5 devre görsel kontrol edildi, testler geçti — açık: arayüzde kullanıcı denemesi.
 - 2026-12-17 — Elektrik proje oluşturucu: iki kanal acil stop (acilstop2; Pilz PNOZ X2.8P ve SICK RLY3-EMSS100), uygun olmayan röle uyarısı, EMSS1 reset uyarısı, veri sayfası okuyucu X1/X2 ve Türkçe uç açıklamaları (a5390cd) — örnek proje piksel piksel aynı, yeni çizimler görsel kontrol edildi, 53 test + form testi geçti — açık: arayüzde kullanıcı denemesi, reset otomatik/manuel seçeneği.
 - 2026-12-16 — Elektrik proje oluşturucu: güvenlik rölesi çizimi röle tipine göre (SICK RLY3-OSSD200: I1/I2, R1-S1 köprü; acil stop'ta ve bilinmeyen tipte uyarı) (128e782) — örnek proje piksel piksel aynı, SICK sayfası görsel kontrol edildi — açık: arayüzde kullanıcı denemesi.
