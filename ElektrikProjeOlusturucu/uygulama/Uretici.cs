@@ -84,7 +84,8 @@ static class Uretici
         }
 
         var sablon = File.ReadAllText(Path.Combine(SablonKlasoru, "sema.html"), Encoding.UTF8);
-        var veri = (panoVeri ?? proje).ToJsonString(J.Yazim).Replace("</", "<\\/");
+        // Güvenlik rölelerinin bağlantı tarifi katalogdan (ürün kartı) eklenir; proje dosyasına yazılmaz.
+        var veri = GuvenlikBaglanti.VeriyeEkle(panoVeri ?? proje).ToJsonString(J.Yazim).Replace("</", "<\\/");
         var html = sablon.Replace("/*DATA*/null", veri);
         var htmlYolu = Path.Combine(kaynak, "sema.html");
         File.WriteAllText(htmlYolu, html, new UTF8Encoding(false));

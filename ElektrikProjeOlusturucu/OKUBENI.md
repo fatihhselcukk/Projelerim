@@ -100,6 +100,28 @@ Bir ürün satırda seçilip satırın bilgileri girilince, **Kaydet**'te bu bil
 
 Cihaz listesinde bağlantı uçları olan bir cihaz varsa şemadaki ve Excel'deki cihaz listesine **Bağlantı uçları** sütunu eklenir.
 
+### Güvenlik rölesi bağlantısı
+
+Güvenlik rölesi kategorisindeki ürün kartında **Güvenlik bağlantısı** sekmesi vardır. Şemada rölenin nasıl bağlanacağını bu sekme söyler. Yeni bir röle için kod değişikliği gerekmez; röle bu tariften çizilir.
+
+- PDF okununca sekme kendiliğinden dolar.
+  - Kılavuzla doğrulanmış röleler hazır tariften gelir ve **kontrol ettim** işaretli olur: Pilz PNOZ X2.8P, SICK RLY3-OSSD200 ve SICK RLY3-EMSS100.
+  - Diğer rölelerde tarif, veri sayfasındaki uç listesinden ve metinden önerilir:
+    - Pilz tipi uçlar: S11, S12, S21, S22, S34;
+    - SICK tipi uçlar: X1/X2 → I1/I2 ve S1/R1 reset;
+    - acil stop ya da bariyere uygunluk "uyumlu sensör tipi" satırından anlaşılır.
+- Önerilen tarif **doğrulanmadı** sayılır ve şemada röle kutusunda kırmızı uyarı çıkar. Tarifi veri sayfasındaki bağlantı şemasıyla karşılaştırın. Doğruysa **kontrol ettim** kutusunu işaretleyin, değilse düzeltin; sonra kaydedin.
+- Yazım: her devre için (acil stop tek kanal, acil stop iki kanal, bariyer) öğeler virgülle ayrılır.
+  - `S11>S12` kanaldır: S11 → acil stop NC kontağı → S12. `+24>I1` kanalı +24 V'den başlatır.
+  - `OSSD1>I1`: bariyerin OSSD çıkışı → röle girişi.
+  - `S21-S22`: köprü.
+  - **Otomatik reset:** köprü, ör. `R1-S1` ya da `S12-S34`.
+  - **Manuel reset:** butonun bağlandığı uçlar, ör. `+24-S1` ya da `S12-S34`.
+  - Devre boşsa röle o devreye uygun değildir; şemada uyarı çıkar.
+- **Uçlardan öner** tarifi uç listesinden yeniden önerir.
+- Katalogda olup sekmesi boş olan rölelerde tarif, katalogdaki uç listesinden önerilir. Katalogda hiç olmayan röle tipinde şemada "bağlantı bilinmiyor" uyarılı kutu çizilir.
+- Uzun, çok dilli kılavuz yerine ürünün veri sayfasını (datasheet) verin; uç listesi en eksiksiz ondan çıkar.
+
 Komut satırından okuma denemesi: `ElektrikProjeOlusturucu.exe --belge-oku <veri_sayfasi.pdf> [kod] [marka]`. Sonuç `belge_oku.log`, belgenin metni `belge_oku_metin.txt` dosyasına yazılır.
 
 ## Otomatik numara (yeni satır ve ürün seçimi)
@@ -226,7 +248,11 @@ Excel'e ayrıca **Motorlar**, **Servo sinyalleri** ve **Fiş bağlantıları** s
     - Pilz: buton S12-S34 arasına, otomatik start köprüsünün yerine (kılavuz s.14 "Manual start"); S34 için bir tel daha gerekir.
     - SICK ReLy (OSSD2, EMSS1): buton +24 V → S1, R1 boş = reset fonksiyonu, EDM yok (EMSS1 kılavuzu tablo 5, OSSD2 veri sayfası s.5). EMSS1'de manuel seçilince 4.4.4 uyarısı kalkar.
   - Röle seçilen devreye uygun değilse (SICK OSSD2 acil stop'ta, SICK EMSS1 bariyerde ya da tek kanal acil stop'ta) giriş bağlantısı çizilmez, şemada kırmızı uyarı çıkar ve saha sayfasındaki ok "(röle uygun değil)" der.
-  - Başka röle tipinde Pilz PNOZ X2.8P uçları çizilir ve röle kutusunda kırmızı uyarı çıkar: bağlantıyı kılavuzla kontrol edin.
+  - Diğer röle tipleri ürün kartındaki **Güvenlik bağlantısı** tarifinden çizilir (bkz. Ürün kataloğu > Güvenlik rölesi bağlantısı).
+    - Kanallar, OSSD girişleri, köprüler ve reset butonu tarifteki uçlara göre çizilir.
+    - Tel no'ları sırayla: kanallar (gidiş, dönüş), OSSD girişleri, köprüler, reset.
+    - Tarif doğrulanmadıysa röle kutusunda kırmızı uyarı çıkar.
+    - Röle katalogda yoksa ya da uçları boşsa giriş bağlantısı çizilmez ve uyarı çıkar.
   - Tel no'ları sırayla: `acilstop1` S11, S12, S21-S22 köprüsü; `acilstop2` kanal 1 gidiş, dönüş, kanal 2 gidiş, dönüş (SICK EMSS1'de 5. tel R1-S1 köprüsü); bariyerde köprü (Pilz S21-S22, SICK R1-S1), OSSD2, OSSD1. Manuel resette SICK'te köprü teli buton → S1 teli olur; Pilz'de sona S34 teli eklenir (önceden eklenmiş satırda bu teli elle yazın).
   - Seri kapı switchleri → PLC girişi
 - **Servo:** hazır CN1 listesi yalnız Delta ASDA-B2 için var; diğer sürücülerde (ör. RS Automation CSD5) sinyaller elle girilir.

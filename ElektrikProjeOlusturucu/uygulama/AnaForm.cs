@@ -359,6 +359,9 @@ public sealed class AnaForm : Form
         if (tur == "kapi") return 1;
         static bool Esle(string s, string desen) => System.Text.RegularExpressions.Regex.IsMatch(s, desen, System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         var tip = Bos(d, "roleTip");
+        // Kılavuzla doğrulanmış rölelerin dışında: ürün kartındaki bağlantı tarifinden (sema.html roleGenel ile aynı sayım)
+        if (!GuvenlikBaglanti.Dogrulanmis(tip) && GuvenlikBaglanti.Bul(tip) is { } tarif && GuvenlikBaglanti.TelSayisi(tarif, tur, Bos(d, "reset") == "manuel") is int t)
+            return Math.Max(t, 1);
         int n = tur == "acilstop2" ? (Esle(tip, @"RLY3-EMSS1|ReLy\s*EMSS1|\b1085345\b") ? 5 : 4) : 3;
         if (Bos(d, "reset") == "manuel" && !Esle(tip, @"RLY3-|\bReLy\b|\b108534[45]\b")) n++;
         return n;
@@ -490,8 +493,9 @@ public sealed class AnaForm : Form
                 }, 380, "Güvenlik röleleri, bariyer ve 'Saha' satırı klemens numarasını buradan alır. BMK'sı 'Saha' olan satır butonlar/sensörler içindir."));
                 break;
             case "Güvenlik":
-                l.Add(Bilgi("Yalnız doğrulanmış bağlantılar çizilir: Pilz PNOZ X2.8P (kılavuz 1004082-EN-26 s.13-14) ve SICK RLY3-OSSD200 / ReLy OSSD2 (yalnız bariyer: OSSD1 → I1, OSSD2 → I2, R1-S1 köprü), SICK RLY3-EMSS100 / ReLy EMSS1 (yalnız iki kanallı acil stop: X1 → I1, X2 → I2). " +
-                            "acilstop1 = tek kanal acil stop (1 NC), acilstop2 = iki kanal acil stop (2 NC, 4 saha klemensi), bariyer = OSSD1/OSSD2, kapi = seri kapı switchleri → PLC girişi. Röle yalnız PLC girişi verir. Röle bu devreye uygun değilse (ör. bariyerde EMSS100) giriş çizilmez; tanınmayan röle tipinde Pilz uçları çizilir; ikisinde de şemada kırmızı uyarı çıkar."));
+                l.Add(Bilgi("Kılavuzla doğrulanmış röleler: Pilz PNOZ X2.8P (kılavuz 1004082-EN-26 s.13-14) ve SICK RLY3-OSSD200 / ReLy OSSD2 (yalnız bariyer: OSSD1 → I1, OSSD2 → I2, R1-S1 köprü), SICK RLY3-EMSS100 / ReLy EMSS1 (yalnız iki kanallı acil stop: X1 → I1, X2 → I2). " +
+                            "acilstop1 = tek kanal acil stop (1 NC), acilstop2 = iki kanal acil stop (2 NC, 4 saha klemensi), bariyer = OSSD1/OSSD2, kapi = seri kapı switchleri → PLC girişi. Röle yalnız PLC girişi verir. Röle bu devreye uygun değilse (ör. bariyerde EMSS100) giriş çizilmez ve şemada kırmızı uyarı çıkar. " +
+                            "Diğer röleler ürün kartındaki 'Güvenlik bağlantısı' tarifinden çizilir: veri sayfası PDF'i okununca tarif kendiliğinden önerilir; Ürün kataloğunda röleyi açıp kontrol edin, gerekirse düzeltin. Kod değişikliği gerekmez."));
                 l.Add(Bilgi("Reset: boş ya da otomatik = otomatik start / reset (Pilz S12-S34 köprü, SICK R1-S1 köprü). Manuel = reset butonu (NO): Pilz'de S12-S34 arasına (kılavuz s.14 manuel start), SICK ReLy'de +24 V → S1, R1 boş (EDM yok). " +
                             "SICK EMSS1 kılavuzu (4.4.4) acil stop bağlıyken reset fonksiyonunu şart koşar: EMSS100'de manuel seçin. Manuel seçilince reset butonu BMK'sı (-S) kendiliğinden verilir."));
                 l.Add(Bilgi("Saha klemensi: 2 klemens (iki kanallı acil stopta 4), emniyet şeridinde sıradaki boş numaralar (ör. -X7:5,6). Kapı switchinde 1. uç +24 V'den switchlere, 2. uç switchlerden PLC girişine gider. " +

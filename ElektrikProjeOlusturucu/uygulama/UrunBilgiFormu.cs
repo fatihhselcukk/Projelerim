@@ -31,6 +31,13 @@ public sealed class UrunBilgiFormu : Form
     readonly Button _link = new() { Text = "Link…", AutoSize = true };
     readonly Button _cn1 = new() { Text = "Servo CN1 hafızasına yaz", AutoSize = true };
     readonly System.Windows.Forms.Timer _izleme = new() { Interval = 1500 };
+    // Güvenlik rölesi bağlantı tarifi (GuvenlikBaglanti): şema röleyi bundan çizer
+    readonly TextBox _bAcil1 = Kutu("ör. S11>S12, S21-S22"), _bAcil2 = Kutu("ör. S11>S12, S21>S22   ya da   X1>I1, X2>I2"), _bBariyer = Kutu("ör. OSSD1>I1, OSSD2>I2"),
+        _bResetOto = Kutu("ör. R1-S1   ya da   S12-S34"), _bResetMan = Kutu("ör. +24-S1   ya da   S12-S34"), _bKaynak = Kutu("ör. veri sayfası s.5 bağlantı şeması");
+    readonly CheckBox _bDogru = new() { Text = "Veri sayfasındaki bağlantı şemasıyla karşılaştırdım, doğru (şemadaki 'doğrulanmadı' uyarısı kalkar)", AutoSize = true, Margin = new Padding(0, 6, 12, 0) };
+    readonly Button _bOner = new() { Text = "Uçlardan öner", AutoSize = true };
+    string? _otoBaglanti;
+    static TextBox Kutu(string ornek) => new() { Dock = DockStyle.Fill, PlaceholderText = ornek };
     readonly string? _eskiAnahtar;
     JsonObject _cizim;
     DateTime _izlemeBasi;
@@ -131,6 +138,40 @@ public sealed class UrunBilgiFormu : Form
         hafizaAlt.Controls.Add(hafizaSil);
         sekme.TabPages.Add(S("Teknik bilgiler", _teknik, "Veri sayfasından okunan değerler. Kontrol edin; yanlış olanı düzeltin ya da silin."));
         sekme.TabPages.Add(S("Bağlantı uçları", _uclar, "Cihazın bağlantı uçları (ör. A1, A2, 13-14, S11 …). Belgede bulunan aday uçlar listelenir."));
+        var bag = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, AutoScroll = true, Padding = new Padding(2, 6, 2, 0) };
+        bag.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 230));
+        bag.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        void B(string ad, Control k)
+        {
+            bag.RowStyles.Add(new RowStyle(SizeType.Absolute, 30));
+            bag.Controls.Add(new Label { Text = ad, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft });
+            bag.Controls.Add(k);
+        }
+        B("Acil stop, tek kanal (acilstop1)", _bAcil1);
+        B("Acil stop, iki kanal (acilstop2)", _bAcil2);
+        B("Bariyer / ışık perdesi (bariyer)", _bBariyer);
+        B("Otomatik reset (köprü)", _bResetOto);
+        B("Manuel reset butonu (arası)", _bResetMan);
+        B("Kaynak", _bKaynak);
+        var bagAlt = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, WrapContents = true, Margin = new Padding(0, 6, 0, 0) };
+        bagAlt.Controls.Add(_bDogru);
+        bagAlt.Controls.Add(_bOner);
+        bag.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        bag.Controls.Add(bagAlt);
+        bag.SetColumnSpan(bagAlt, 2);
+        bag.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        var bagYardim = new Label
+        {
+            AutoSize = true, MaximumSize = new Size(900, 0), ForeColor = Color.FromArgb(60, 60, 60), Margin = new Padding(0, 10, 0, 0),
+            Text = "Yazım:  S11>S12 = S11 → acil stop NC kontağı → S12   (+24>S12: kanal +24 V'den başlar)\r\n" +
+                   "            OSSD1>I1 = bariyerin OSSD1 çıkışı → I1        S21-S22 = köprü        öğeler virgülle ayrılır\r\n" +
+                   "Reset:  otomatik = köprü (ör. R1-S1, S12-S34);  manuel = reset butonu bu iki nokta arasına (ör. +24-S1, S12-S34).\r\n" +
+                   "Boş bırakılan devre: röle o devreye uygun değil sayılır, şemada uyarı çıkar. Tel no sırası: kanallar (çıkış, dönüş), OSSD, köprüler, reset.\r\n" +
+                   "Veri sayfası okununca kendiliğinden önerilir; belgedeki bağlantı şemasıyla karşılaştırıp gerekirse düzeltin. Kod değişikliği gerekmez."
+        };
+        bag.Controls.Add(bagYardim);
+        bag.SetColumnSpan(bagYardim, 2);
+        sekme.TabPages.Add(S("Güvenlik bağlantısı", bag, "Yalnız güvenlik rölesi: şema röleyi bu tariften çizer. Pilz PNOZ X2.8P ve SICK ReLy OSSD2 / EMSS1 kılavuzla doğrulanmış olarak hazırdır."));
         sekme.TabPages.Add(S("Konnektör pinleri", _pinler, "Sürücü / konnektör pin tablosu (ör. servo CN1). Belgede pin tablosu bulunursa doldurulur.", pinAlt));
         sekme.TabPages.Add(S("Ürün hafızası", _hafiza, "Bu ürün bir satırda seçilip bilgileri girilince program hatırlar; ürün tekrar seçilince geri gelir.", hafizaAlt));
         sekme.TabPages.Add(S("Belge metni", _metin, "Belgeden çıkarılan ham metin (kontrol için)."));
@@ -158,6 +199,7 @@ public sealed class UrunBilgiFormu : Form
         _link.Click += async (_, _) => await LinkAl();
         _durdur.LinkClicked += (_, _) => { IzlemeyiDurdur(); Durum("İzleme durduruldu."); };
         _cn1.Click += (_, _) => Cn1Yaz();
+        _bOner.Click += (_, _) => BaglantiOner(true);
         _izleme.Tick += async (_, _) => await IndirilenleriKontrolEt();
         _kategori.SelectedIndexChanged += async (_, _) => { _cn1.Enabled = _kategori.Text == "servo sürücü"; if (!_kategoriYaziliyor) await DegeriYenile(); };
         FormClosed += (_, _) => _izleme.Dispose();
@@ -178,6 +220,8 @@ public sealed class UrunBilgiFormu : Form
         foreach (var u in (_cizim["uclar"] as JsonArray ?? new JsonArray()).OfType<JsonObject>()) _uclar.Rows.Add(J.Oku(u, "uc"), J.Oku(u, "ad"));
         foreach (var p in (_cizim["pinler"] as JsonArray ?? new JsonArray()).OfType<JsonObject>()) _pinler.Rows.Add(J.Oku(p, "pin"), J.Oku(p, "ad"), J.Oku(p, "aciklama"));
         _cn1.Enabled = _kategori.Text == "servo sürücü";
+        if (_cizim["baglanti"] is JsonObject kayitli) BaglantiYaz(kayitli);
+        else if (_kategori.Text == "güvenlik rölesi") BaglantiOner(false);   // eski kayıt: uç listesinden öneri (Kaydet'e basılırsa yazılır)
         HafizaYaz();
         Durum(mevcut is null
             ? "Üretici kodunu yazıp 'İnternetten bul'a basın ya da elinizdeki veri sayfasını / kılavuzu 'PDF seç…' ile verin."
@@ -420,8 +464,44 @@ public sealed class UrunBilgiFormu : Form
             _pinler.Rows.Clear();
             foreach (var (p, a, ac) in b.Pinler) _pinler.Rows.Add(p, a, ac);
         }
+        string bagNotu = "";
+        if (_kategori.Text == "güvenlik rölesi")
+            bagNotu = BaglantiOner(false)
+                ? " Güvenlik bağlantısı önerildi: 'Güvenlik bağlantısı' sekmesinde belgedeki şemayla karşılaştırın."
+                : " Güvenlik bağlantısı elle girilmiş, değiştirilmedi ('Uçlardan öner' ile yenileyebilirsiniz).";
         Durum($"Okundu: {b.SayfaSayisi} sayfa · {b.Teknik.Count} teknik bilgi · {b.Uclar.Count} uç" + (b.Pinler.Count > 0 ? $" · {b.Pinler.Count} pin" : "")
-              + "." + kodNotu + " Kontrol edip Kaydet'e basın.");
+              + "." + kodNotu + bagNotu + " Kontrol edip Kaydet'e basın.");
+    }
+
+    // ---------------- güvenlik rölesi bağlantı tarifi ----------------
+    TextBox[] BaglantiKutulari => new[] { _bAcil1, _bAcil2, _bBariyer, _bResetOto, _bResetMan, _bKaynak };
+    string BaglantiImzasi() => string.Join("|", BaglantiKutulari.Select(k => k.Text.Trim())) + "|" + _bDogru.Checked;
+
+    void BaglantiYaz(JsonObject b)
+    {
+        _bAcil1.Text = J.Oku(b, "acilstop1"); _bAcil2.Text = J.Oku(b, "acilstop2"); _bBariyer.Text = J.Oku(b, "bariyer");
+        _bResetOto.Text = J.Oku(b, "resetOto"); _bResetMan.Text = J.Oku(b, "resetMan"); _bKaynak.Text = J.Oku(b, "kaynak");
+        _bDogru.Checked = GuvenlikBaglanti.Dogru(b);
+    }
+
+    /// <summary>Uç listesinden ve belge metninden tarif önerir. Alanlar boşsa ya da önceki öneriyse sorusuz yazar. Döner: yazıldı mı.</summary>
+    bool BaglantiOner(bool sor)
+    {
+        var uclar = _uclar.Rows.Cast<DataGridViewRow>().Where(r => !r.IsNewRow)
+            .Select(r => (Convert.ToString(r.Cells[0].Value)?.Trim() ?? "", Convert.ToString(r.Cells[1].Value)?.Trim() ?? "")).Where(x => x.Item1.Length > 0).ToList();
+        var oneri = GuvenlikBaglanti.Oner(uclar, _sonMetin ?? "", (_marka.Text.Trim() + " " + _kod.Text.Trim()).Trim());
+        bool bos = BaglantiKutulari.All(k => k.Text.Trim().Length == 0) && !_bDogru.Checked;
+        if (!bos && BaglantiImzasi() != _otoBaglanti)
+        {
+            if (!sor || MessageBox.Show(this, "Güvenlik bağlantısı alanları dolu. Uçlardan önerilenle değiştirilsin mi?", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+                return false;
+        }
+        BaglantiYaz(oneri);
+        _otoBaglanti = BaglantiImzasi();
+        if (sor) Durum(GuvenlikBaglanti.Devreler.Any(d => J.Oku(oneri, d).Length > 0)
+            ? "Bağlantı önerildi. Belgedeki bağlantı şemasıyla karşılaştırıp doğruysa 'karşılaştırdım' kutusunu işaretleyin."
+            : "Uçlardan bağlantı çıkarılamadı (S11/S12 ya da I1/I2 tarzı uç yok): alanları belgedeki şemaya göre yazın.", !GuvenlikBaglanti.Devreler.Any(d => J.Oku(oneri, d).Length > 0));
+        return true;
     }
 
     string UcImzasi() => string.Join("|", _uclar.Rows.Cast<DataGridViewRow>().Where(r => !r.IsNewRow)
@@ -509,7 +589,22 @@ public sealed class UrunBilgiFormu : Form
             if (J.Oku(o, "ad").Length > 0 && J.Oku(o, "deger").Length > 0) teknik[J.Oku(o, "ad")] = J.Oku(o, "deger");
         var uclar = Satirlar(_uclar, "uc", "ad");
         var pinler = Satirlar(_pinler, "pin", "ad", "aciklama");
+        // güvenlik bağlantısı: yazım denetimi
+        var hatali = new[] { _bAcil1, _bAcil2, _bBariyer }.SelectMany(k => GuvenlikBaglanti.Hatalar(k.Text))
+            .Concat(new[] { _bResetOto, _bResetMan }.SelectMany(k => GuvenlikBaglanti.Hatalar(k.Text, true))).ToList();
+        if (kategori == "güvenlik rölesi" && hatali.Count > 0)
+        {
+            Durum("Güvenlik bağlantısında anlaşılmayan öğe: " + string.Join(", ", hatali) + " (yazım: S11>S12, OSSD1>I1, S21-S22).", true);
+            return;
+        }
+        var bag = new JsonObject
+        {
+            ["acilstop1"] = _bAcil1.Text.Trim(), ["acilstop2"] = _bAcil2.Text.Trim(), ["bariyer"] = _bBariyer.Text.Trim(),
+            ["resetOto"] = _bResetOto.Text.Trim(), ["resetMan"] = _bResetMan.Text.Trim(), ["kaynak"] = _bKaynak.Text.Trim(), ["dogrulandi"] = _bDogru.Checked
+        };
+        bool bagDolu = kategori == "güvenlik rölesi" && BaglantiKutulari.Take(5).Any(k => k.Text.Trim().Length > 0);
         void Koy(string k, JsonNode? v, bool dolu) { if (dolu) _cizim[k] = v; else _cizim.Remove(k); }
+        Koy("baglanti", bag, bagDolu);
         Koy("teknik", teknik, teknik.Count > 0);
         Koy("uclar", uclar, uclar.Count > 0);
         Koy("pinler", pinler, pinler.Count > 0);
