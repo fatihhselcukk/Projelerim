@@ -750,7 +750,8 @@ function dcPage(k, items, off) {
 
 // ---------- Güvenlik röleleri (sayfa başına 2) ----------
 if (ROLE.length) chunk(ROLE, 2).forEach((items, k) => plan('role', 'sema', 'Güvenlik röleleri' + (items.length ? ': ' + items.map(g => g.tur === 'bariyer' ? 'bariyer' : 'acil stop').join(' ve ') : ''),
-  items.map(g => g.roleBmk + ' ' + cut(g.roleTip, 22) + (g.tur === 'bariyer' ? ' bariyer (OSSD1/OSSD2)' : ' acil stop (' + g.cihazBmk + (g.tur === 'acilstop2' ? ', iki kanal)' : ', tek kanal)'))).join(' · ') + ' · otomatik start · yalnız PLC girişi', '+PANO',
+  items.map(g => g.roleBmk + ' ' + cut(g.roleTip, 22) + (g.tur === 'bariyer' ? ' bariyer (OSSD1/OSSD2)' : ' acil stop (' + g.cihazBmk + (g.tur === 'acilstop2' ? ', iki kanal)' : ', tek kanal)'))).join(' · ') +
+    (items.some(manuelReset) ? ' · reset: ' + items.map(g => g.roleBmk + (manuelReset(g) ? ' manuel' : ' otomatik')).join(', ') : ' · otomatik start') + ' · yalnız PLC girişi', '+PANO',
   () => rolePage(items), items.map(g => g.roleBmk + ' (' + (g.tur === 'bariyer' ? 'bariyer OSSD' : 'acil stop ' + g.cihazBmk) + ')').join(', ')));
 function rolePage(items) {
   let s = '';
@@ -790,6 +791,23 @@ function roleProfil(tip) {
 }
 const roleTurAdi = g => g.tur === 'bariyer' ? 'bariyer' : g.tur === 'acilstop2' ? 'acil stop, iki kanal' : 'acil stop';
 const plcAdr = g => str(g.plcGiris) || 'PLC girişi seçilmedi';
+// Reset seçeneği (boş = otomatik). Manuel reset butonu (NO):
+//  Pilz PNOZ X2.8P kılavuz s.14 "Manual start": S3 reset butonu S12-S34 arası (otomatik start köprüsünün yerine), S34 ayrı tel.
+//  SICK ReLy (EMSS1 kılavuz 8021541 tablo 5, OSSD2 veri sayfası s.5): "reset fonksiyonu, EDM yok" = NO buton +24 V → S1, R1 boş.
+function manuelReset(g) { return str(g.reset).trim().toLowerCase() === 'manuel'; }
+const resetAdi = g => str(g.resetBmk) ? 'reset butonu ' + str(g.resetBmk) : 'reset butonu';
+function resetButon(x, y, g) {
+  const rb = str(g.resetBmk);
+  return cNO(x, y) + act(x, y, 'push') + pins(x, y, '13', '14') +
+    (rb ? T(x + 4.5, y + 4.4, rb, { s: 2.4, b: true }) + T(x + 4.5, y + 7.6, 'Reset', { s: 1.8 }) : T(x + 4.5, y + 6, 'Reset', { s: 2 }));
+}
+// SICK: +24 V raydan reset butonu → S1 (x: S1 ucunun yeri, tel: S1 teli)
+function resetSick(x, g, tel) {
+  const yP = 35, by = 140;
+  return L(x, yP, x, 117) + TAPD(x, yP) + resetButon(x, 117, g) + L(x, 127, x, by - .9) + TN(x, 46, '+24') + TN(x, 100, '+24') + TN(x, 134, tel);
+}
+// Pilz: S12 hattından (DOT) reset butonu → S34 (xa: S12, xb: S34, y: yatay hat)
+function resetPilz(xa, xb, y, g, tel) { return DOT(xa, y) + L(xa, y, xb, y) + L(xb, y, xb, y + 2) + resetButon(xb, y + 2, g) + L(xb, y + 12, xb, 140 - .9) + TN(xb, 136, tel); }
 const ROLE_UYARI = 'Uyarı: bu röle tipinin uç şeması tanımlı değil; Pilz PNOZ X2.8P uçları çizildi, kılavuzla kontrol edin.';
 // Rölelerin ortak kısmı: A1/A2 besleme, 23-24 → PLC girişi, 13-14 yedek kontak (x: A1/A2, 23-24, 13-14 uçlarının yeri)
 function roleOrtak(g, xA, x23, x13) {
@@ -818,7 +836,8 @@ function roleAcil(g, o) {
   const X = v => v + o, by = 140, bh = 36, bt = by + bh;
   s += R(X(20), by, 170, bh, 'bb') + T(X(26), by + bh / 2 + 1, g.roleBmk + '  ' + str(g.roleTip) + ' (acil stop)', { s: 2.6, b: true });
   if (pr.bilinmiyor) s += T(X(26), by + 8, ROLE_UYARI, { s: 1.8, c: 'uy', b: true });
-  s += T(X(42), bt - 3, '13-14, 33-34, 41-42 yedek · giriş: acil stop, tek kanal', { s: 1.7, c: 'xr' });
+  const man = manuelReset(g), tl = names(g.teller);
+  s += T(X(42), bt - 3, '13-14, 33-34, 41-42 yedek · giriş: acil stop, tek kanal' + (man ? ' · manuel start' : ''), { s: 1.7, c: 'xr' });
   const k3 = { S11: 52, S12: 68, S52: 84, S21: 102, S22: 118, S34: 136 };
   Object.keys(k3).forEach(k => { s += rolePin(X(k3[k]), k); });
   s += roleOrtak(g, X(36), X(160), X(180));
@@ -826,27 +845,30 @@ function roleAcil(g, o) {
   const kl = parseKl(g.sahaKlemens);
   if (kl) s += KL(X(52), 107, kl.seri, kl.nos[0], true) + (kl.nos[1] ? KL(X(60), 107, kl.seri, kl.nos[1], false) : '');
   s += T(X(66), 93, g.cihazBmk, { s: 2.8, b: true }) + T(X(66), 96.4, g.cihazAciklama, { s: 2 }) + T(X(66), 99.4, [g.cihazTip, '1 NC'].filter(Boolean).join(' · '), { s: 1.9 }) + T(X(66), 102.4, [g.cihazYer, g.kablo].filter(Boolean).join('  '), { s: 1.9, c: 'xr' });
-  s += DOT(X(68), 121) + L(X(68), 121, X(136), 121) + L(X(136), 121, X(136), by - .9) + T(X(108), 119.4, 'otomatik start', { s: 1.7, a: 'middle', c: 'xr' });
+  if (man) s += resetPilz(X(68), X(136), 117, g, tl[3]) + TN(X(90), 117, tl[1], true);
+  else s += DOT(X(68), 121) + L(X(68), 121, X(136), 121) + L(X(136), 121, X(136), by - .9) + T(X(108), 119.4, 'otomatik start', { s: 1.7, a: 'middle', c: 'xr' }) + TN(X(90), 121, tl[1], true) + TN(X(136), 131, tl[1]);
   s += DOT(X(68), 130) + L(X(68), 130, X(84), 130) + L(X(84), 130, X(84), by - .9) + T(X(76), 128.6, 'köprü', { s: 1.6, a: 'middle', c: 'xr' });
   s += L(X(102), by - .9, X(102), 131) + L(X(102), 131, X(118), 131) + L(X(118), 131, X(118), by - .9) + T(X(110), 129.6, 'köprü', { s: 1.6, a: 'middle', c: 'xr' });
-  s += note(X(42), 182, 103, ['Pilz kılavuzu 1004082-EN-26 s. 13-14: acil stop tek kanal', 'S11 → S12, S12-S52 ve S21-S22 köprü, otomatik start S12-S34.', 'Röle yalnız PLC girişi verir (23-24 → ' + plcAdr(g) + ');', 'valf beslemesini kesmez.']);
-  const tl = names(g.teller);
-  s += TN(X(52), 118, tl[0]) + TN(X(68), 135, tl[1]) + TN(X(90), 121, tl[1], true) + TN(X(136), 131, tl[1]) + TN(X(102), 135.5, tl[2]);
+  s += note(X(42), 182, 103, man
+    ? ['Pilz kılavuzu 1004082-EN-26 s. 13-14: acil stop tek kanal', 'S11 → S12, S12-S52 ve S21-S22 köprü; manuel start:', resetAdi(g) + ' S12-S34 arası. Röle yalnız PLC girişi', 'verir (23-24 → ' + plcAdr(g) + '); valf beslemesini kesmez.']
+    : ['Pilz kılavuzu 1004082-EN-26 s. 13-14: acil stop tek kanal', 'S11 → S12, S12-S52 ve S21-S22 köprü, otomatik start S12-S34.', 'Röle yalnız PLC girişi verir (23-24 → ' + plcAdr(g) + ');', 'valf beslemesini kesmez.']);
+  s += TN(X(52), 118, tl[0]) + TN(X(68), 135, tl[1]) + TN(X(102), 135.5, tl[2]);
   return s;
 }
 // İki kanallı acil stop (acilstop2): butonda 2 NC kontak (11-12, 21-22), 4 saha klemensi.
-// Tel no'ları sırayla: kanal 1 gidiş, kanal 1 dönüş, kanal 2 gidiş, kanal 2 dönüş, SICK'te R1-S1 köprüsü.
+// Tel no'ları sırayla: kanal 1 gidiş, kanal 1 dönüş, kanal 2 gidiş, kanal 2 dönüş, SICK'te R1-S1 köprüsü (manuel resette buton → S1),
+// Pilz'de manuel start seçilirse 5. tel S34 (reset butonu → S34).
 //  Pilz PNOZ X2.8P: kılavuz s.13 "E-STOP with detection of shorts across contacts": S11 → S12, S21 → S22, S11-S52 köprü; s.14 otomatik start S12-S34.
 //  SICK ReLy EMSS1: veri sayfası s.5; kılavuz 8021541 tablo 5: R1-S1 köprü = reset fonksiyonu yok, EDM yok.
 //            Aynı kılavuz 4.4.4 (TEHLİKE): acil stop bağlıyken reset fonksiyonu kullanılmalı → kutuda kırmızı uyarı.
 function roleAcil2(g, o, pr) {
   let s = '';
-  const X = v => v + o, by = 140, bh = 36, bt = by + bh, sick = pr.tur === 'sickEmss1';
+  const X = v => v + o, by = 140, bh = 36, bt = by + bh, sick = pr.tur === 'sickEmss1', man = manuelReset(g);
   const uy = (l, i) => T(X(26), by + 8 + i * 3, l, { s: 1.8, c: 'uy', b: true });
   s += R(X(20), by, 170, bh, 'bb') + T(X(26), by + bh / 2 + 1, g.roleBmk + '  ' + str(g.roleTip) + ' (acil stop, iki kanal)', { s: 2.6, b: true });
   if (pr.bilinmiyor) s += uy(ROLE_UYARI, 0);
-  if (sick) s += uy('Uyarı: SICK kılavuzu 8021541 (4.4.4): acil stop bağlıyken reset fonksiyonu', 0) + uy('kullanılmalı (reset butonu S1 ile +24 V arasında); burada otomatik reset çizildi.', 1);
-  s += T(X(42), bt - 3, sick ? '13-14 yedek · giriş: acil stop, iki kanal · otomatik reset' : '13-14, 33-34, 41-42 yedek · giriş: acil stop, iki kanal, kısa devre algılamalı', { s: 1.7, c: 'xr' });
+  if (sick && !man) s += uy('Uyarı: SICK kılavuzu 8021541 (4.4.4): acil stop bağlıyken reset fonksiyonu', 0) + uy('kullanılmalı (Reset: manuel seçin; buton +24 V → S1); burada otomatik reset çizildi.', 1);
+  s += T(X(42), bt - 3, sick ? '13-14 yedek · giriş: acil stop, iki kanal · ' + (man ? 'manuel reset' : 'otomatik reset') : '13-14, 33-34, 41-42 yedek · giriş: acil stop, iki kanal, kısa devre algılamalı' + (man ? ' · manuel start' : ''), { s: 1.7, c: 'xr' });
   const P = sick ? { X1: 52, I1: 68, X2: 84, I2: 100, S1: 118, R1: 134 } : { S52: 48, S11: 60, S12: 76, S34: 92, S21: 108, S22: 124 };
   Object.keys(P).forEach(k => { s += rolePin(X(P[k]), k); });
   if (sick) s += rolePin(X(118), 'Y1', true) + rolePin(X(134), 'Y2', true);
@@ -864,12 +886,15 @@ function roleAcil2(g, o, pr) {
   s += act(X(c1), 92, 'estop', 'nc') + `<line x1="${X(c1) + 1.2}" y1="97" x2="${X(c2) + 1.2}" y2="97" class="mech"/>`;
   s += T(tx, 72, g.cihazBmk, { s: 2.8, b: true }) + T(tx, 75.4, g.cihazAciklama, { s: 2 }) + T(tx, 78.4, [g.cihazTip, '2 NC'].filter(Boolean).join(' · '), { s: 1.9 }) + T(tx, 81.4, [g.cihazYer, g.kablo].filter(Boolean).join('  '), { s: 1.9, c: 'xr' });
   const kopru = (a, b, y, yazi, nokta) => L(X(a), by - .9, X(a), y) + L(X(a), y, X(b), y) + (nokta ? DOT(X(b), y) : L(X(b), y, X(b), by - .9)) + T(X((a + b) / 2), y - 1.6, yazi, { s: 1.6, a: 'middle', c: 'xr' });
-  s += sick ? kopru(118, 134, 128, 'köprü: otomatik reset') : kopru(48, 60, 131, 'köprü', true) + kopru(92, 76, 127, 'otomatik start', true);
+  if (sick) s += man ? resetSick(X(118), g, tl[4]) : kopru(118, 134, 128, 'köprü: otomatik reset') + TN(X(118), 134, tl[4]);
+  else s += kopru(48, 60, 131, 'köprü', true) + (man ? resetPilz(X(76), X(92), 115, g, tl[4]) : kopru(92, 76, 127, 'otomatik start', true) + TN(X(92), 134, tl[1]));
   s += note(X(42), 182, 103, sick
-    ? ['SICK RLY3-EMSS100 veri sayfası s. 5, kılavuz 8021541 tablo 5:', 'X1 → 11-12 → I1, X2 → 21-22 → I2; R1-S1 köprü = otomatik', 'reset, EDM yok; Y1/Y2 boş. Röle yalnız PLC girişi verir', '(23-24 → ' + plcAdr(g) + '); valf beslemesini kesmez.']
-    : ['Pilz kılavuzu 1004082-EN-26 s. 13-14: acil stop iki kanal,', 'kısa devre algılamalı: S11 → S12, S21 → S22, S11-S52 köprü,', 'otomatik start S12-S34. Röle yalnız PLC girişi verir', '(23-24 → ' + plcAdr(g) + '); valf beslemesini kesmez.']);
-  s += sick ? TN(X(52), 118, tl[0]) + TN(X(68), 124, tl[1]) + TN(X(84), 118, tl[2]) + TN(X(100), 124, tl[3]) + TN(X(118), 134, tl[4])
-    : TN(X(60), 118, tl[0]) + TN(X(48), 136, tl[0]) + TN(X(76), 120, tl[1]) + TN(X(92), 134, tl[1]) + TN(X(108), 118, tl[2]) + TN(X(124), 124, tl[3]);
+    ? (man ? ['SICK RLY3-EMSS100 veri sayfası s. 5, kılavuz 8021541 tablo 5:', 'X1 → 11-12 → I1, X2 → 21-22 → I2; ' + resetAdi(g) + ' (NO)', '+24 V → S1, R1 boş = manuel reset, EDM yok; Y1/Y2 boş.', 'Röle yalnız PLC girişi verir (23-24 → ' + plcAdr(g) + ');', 'valf beslemesini kesmez.']
+      : ['SICK RLY3-EMSS100 veri sayfası s. 5, kılavuz 8021541 tablo 5:', 'X1 → 11-12 → I1, X2 → 21-22 → I2; R1-S1 köprü = otomatik', 'reset, EDM yok; Y1/Y2 boş. Röle yalnız PLC girişi verir', '(23-24 → ' + plcAdr(g) + '); valf beslemesini kesmez.'])
+    : man ? ['Pilz kılavuzu 1004082-EN-26 s. 13-14: acil stop iki kanal,', 'kısa devre algılamalı: S11 → S12, S21 → S22, S11-S52 köprü,', 'manuel start: ' + resetAdi(g) + ' S12-S34 arası.', 'Röle yalnız PLC girişi verir (23-24 → ' + plcAdr(g) + ');', 'valf beslemesini kesmez.']
+      : ['Pilz kılavuzu 1004082-EN-26 s. 13-14: acil stop iki kanal,', 'kısa devre algılamalı: S11 → S12, S21 → S22, S11-S52 köprü,', 'otomatik start S12-S34. Röle yalnız PLC girişi verir', '(23-24 → ' + plcAdr(g) + '); valf beslemesini kesmez.']);
+  s += sick ? TN(X(52), 118, tl[0]) + TN(X(68), 124, tl[1]) + TN(X(84), 118, tl[2]) + TN(X(100), 124, tl[3])
+    : TN(X(60), 118, tl[0]) + TN(X(48), 136, tl[0]) + TN(X(76), 120, tl[1]) + TN(X(108), 118, tl[2]) + TN(X(124), 124, tl[3]);
   return s;
 }
 // Bu devreye uygun olmayan röle (veri sayfasındaki uyumlu sensör tipine göre): giriş bağlantısı çizilmez, kırmızı uyarı;
@@ -890,26 +915,30 @@ function roleBariyer(g, o) {
   const X = v => v + o, by = 140, bh = 36, bt = by + bh;
   s += R(X(205), by, 190, bh, 'bb') + T(X(250), by + bh / 2 + 1, g.roleBmk + '  ' + str(g.roleTip) + ' (bariyer)', { s: 2.6, b: true });
   if (pr.bilinmiyor) s += T(X(250), by + 8, ROLE_UYARI, { s: 1.8, c: 'uy', b: true });
-  s += T(X(250), bt - 3, sick ? '13-14 yedek · giriş: ışık perdesi (OSSD) · otomatik reset' : '13-14, 33-34, 41-42 yedek · giriş: ışık perdesi (ESPE)', { s: 1.7, c: 'xr' });
+  const man = manuelReset(g), tl = names(g.teller);
+  s += T(X(250), bt - 3, sick ? '13-14 yedek · giriş: ışık perdesi (OSSD) · ' + (man ? 'manuel reset' : 'otomatik reset') : '13-14, 33-34, 41-42 yedek · giriş: ışık perdesi (ESPE)' + (man ? ' · manuel start' : ''), { s: 1.7, c: 'xr' });
   // giriş uçları üstte: köprü 256-272, OSSD2 296, OSSD1 320 (SICK'te I2 cihazın alt sırasındadır; şemada üstte çizilir)
   const k1 = sick ? { S1: 256, R1: 272, I2: 296, I1: 320 } : { S21: 256, S22: 272, S52: 296, S12: 320, S34: 344 };
   Object.keys(k1).forEach(k => { s += rolePin(X(k1[k]), k); });
   if (sick) s += rolePin(X(320), 'Y1', true) + rolePin(X(344), 'Y2', true);
   s += roleOrtak(g, X(372), X(232), X(212));
   s += T(X(373.5), bt + 6, 'bariyerle', { s: 1.7, c: 'xr' }) + T(X(373.5), bt + 9, 'ortak 0V', { s: 1.7, c: 'xr' });
-  s += L(X(256), by - .9, X(256), 128) + L(X(256), 128, X(272), 128) + L(X(272), 128, X(272), by - .9) + T(X(264), 126.4, sick ? 'köprü: otomatik reset' : 'köprü', { s: 1.6, a: 'middle', c: 'xr' });
+  if (sick && man) s += resetSick(X(256), g, tl[0]);
+  else s += L(X(256), by - .9, X(256), 128) + L(X(256), 128, X(272), 128) + L(X(272), 128, X(272), by - .9) + T(X(264), 126.4, sick ? 'köprü: otomatik reset' : 'köprü', { s: 1.6, a: 'middle', c: 'xr' }) + TN(X(256), 134, tl[0]);
   const rx = findRefs(g.cihazBmk + '.2', pg => pg.key === 'saha', 1);
   s += T(X(296), 86, g.cihazBmk + '.2 OSSD2', { s: 1.9, a: 'middle', c: 'xr' }) + T(X(296), 89.2, refStr(rx), { s: 1.7, a: 'middle', c: 'xr' }) + L(X(296), 92, X(296), by - .9) + arrowDown(X(296), 100);
   s += T(X(320), 86, g.cihazBmk + '.2 OSSD1', { s: 1.9, a: 'middle', c: 'xr' }) + T(X(320), 89.2, refStr(rx), { s: 1.7, a: 'middle', c: 'xr' }) + L(X(320), 92, X(320), by - .9) + arrowDown(X(320), 100);
   const kl = parseKl(g.sahaKlemens);
   if (kl) s += (kl.nos[1] ? KL(X(296), 107, kl.seri, kl.nos[1], true) : '') + KL(X(320), 107, kl.seri, kl.nos[0], !kl.nos[1]);
-  if (!sick) s += DOT(X(320), 120) + L(X(320), 120, X(344), 120) + L(X(344), 120, X(344), by - .9) + T(X(332), 118.4, 'otomatik start', { s: 1.7, a: 'middle', c: 'xr' });
+  if (!sick) s += man ? resetPilz(X(320), X(344), 118, g, tl[3])
+    : DOT(X(320), 120) + L(X(320), 120, X(344), 120) + L(X(344), 120, X(344), by - .9) + T(X(332), 118.4, 'otomatik start', { s: 1.7, a: 'middle', c: 'xr' });
   if (REC) ROLEPOS[g.cihazBmk] = { p: CUR, s12: X(320), s52: X(296) };
   s += note(X(258), 182, 106, sick
-    ? ['SICK RLY3-OSSD200 veri sayfası s. 5, ReLy OSSD2 montaj', 'kılavuzu: OSSD1 → I1, OSSD2 → I2, A2 = bariyer 0V (ortak GND),', 'R1-S1 köprü = otomatik reset, EDM yok; Y1/Y2 boş.', 'Röle yalnız PLC girişi verir (23-24 → ' + plcAdr(g) + ');', 'valf beslemesini kesmez.']
-    : ['Pilz kılavuzu 1004082-EN-26 s. 13-14: OSSD1 → S12,', 'OSSD2 → S52, S21-S22 köprü, A2 = bariyer 0V (ortak GND),', 'otomatik start S12-S34. Röle yalnız PLC girişi verir', '(23-24 → ' + plcAdr(g) + '); valf beslemesini kesmez.']);
-  const tl = names(g.teller);
-  s += TN(X(256), 134, tl[0]) + TN(X(296), 116, tl[1]) + TN(X(320), 115, tl[2]) + (sick ? '' : TN(X(344), 130, tl[2]));
+    ? (man ? ['SICK RLY3-OSSD200 veri sayfası s. 5, ReLy OSSD2 montaj', 'kılavuzu: OSSD1 → I1, OSSD2 → I2, A2 = bariyer 0V (ortak GND),', resetAdi(g) + ' (NO) +24 V → S1, R1 boş = manuel reset,', 'EDM yok; Y1/Y2 boş. Röle yalnız PLC girişi verir', '(23-24 → ' + plcAdr(g) + '); valf beslemesini kesmez.']
+      : ['SICK RLY3-OSSD200 veri sayfası s. 5, ReLy OSSD2 montaj', 'kılavuzu: OSSD1 → I1, OSSD2 → I2, A2 = bariyer 0V (ortak GND),', 'R1-S1 köprü = otomatik reset, EDM yok; Y1/Y2 boş.', 'Röle yalnız PLC girişi verir (23-24 → ' + plcAdr(g) + ');', 'valf beslemesini kesmez.'])
+    : man ? ['Pilz kılavuzu 1004082-EN-26 s. 13-14: OSSD1 → S12,', 'OSSD2 → S52, S21-S22 köprü, A2 = bariyer 0V (ortak GND),', 'manuel start: ' + resetAdi(g) + ' S12-S34 arası.', 'Röle yalnız PLC girişi verir (23-24 → ' + plcAdr(g) + ');', 'valf beslemesini kesmez.']
+      : ['Pilz kılavuzu 1004082-EN-26 s. 13-14: OSSD1 → S12,', 'OSSD2 → S52, S21-S22 köprü, A2 = bariyer 0V (ortak GND),', 'otomatik start S12-S34. Röle yalnız PLC girişi verir', '(23-24 → ' + plcAdr(g) + '); valf beslemesini kesmez.']);
+  s += TN(X(296), 116, tl[1]) + TN(X(320), 115, tl[2]) + (sick || man ? '' : TN(X(344), 130, tl[2]));
   return s;
 }
 
