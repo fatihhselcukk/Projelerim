@@ -48,7 +48,7 @@ const BES = D.besleme && (D.besleme.girisBmk || arr(D.devreler).length) ? D.besl
 const DEV = arr(D.devreler);
 const DC = D.dc || {}, DCT = arr(DC.tuketiciler);
 const GUV = arr(D.guvenlik);
-const ROLE = GUV.filter(g => g.tur === 'acilstop1' || g.tur === 'bariyer');
+const ROLE = GUV.filter(g => g.tur === 'acilstop1' || g.tur === 'acilstop2' || g.tur === 'bariyer');
 const SAHA = GUV.filter(g => g.tur === 'bariyer' || g.tur === 'kapi');
 const PLC = D.plc || {}, IN = arr(D.plcIn), OUT = arr(D.plcOut);
 const AG = D.ag || {}, NET = arr(D.network);
@@ -750,7 +750,7 @@ function dcPage(k, items, off) {
 
 // ---------- Güvenlik röleleri (sayfa başına 2) ----------
 if (ROLE.length) chunk(ROLE, 2).forEach((items, k) => plan('role', 'sema', 'Güvenlik röleleri' + (items.length ? ': ' + items.map(g => g.tur === 'bariyer' ? 'bariyer' : 'acil stop').join(' ve ') : ''),
-  items.map(g => g.roleBmk + ' ' + cut(g.roleTip, 22) + (g.tur === 'bariyer' ? ' bariyer (OSSD1/OSSD2)' : ' acil stop (' + g.cihazBmk + ', tek kanal)')).join(' · ') + ' · otomatik start · yalnız PLC girişi', '+PANO',
+  items.map(g => g.roleBmk + ' ' + cut(g.roleTip, 22) + (g.tur === 'bariyer' ? ' bariyer (OSSD1/OSSD2)' : ' acil stop (' + g.cihazBmk + (g.tur === 'acilstop2' ? ', iki kanal)' : ', tek kanal)'))).join(' · ') + ' · otomatik start · yalnız PLC girişi', '+PANO',
   () => rolePage(items), items.map(g => g.roleBmk + ' (' + (g.tur === 'bariyer' ? 'bariyer OSSD' : 'acil stop ' + g.cihazBmk) + ')').join(', ')));
 function rolePage(items) {
   let s = '';
@@ -775,12 +775,20 @@ function plcInText(adr, xx) {
 //  sickOssd2 SICK ReLy OSSD2 = RLY3-OSSD200 (sipariş no 1085344) — veri sayfası s.5 ve montaj kılavuzu IM0087133:
 //            OSSD1 → I1, OSSD2 → I2, R1-S1 köprü = otomatik reset, EDM yok; Y1/Y2 diyagnostik çıkış (güvenli değil).
 //            Yalnız OSSD çıkışlı sensörler içindir: acil stop girişi çizilmez, uyarı yazılır.
+//  sickEmss1 SICK ReLy EMSS1 = RLY3-EMSS100 (1085345) — veri sayfası s.5, kılavuz 8021541 tablo 5: yalnız iki kanallı acil stop
+//            (acilstop2): X1 → 11-12 → I1, X2 → 21-22 → I2; S1 reset / EDM girişi, R1 test çıkışı, R1-S1 köprü = reset fonksiyonu yok.
+//            Potansiyelsiz kontaklı sensörler içindir: bariyerde (OSSD) ve tek kanalda giriş çizilmez, uyarı yazılır.
 // Tanınmayan tipte Pilz çizimi kalır, röle kutusunda kırmızı uyarı çıkar.
+const OSSD_ACIL = ['Uyarı: SICK ReLy OSSD2 yalnız OSSD çıkışlı güvenlik sensörleri içindir;', 'acil stop için uygun röle seçin (ör. SICK RLY3-EMSS100, Pilz PNOZ X2.8P).'];
 function roleProfil(tip) {
   const t = str(tip).toUpperCase();
-  if (/RLY3-OSSD2|RELY\s*OSSD2|\b1085344\b/.test(t)) return { tur: 'sickOssd2', ad: 'SICK ReLy OSSD2', ossd1: 'I1', ossd2: 'I2' };
-  return { tur: 'pilz', ad: 'Pilz PNOZ X2.8P', ossd1: 'S12', ossd2: 'S52', bilinmiyor: !/PNOZ\s*X\s*2\.8/.test(t) };
+  if (/RLY3-OSSD2|RELY\s*OSSD2|\b1085344\b/.test(t)) return { tur: 'sickOssd2', ad: 'SICK ReLy OSSD2', ossd1: 'I1', ossd2: 'I2', uygunDegil: { acilstop1: OSSD_ACIL, acilstop2: OSSD_ACIL } };
+  if (/RLY3-EMSS1|RELY\s*EMSS1|\b1085345\b/.test(t)) return { tur: 'sickEmss1', ad: 'SICK ReLy EMSS1', ossd1: '', ossd2: '', uygunDegil: {
+    acilstop1: ['Uyarı: SICK ReLy EMSS1 kılavuzunda yalnız iki kanallı acil stop bağlantısı var;', 'Tür olarak acilstop2 (iki kanal, 2 NC kontak) seçin.'],
+    bariyer: ['Uyarı: SICK ReLy EMSS1 yalnız potansiyelsiz kontaklı sensörler (acil stop, kapı switchi) içindir;', 'bariyer OSSD çıkışı için SICK RLY3-OSSD200 ya da Pilz PNOZ X2.8P seçin.'] } };
+  return { tur: 'pilz', ad: 'Pilz PNOZ X2.8P', ossd1: 'S12', ossd2: 'S52', uygunDegil: {}, bilinmiyor: !/PNOZ\s*X\s*2\.8/.test(t) };
 }
+const roleTurAdi = g => g.tur === 'bariyer' ? 'bariyer' : g.tur === 'acilstop2' ? 'acil stop, iki kanal' : 'acil stop';
 const plcAdr = g => str(g.plcGiris) || 'PLC girişi seçilmedi';
 const ROLE_UYARI = 'Uyarı: bu röle tipinin uç şeması tanımlı değil; Pilz PNOZ X2.8P uçları çizildi, kılavuzla kontrol edin.';
 // Rölelerin ortak kısmı: A1/A2 besleme, 23-24 → PLC girişi, 13-14 yedek kontak (x: A1/A2, 23-24, 13-14 uçlarının yeri)
@@ -804,7 +812,8 @@ function roleOrtak(g, xA, x23, x13) {
 function rolePin(x, k, alt) { const by = 140, bt = 176; return C(x, alt ? bt : by, .9, 'f') + T(x + 1.3, alt ? bt - 1.6 : by + 3.6, k, { s: 1.9 }); }
 function roleAcil(g, o) {
   const pr = roleProfil(g.roleTip);
-  if (pr.tur !== 'pilz') return roleAcilUygunDegil(g, o, pr);
+  if (pr.uygunDegil[g.tur]) return roleUygunDegil(g, o, pr.uygunDegil[g.tur]);
+  if (g.tur === 'acilstop2') return roleAcil2(g, o, pr);
   let s = '';
   const X = v => v + o, by = 140, bh = 36, bt = by + bh;
   s += R(X(20), by, 170, bh, 'bb') + T(X(26), by + bh / 2 + 1, g.roleBmk + '  ' + str(g.roleTip) + ' (acil stop)', { s: 2.6, b: true });
@@ -825,20 +834,58 @@ function roleAcil(g, o) {
   s += TN(X(52), 118, tl[0]) + TN(X(68), 135, tl[1]) + TN(X(90), 121, tl[1], true) + TN(X(136), 131, tl[1]) + TN(X(102), 135.5, tl[2]);
   return s;
 }
-// Acil stop için uygun olmayan röle (SICK ReLy OSSD2: veri sayfasına göre yalnız OSSD çıkışlı sensörler): giriş bağlantısı çizilmez.
-function roleAcilUygunDegil(g, o, pr) {
+// İki kanallı acil stop (acilstop2): butonda 2 NC kontak (11-12, 21-22), 4 saha klemensi.
+// Tel no'ları sırayla: kanal 1 gidiş, kanal 1 dönüş, kanal 2 gidiş, kanal 2 dönüş, SICK'te R1-S1 köprüsü.
+//  Pilz PNOZ X2.8P: kılavuz s.13 "E-STOP with detection of shorts across contacts": S11 → S12, S21 → S22, S11-S52 köprü; s.14 otomatik start S12-S34.
+//  SICK ReLy EMSS1: veri sayfası s.5; kılavuz 8021541 tablo 5: R1-S1 köprü = reset fonksiyonu yok, EDM yok.
+//            Aynı kılavuz 4.4.4 (TEHLİKE): acil stop bağlıyken reset fonksiyonu kullanılmalı → kutuda kırmızı uyarı.
+function roleAcil2(g, o, pr) {
   let s = '';
-  const X = v => v + o, by = 140, bh = 36;
-  s += R(X(20), by, 170, bh, 'bb') + T(X(26), by + bh / 2 + 1, g.roleBmk + '  ' + str(g.roleTip) + ' (acil stop)', { s: 2.6, b: true });
-  s += T(X(26), by + 8, 'Uyarı: ' + pr.ad + ' yalnız OSSD çıkışlı güvenlik sensörleri içindir;', { s: 1.8, c: 'uy', b: true });
-  s += T(X(26), by + 11, 'acil stop için uygun röle seçin (ör. SICK ReLy EMSS1, Pilz PNOZ X2.8P).', { s: 1.8, c: 'uy', b: true });
-  s += T(X(26), by + 14, 'Acil stop ' + str(g.cihazBmk) + ' giriş bağlantısı çizilmedi.', { s: 1.8, c: 'uy', b: true });
+  const X = v => v + o, by = 140, bh = 36, bt = by + bh, sick = pr.tur === 'sickEmss1';
+  const uy = (l, i) => T(X(26), by + 8 + i * 3, l, { s: 1.8, c: 'uy', b: true });
+  s += R(X(20), by, 170, bh, 'bb') + T(X(26), by + bh / 2 + 1, g.roleBmk + '  ' + str(g.roleTip) + ' (acil stop, iki kanal)', { s: 2.6, b: true });
+  if (pr.bilinmiyor) s += uy(ROLE_UYARI, 0);
+  if (sick) s += uy('Uyarı: SICK kılavuzu 8021541 (4.4.4): acil stop bağlıyken reset fonksiyonu', 0) + uy('kullanılmalı (reset butonu S1 ile +24 V arasında); burada otomatik reset çizildi.', 1);
+  s += T(X(42), bt - 3, sick ? '13-14 yedek · giriş: acil stop, iki kanal · otomatik reset' : '13-14, 33-34, 41-42 yedek · giriş: acil stop, iki kanal, kısa devre algılamalı', { s: 1.7, c: 'xr' });
+  const P = sick ? { X1: 52, I1: 68, X2: 84, I2: 100, S1: 118, R1: 134 } : { S52: 48, S11: 60, S12: 76, S34: 92, S21: 108, S22: 124 };
+  Object.keys(P).forEach(k => { s += rolePin(X(P[k]), k); });
+  if (sick) s += rolePin(X(118), 'Y1', true) + rolePin(X(134), 'Y2', true);
   s += roleOrtak(g, X(36), X(160), X(180));
-  s += note(X(42), 182, 103, ['Veri sayfası: uyumlu sensör = OSSD çıkışlı güvenlik sensörü.', 'Acil stop bu röleye bağlanmaz; röle tipini değiştirin.', 'Röle yalnız PLC girişi verir (23-24 → ' + plcAdr(g) + ').']);
+  // her kanal: gidiş ucu → NC kontak → dönüş ucu; klemensler gidişte ve dönüşte
+  const kan = sick ? [[52, 68], [84, 100]] : [[60, 76], [108, 124]];
+  const kl = parseKl(g.sahaKlemens), tl = names(g.teller);
+  kan.forEach(([a, b], k) => {
+    const cx = a + 8;
+    s += L(X(a), by - .9, X(a), 92) + L(X(a), 92, X(cx), 92) + cNC(X(cx), 92) + pins(X(cx), 92, k ? '21' : '11', k ? '22' : '12');
+    s += L(X(cx), 102, X(cx), 112) + L(X(cx), 112, X(b), 112) + L(X(b), 112, X(b), by - .9);
+    if (kl && kl.nos[2 * k]) s += KL(X(a), 107, kl.seri, kl.nos[2 * k], k === 0) + (kl.nos[2 * k + 1] ? KL(X(cx), 107, kl.seri, kl.nos[2 * k + 1], false) : '');
+  });
+  const c1 = kan[0][0] + 8, c2 = kan[1][0] + 8, tx = X(kan[0][0] - 2);
+  s += act(X(c1), 92, 'estop', 'nc') + `<line x1="${X(c1) + 1.2}" y1="97" x2="${X(c2) + 1.2}" y2="97" class="mech"/>`;
+  s += T(tx, 72, g.cihazBmk, { s: 2.8, b: true }) + T(tx, 75.4, g.cihazAciklama, { s: 2 }) + T(tx, 78.4, [g.cihazTip, '2 NC'].filter(Boolean).join(' · '), { s: 1.9 }) + T(tx, 81.4, [g.cihazYer, g.kablo].filter(Boolean).join('  '), { s: 1.9, c: 'xr' });
+  const kopru = (a, b, y, yazi, nokta) => L(X(a), by - .9, X(a), y) + L(X(a), y, X(b), y) + (nokta ? DOT(X(b), y) : L(X(b), y, X(b), by - .9)) + T(X((a + b) / 2), y - 1.6, yazi, { s: 1.6, a: 'middle', c: 'xr' });
+  s += sick ? kopru(118, 134, 128, 'köprü: otomatik reset') : kopru(48, 60, 131, 'köprü', true) + kopru(92, 76, 127, 'otomatik start', true);
+  s += note(X(42), 182, 103, sick
+    ? ['SICK RLY3-EMSS100 veri sayfası s. 5, kılavuz 8021541 tablo 5:', 'X1 → 11-12 → I1, X2 → 21-22 → I2; R1-S1 köprü = otomatik', 'reset, EDM yok; Y1/Y2 boş. Röle yalnız PLC girişi verir', '(23-24 → ' + plcAdr(g) + '); valf beslemesini kesmez.']
+    : ['Pilz kılavuzu 1004082-EN-26 s. 13-14: acil stop iki kanal,', 'kısa devre algılamalı: S11 → S12, S21 → S22, S11-S52 köprü,', 'otomatik start S12-S34. Röle yalnız PLC girişi verir', '(23-24 → ' + plcAdr(g) + '); valf beslemesini kesmez.']);
+  s += sick ? TN(X(52), 118, tl[0]) + TN(X(68), 124, tl[1]) + TN(X(84), 118, tl[2]) + TN(X(100), 124, tl[3]) + TN(X(118), 134, tl[4])
+    : TN(X(60), 118, tl[0]) + TN(X(48), 136, tl[0]) + TN(X(76), 120, tl[1]) + TN(X(92), 134, tl[1]) + TN(X(108), 118, tl[2]) + TN(X(124), 124, tl[3]);
+  return s;
+}
+// Bu devreye uygun olmayan röle (veri sayfasındaki uyumlu sensör tipine göre): giriş bağlantısı çizilmez, kırmızı uyarı;
+// besleme ve 23-24 → PLC girişi yine çizilir.
+function roleUygunDegil(g, o, satirlar) {
+  const bar = g.tur === 'bariyer', X = v => v + o, by = 140, bh = 36, tx = bar ? 250 : 26;
+  let s = R(X(bar ? 205 : 20), by, bar ? 190 : 170, bh, 'bb') + T(X(tx), by + bh / 2 + 1, g.roleBmk + '  ' + str(g.roleTip) + ' (' + roleTurAdi(g) + ')', { s: 2.6, b: true });
+  satirlar.concat([(bar ? 'Bariyer ' : 'Acil stop ') + str(g.cihazBmk) + ' giriş bağlantısı çizilmedi.']).forEach((l, i) => { s += T(X(tx), by + 8 + i * 3, l, { s: 1.8, c: 'uy', b: true }); });
+  s += bar ? roleOrtak(g, X(372), X(232), X(212)) : roleOrtak(g, X(36), X(160), X(180));
+  if (bar && REC) ROLEPOS[g.cihazBmk] = { p: CUR, s12: X(320), s52: X(296) };
+  s += note(X(bar ? 258 : 42), 182, bar ? 106 : 103, ['Seçilen röle bu güvenlik devresine uygun değil (veri sayfası:', 'uyumlu sensör tipleri); röle tipini değiştirin.', 'Röle yalnız PLC girişi verir (23-24 → ' + plcAdr(g) + ').']);
   return s;
 }
 function roleBariyer(g, o) {
   const pr = roleProfil(g.roleTip), sick = pr.tur === 'sickOssd2';
+  if (pr.uygunDegil.bariyer) return roleUygunDegil(g, o, pr.uygunDegil.bariyer);
   let s = '';
   const X = v => v + o, by = 140, bh = 36, bt = by + bh;
   s += R(X(205), by, 190, bh, 'bb') + T(X(250), by + bh / 2 + 1, g.roleBmk + '  ' + str(g.roleTip) + ' (bariyer)', { s: 2.6, b: true });
@@ -911,8 +958,8 @@ function sahaBariyer(g, o) {
     s += TN(X(x), 47, '+24') + TN(X(x), 90, '+24') + TN(X(x), 180, '0') + TN(X(x), 224, '0');
   });
   const rp = PREV && PREV.ROLEPOS[g.cihazBmk], pr = roleProfil(g.roleTip);
-  s += T(X(151.5), 148.6, 'OSSD1', { s: 1.6, c: 'xr' }) + L(X(150), 150, X(150), 205) + arrowDown(X(150), 205) + T(X(151.5), 210, g.roleBmk + ':' + pr.ossd1 + '  ' + (rp ? xr(rp.p, rp.s12) : ''), { s: 2, c: 'xr' });
-  s += T(X(171.5), 148.6, 'OSSD2', { s: 1.6, c: 'xr' }) + L(X(170), 150, X(170), 190) + arrowDown(X(170), 190) + T(X(171.5), 195, g.roleBmk + ':' + pr.ossd2 + '  ' + (rp ? xr(rp.p, rp.s52) : ''), { s: 2, c: 'xr' });
+  s += T(X(151.5), 148.6, 'OSSD1', { s: 1.6, c: 'xr' }) + L(X(150), 150, X(150), 205) + arrowDown(X(150), 205) + T(X(151.5), 210, g.roleBmk + (pr.ossd1 ? ':' + pr.ossd1 : ' (röle uygun değil)') + '  ' + (rp ? xr(rp.p, rp.s12) : ''), { s: 2, c: 'xr' });
+  s += T(X(171.5), 148.6, 'OSSD2', { s: 1.6, c: 'xr' }) + L(X(170), 150, X(170), 190) + arrowDown(X(170), 190) + T(X(171.5), 195, g.roleBmk + (pr.ossd2 ? ':' + pr.ossd2 : ' (röle uygun değil)') + '  ' + (rp ? xr(rp.p, rp.s52) : ''), { s: 2, c: 'xr' });
   const kl = parseKl(g.sahaKlemens);
   if (kl) {
     s += KL(X(150), 184, kl.seri, kl.nos[0], true) + (kl.nos[1] ? KL(X(170), 178, kl.seri, kl.nos[1], false) : '');

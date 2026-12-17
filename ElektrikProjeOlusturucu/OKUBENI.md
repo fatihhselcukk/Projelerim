@@ -91,7 +91,7 @@ Bir ürün satırda seçilip satırın bilgileri girilince, **Kaydet**'te bu bil
 3. Belge yerelde kurallarla okunur (yapay zekâ servisi kullanılmaz). Şunlar çıkar:
    - kategori, değer (ör. 24 V 2,5 A, C6, 24 V DC; güvenlik rölesinde model), kutup, ürün adı;
    - teknik bilgiler (akım, kontak akımı, gerilim, güç, ayar aralığı, kesme kapasitesi, kaçak akım, kontaklar, IP, ölçü G×Y×D …);
-   - bağlantı uçları (A1/A2, 1/L1 … 2/T1, 13-14, +V/-V, OSSD …; bağlantı şemasındaki uç etiketleri de, ör. SICK ReLy: A1, A2, S1, I1, I2, R1, Y1, Y2, 13-14, 23-24);
+   - bağlantı uçları (A1/A2, 1/L1 … 2/T1, 13-14, +V/-V, OSSD …; bağlantı şemasındaki uç etiketleri de, ör. SICK ReLy: A1, A2, S1, I1, I2, R1, Y1, Y2, 13-14, 23-24; EMSS1'de X1, X2 de; uç açıklamaları İngilizce ve Türkçe veri sayfasından çıkar);
    - servo ise CN1 pin tablosu (**Servo CN1 hafızasına yaz** ile ürün hafızasına aktarılır).
    - Sipariş numarasıyla arandıysa (ör. SICK 1085344) kod belgenin sipariş tablosundaki tip kodu olur (RLY3-OSSD200); sipariş no nota yazılır.
 4. Boş alanlar ve önceki belgeden kendiliğinden yazılmış alanlar doldurulur. Elle yazdığınız farklı bir değer varsa belgedekinin yazılıp yazılmayacağı sorulur. Kategoriyi değiştirirseniz kendiliğinden yazılan değer yeni kategoriye göre yeniden çıkarılır. Kontrol edip **Kaydet**'e basın.
@@ -111,7 +111,7 @@ Yeni bir satır açıp bir şey yazınca ya da satıra katalogdan ürün seçinc
 | Sigortalı devreler | sigorta BMK (-F), tel no (3 kutuplu devrede 3 tel); yük `disari` / `fan` / `motor` ise kablo; röle BMK yazılınca röle sonrası tel |
 | Motorlar | motor (-M), koruma (-Q), kontaktör (-K; ileri-geri'de ikinci -K), sürücü / yol verici (-U), kablo, tel no'ları (3 faz: 3 tel) |
 | Servo eksenleri | sürücü (-U), otomat (-F), motor (-M), güç ve enkoder kablosu, tel |
-| Güvenlik | tür seçilince cihaz (acil stop -S, kapı / bariyer -B), röle (-K, acil stop ve bariyerde), kablo, tel no'ları; saha klemensi (emniyet şeridinde sıradaki 2 numara, ör. -X7:5,6); yer (sütunda en çok yazılan, ör. +MAK) |
+| Güvenlik | tür seçilince cihaz (acil stop -S, kapı / bariyer -B), röle (-K, acil stop ve bariyerde), kablo, tel no'ları; saha klemensi (emniyet şeridinde sıradaki 2 numara, ör. -X7:5,6; iki kanal acil stop'ta 4); yer (sütunda en çok yazılan, ör. +MAK) |
 | PLC modülleri | BMK (-A); tür bilinince giriş / çıkış adresleri |
 | Ağ cihazları, Kablolar, Teller | kablo / tel numarası |
 
@@ -218,11 +218,13 @@ Excel'e ayrıca **Motorlar**, **Servo sinyalleri** ve **Fiş bağlantıları** s
 
 ## Sınırlar
 
-- **Güvenlik:** yalnız doğrulanmış devreler çizilir. Röle uçları seçilen röle tipine göre çizilir:
-  - Pilz PNOZ X2.8P: tek kanal acil stop (S11 → S12, S12-S52 ve S21-S22 köprü) ve bariyer (OSSD1 → S12, OSSD2 → S52, S21-S22 köprü); otomatik start S12-S34.
-  - SICK RLY3-OSSD200 (ReLy OSSD2, sipariş no 1085344): yalnız bariyer. OSSD1 → I1, OSSD2 → I2, R1-S1 köprü = otomatik reset, EDM yok; Y1/Y2 diyagnostik çıkışları boş kalır (veri sayfası s. 5, montaj kılavuzu IM0087133). Bu röle acil stop'a seçilirse giriş bağlantısı çizilmez, şemada kırmızı uyarı çıkar (röle yalnız OSSD çıkışlı sensörler içindir).
+- **Güvenlik:** yalnız doğrulanmış devreler çizilir. Türler: `acilstop1` tek kanal acil stop (1 NC), `acilstop2` iki kanal acil stop (2 NC, 4 saha klemensi), `bariyer` OSSD1/OSSD2, `kapi` seri kapı switchleri → PLC girişi. Röle uçları seçilen röle tipine göre çizilir:
+  - Pilz PNOZ X2.8P (kılavuz 1004082-EN-26 s. 13-14): tek kanal acil stop (S11 → S12, S12-S52 ve S21-S22 köprü), iki kanal acil stop kısa devre algılamalı (S11 → 11-12 → S12, S21 → 21-22 → S22, S11-S52 köprü) ve bariyer (OSSD1 → S12, OSSD2 → S52, S21-S22 köprü); otomatik start S12-S34.
+  - SICK RLY3-OSSD200 (ReLy OSSD2, sipariş no 1085344): yalnız bariyer. OSSD1 → I1, OSSD2 → I2, R1-S1 köprü = otomatik reset, EDM yok; Y1/Y2 diyagnostik çıkışları boş kalır (veri sayfası s. 5, montaj kılavuzu IM0087133).
+  - SICK RLY3-EMSS100 (ReLy EMSS1, sipariş no 1085345): yalnız iki kanal acil stop (`acilstop2`). X1 → 11-12 → I1, X2 → 21-22 → I2, R1-S1 köprü = otomatik reset, EDM yok; Y1/Y2 boş (veri sayfası s. 5, kılavuz 8021541 tablo 5). Kılavuz 4.4.4'e göre acil stop bağlıyken reset fonksiyonu kullanılmalıdır (reset butonu S1 ile +24 V arasında); şemada bu kırmızı uyarı olarak yazılır.
+  - Röle seçilen devreye uygun değilse (SICK OSSD2 acil stop'ta, SICK EMSS1 bariyerde ya da tek kanal acil stop'ta) giriş bağlantısı çizilmez, şemada kırmızı uyarı çıkar ve saha sayfasındaki ok "(röle uygun değil)" der.
   - Başka röle tipinde Pilz PNOZ X2.8P uçları çizilir ve röle kutusunda kırmızı uyarı çıkar: bağlantıyı kılavuzla kontrol edin.
-  - Tel no'ları sırayla: bariyerde köprü (Pilz S21-S22, SICK R1-S1), OSSD2, OSSD1.
+  - Tel no'ları sırayla: `acilstop1` S11, S12, S21-S22 köprüsü; `acilstop2` kanal 1 gidiş, dönüş, kanal 2 gidiş, dönüş (SICK EMSS1'de 5. tel R1-S1 köprüsü); bariyerde köprü (Pilz S21-S22, SICK R1-S1), OSSD2, OSSD1.
   - Seri kapı switchleri → PLC girişi
 - **Servo:** hazır CN1 listesi yalnız Delta ASDA-B2 için var; diğer sürücülerde (ör. RS Automation CSD5) sinyaller elle girilir.
 - **Pano:** cihaz görselleri temsilidir (türüne göre çizilir, gerçek ürün fotoğrafı değildir). Otomatik yerleşim bir öneridir: kablo kanalı doluluğu, ısı ve kapak açıklığı kontrol edilmez. Varsayılan ölçüler (kırmızı) veri sayfasından doğrulanmalıdır.

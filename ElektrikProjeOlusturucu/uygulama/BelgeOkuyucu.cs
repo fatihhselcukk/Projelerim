@@ -376,11 +376,20 @@ public static class BelgeOkuyucu
                 .Split(' ', StringSplitOptions.RemoveEmptyEntries)).ToList();
         bool Etiket(string[] t) => t.Length > 0 && t.All(x => UcEtiketi.IsMatch(x)) && t.Any(x => HarfliUc.IsMatch(x));
         var cok = satirlar.Select(t => t.Length >= 2 && Etiket(t)).ToArray();
+        var sayfaBasi = satirlar.Select(t => t.Length > 0 && t[0].StartsWith("[sayfa")).ToArray();
+        // Tek uçlu satır (ör. SICK RLY3-EMSS1'de ayrı satıra düşen "X1", "X2") aynı sayfada en çok 8 satır ötede
+        // çok uçlu bir etiket satırı varsa aynı bağlantı şemasındandır.
+        bool Yakin(int i)
+        {
+            for (int j = i - 1; j >= Math.Max(0, i - 8) && !sayfaBasi[j + 1]; j--) if (cok[j]) return true;
+            for (int j = i + 1; j <= Math.Min(cok.Length - 1, i + 8) && !sayfaBasi[j]; j++) if (cok[j]) return true;
+            return false;
+        }
         var uclar = new List<string>();
         for (int i = 0; i < satirlar.Count; i++)
         {
             var t = satirlar[i];
-            bool al = cok[i] || (t.Length == 1 && Etiket(t) && ((i > 0 && cok[i - 1]) || (i + 1 < cok.Length && cok[i + 1])));
+            bool al = cok[i] || (t.Length == 1 && Etiket(t) && Yakin(i));
             if (al) foreach (var u in t) if (!uclar.Contains(u)) uclar.Add(u);
         }
         // S11 / S12 … uçları olan cihazda (Pilz PNOZ) tek haneli S1, S2 şemadaki dış butonlardır (acil stop, reset), uç değildir.
@@ -388,15 +397,24 @@ public static class BelgeOkuyucu
         return uclar;
     }
 
-    // Uç açıklaması: önce IEC / EN 50005 kuralı, yoksa belgedeki işlev yazısına göre (SICK ReLy: I1/I2 güvenlik girişi, S1 test darbesi, R1 reset / EDM, Y diyagnostik çıkış).
+    // Uç açıklaması: önce IEC / EN 50005 kuralı, yoksa belgedeki işlev yazısına göre (İngilizce, Almanca, Türkçe veri sayfası).
+    // SICK ReLy (RLY3-…): S1 = reset / EDM girişi (manuel resette buton S1 ile +24 V arasında), R1 ve X1/X2 = test darbe çıkışı
+    // (otomatik reset: R1-S1 köprü; EMSS1 acil stop: X1 → NC → I1, X2 → NC → I2) — veri sayfası bağlantı şemaları, montaj kılavuzu IM0087133.
     static string UcAciklamasi(string uc, string duz, string kural)
     {
         bool Var(string p) => Regex.IsMatch(duz, p, RO);
-        if (Regex.IsMatch(uc, @"^Y\d+$") && Var(@"diagnostic outputs?|diagnoseausg")) return "Diyagnostik çıkışı (güvenli değil)";
+        bool testDarbe = Var(@"test pulse outputs?|taktausg|test pals[ıi] çıkış");
+        if (Regex.IsMatch(uc, @"^Y\d+$") && Var(@"diagnostic outputs?|diagnoseausg|di[ay]gnostik çıkış")) return "Diyagnostik çıkışı (güvenli değil)";
+        if (Var(@"\bReLy\b|\bRLY3-"))
+        {
+            if (uc == "S1") return "Reset / EDM (geri besleme) girişi";
+            if (uc == "R1" || (Regex.IsMatch(uc, @"^X\d$") && testDarbe)) return "Test darbe çıkışı";
+        }
         if (kural.Length > 0) return kural;
-        if (Regex.IsMatch(uc, @"^I\d+$")) return Var(@"safety inputs?|sicherheitseing") ? "Güvenlik girişi " + uc : "Giriş " + uc;
+        if (Regex.IsMatch(uc, @"^I\d+$")) return Var(@"safety inputs?|sicherheitseing|güvenlik giriş") ? "Güvenlik girişi " + uc : "Giriş " + uc;
         if (Regex.IsMatch(uc, @"^R\d$")) return Var(@"\breset\b") ? (Var(@"external device monitoring|\bEDM\b") ? "Reset / EDM (geri besleme) girişi" : "Reset girişi") : "Giriş " + uc;
-        if (Regex.IsMatch(uc, @"^S\d$")) return Var(@"test pulse outputs?|taktausg") ? "Test darbe çıkışı" : "Start / reset";
+        if (Regex.IsMatch(uc, @"^S\d$")) return testDarbe ? "Test darbe çıkışı" : "Start / reset";
+        if (Regex.IsMatch(uc, @"^X\d$") && testDarbe) return "Test darbe çıkışı";
         return "Bağlantı ucu";
     }
 

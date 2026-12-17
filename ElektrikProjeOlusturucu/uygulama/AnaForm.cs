@@ -350,6 +350,14 @@ public sealed class AnaForm : Form
 
     // Otomatik numara kuralları (yeni satırda ya da ürün seçilince, alan boşsa)
     static string Bos(Func<string, string> d, string k) => d(k).Trim();
+    // Güvenlik satırının tel sayısı (sema.html sırası): kapı 1; tek kanal acil stop ve bariyer 3;
+    // iki kanal acil stop 4 (kanal başına gidiş + dönüş), SICK ReLy EMSS1'de R1-S1 köprüsüyle 5.
+    static int GuvenlikTelSayisi(Func<string, string> d) => Bos(d, "tur") switch
+    {
+        "kapi" => 1,
+        "acilstop2" => System.Text.RegularExpressions.Regex.IsMatch(Bos(d, "roleTip"), @"RLY3-EMSS1|ReLy\s*EMSS1|\b1085345\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase) ? 5 : 4,
+        _ => 3
+    };
     bool UcFaz() => J.Oku(_proje["besleme"] as JsonObject, "faz").Trim() == "3";
     // Motorda tel sayısı: 3 fazlı beslemede faz '3' (ya da boş) ise 3 tel, L1/L2/L3 ise 1
     int MotorTelSayisi(Func<string, string> d) => UcFaz() && Bos(d, "faz") is "" or "3" ? 3 : 1;
@@ -477,23 +485,23 @@ public sealed class AnaForm : Form
                 }, 380, "Güvenlik röleleri, bariyer ve 'Saha' satırı klemens numarasını buradan alır. BMK'sı 'Saha' olan satır butonlar/sensörler içindir."));
                 break;
             case "Güvenlik":
-                l.Add(Bilgi("Yalnız doğrulanmış bağlantılar çizilir: Pilz PNOZ X2.8P (kılavuz 1004082-EN-26 s.13-14) ve SICK RLY3-OSSD200 / ReLy OSSD2 (yalnız bariyer: OSSD1 → I1, OSSD2 → I2, R1-S1 köprü). " +
-                            "acilstop1 = tek kanal acil stop, bariyer = OSSD1/OSSD2, kapi = seri kapı switchleri → PLC girişi. Röle yalnız PLC girişi verir. Başka röle tipinde Pilz uçları çizilir ve şemada uyarı çıkar."));
-                l.Add(Bilgi("Saha klemensi: 2 klemens, emniyet şeridinde sıradaki boş numaralar (ör. -X7:5,6). Kapı switchinde 1. uç +24 V'den switchlere, 2. uç switchlerden PLC girişine gider. " +
+                l.Add(Bilgi("Yalnız doğrulanmış bağlantılar çizilir: Pilz PNOZ X2.8P (kılavuz 1004082-EN-26 s.13-14) ve SICK RLY3-OSSD200 / ReLy OSSD2 (yalnız bariyer: OSSD1 → I1, OSSD2 → I2, R1-S1 köprü), SICK RLY3-EMSS100 / ReLy EMSS1 (yalnız iki kanallı acil stop: X1 → I1, X2 → I2). " +
+                            "acilstop1 = tek kanal acil stop (1 NC), acilstop2 = iki kanal acil stop (2 NC, 4 saha klemensi), bariyer = OSSD1/OSSD2, kapi = seri kapı switchleri → PLC girişi. Röle yalnız PLC girişi verir. Röle bu devreye uygun değilse (ör. bariyerde EMSS100) giriş çizilmez; tanınmayan röle tipinde Pilz uçları çizilir; ikisinde de şemada kırmızı uyarı çıkar."));
+                l.Add(Bilgi("Saha klemensi: 2 klemens (iki kanallı acil stopta 4), emniyet şeridinde sıradaki boş numaralar (ör. -X7:5,6). Kapı switchinde 1. uç +24 V'den switchlere, 2. uç switchlerden PLC girişine gider. " +
                             "Kapı tipinde röle çizilmez (röle tipi seçilirse BMK yine verilir). Önceden eklenmiş satırda boş alanlar için satırı seçip 'Boşları doldur'a basın."));
                 l.Add(new TabloDuzenleyici("Güvenlik devreleri", p, "guvenlik", new[]
                 {
-                    new Alan("tur", "Tür", Tur.Secim, new[] { "acilstop1", "bariyer", "kapi" }, 80),
-                    new Alan("roleBmk", "Röle BMK", Genislik: 60, Oto: Oto.Bmk("-K", d => Bos(d, "tur") is "acilstop1" or "bariyer")),
+                    new Alan("tur", "Tür", Tur.Secim, new[] { "acilstop1", "acilstop2", "bariyer", "kapi" }, 80),
+                    new Alan("roleBmk", "Röle BMK", Genislik: 60, Oto: Oto.Bmk("-K", d => Bos(d, "tur") is "acilstop1" or "acilstop2" or "bariyer")),
                     new Alan("roleTip", "Röle tipi", Genislik: 140, Urun: U("güvenlik rölesi", "roleTip=markaKod").Bmk("roleBmk", "-K")),
-                    new Alan("cihazBmk", "Cihaz BMK", Genislik: 80, Oto: Oto.Bmk(d => Bos(d, "tur") == "acilstop1" ? "-S" : "-B", d => Bos(d, "tur").Length > 0)),
+                    new Alan("cihazBmk", "Cihaz BMK", Genislik: 80, Oto: Oto.Bmk(d => Bos(d, "tur").StartsWith("acilstop") ? "-S" : "-B", d => Bos(d, "tur").Length > 0)),
                     new Alan("cihazAciklama", "Cihaz açıklaması", Genislik: 140),
                     new Alan("cihazTip", "Cihaz tipi", Genislik: 140, Urun: U("buton,acil stop,sensör,kapı switchi,bariyer", "cihazTip=markaKod", "cihazAciklama=?tanim").Hafiza("guvenlikCihaz", "cihazAciklama").Bmk("cihazBmk")),
                     new Alan("cihazYer", "Yer", Genislik: 55, Oto: Oto.Kopya(d => Bos(d, "tur").Length > 0)), new Alan("kablo", "Kablo(lar)", Genislik: 80, Oto: Oto.Kablo()),
-                    new Alan("sahaKlemens", "Saha klemensi (ör. -X4:5,6)", Genislik: 130, Oto: Oto.Klemens("emniyet|güvenlik|safety", d => Bos(d, "tur").Length > 0 ? 2 : 0)),
+                    new Alan("sahaKlemens", "Saha klemensi (ör. -X4:5,6)", Genislik: 130, Oto: Oto.Klemens("emniyet|güvenlik|safety", d => Bos(d, "tur") == "acilstop2" ? 4 : Bos(d, "tur").Length > 0 ? 2 : 0)),
                     new Alan("plcGiris", "PLC girişi", Genislik: 60),
-                    new Alan("teller", "Tel no'ları", Genislik: 80, Oto: Oto.Tel(d => Bos(d, "tur").Length > 0, d => Bos(d, "tur") == "kapi" ? 1 : 3))
-                }, 280, "Birden çok kapı switchi: '-B2, -B3' gibi virgülle yazın. Tel no'ları sırayla: acil stop S11, S12, S21-22 köprüsü; bariyer köprü (Pilz S21-22, SICK R1-S1), OSSD2, OSSD1. Yeni satırda tür seçilince BMK, kablo ve tel numaraları kendiliğinden verilir."));
+                    new Alan("teller", "Tel no'ları", Genislik: 80, Oto: Oto.Tel(d => Bos(d, "tur").Length > 0, GuvenlikTelSayisi))
+                }, 280, "Birden çok kapı switchi: '-B2, -B3' gibi virgülle yazın. Tel no'ları sırayla: acilstop1 S11, S12, S21-22 köprüsü; acilstop2 kanal 1 gidiş, dönüş, kanal 2 gidiş, dönüş (SICK EMSS1'de 5. tel R1-S1 köprüsü); bariyer köprü (Pilz S21-22, SICK R1-S1), OSSD2, OSSD1. Yeni satırda tür seçilince BMK, kablo ve tel numaraları kendiliğinden verilir."));
                 break;
             case "PLC giriş / çıkış":
                 l.Add(new FormDuzenleyici("PLC", J.Nesne(p, "plc"), new[]
