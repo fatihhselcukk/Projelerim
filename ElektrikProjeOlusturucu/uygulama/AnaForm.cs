@@ -46,6 +46,7 @@ public sealed class AnaForm : Form
         Dugme("Farklı kaydet…", "Projeyi yeni bir klasöre kaydet", () => Kaydet(true));
         _arac.Items.Add(new ToolStripSeparator());
         Dugme("Örnek projeyi aç", "OTM 26-96-0001 örneğini aç", OrnekAc);
+        Dugme("EPLAN PDF'ten al…", "EPLAN'dan basılmış PDF projesini okuyup düzenlenebilir projeye çevirir: kapak, PLC giriş / çıkışları, modüller, cihaz listesi, fiş tabloları; diğer sayfalar görsel olarak eklenir", EplanAl);
         Dugme("Ürün kataloğu…", "Sigorta, röle, PLC … seçim listesini düzenle; Excel malzeme listesinden ürün al; yeni ürünü veri sayfasından ekle", KatalogAc);
         Dugme("Numaralandır…", "Kablo (-W) ve tel numaralarını sizin verdiğiniz başlangıç numarasından yeniden sırala", Numaralandir);
         _arac.Items.Add(new ToolStripSeparator());
@@ -88,7 +89,7 @@ public sealed class AnaForm : Form
     }
 
     // ---------------- proje dosyası ----------------
-    static JsonObject BosProje()
+    internal static JsonObject BosProje()
     {
         var yol = Path.Combine(Uretici.SablonKlasoru, "bos_proje.json");
         if (File.Exists(yol)) return JsonNode.Parse(File.ReadAllText(yol))!.AsObject();
@@ -155,6 +156,44 @@ public sealed class AnaForm : Form
         var yol = Path.Combine(AppContext.BaseDirectory, "ornek", "proje.json");
         if (!File.Exists(yol)) { MessageBox.Show(this, "Örnek proje bulunamadı: " + yol, Text); return; }
         Yukle(yol);
+    }
+
+    // EPLAN PDF → yeni proje klasörü (Belgelerim\Elektrik Projeleri\<PDF adı>), kaydedilmiş olarak açılır
+    async void EplanAl()
+    {
+        if (!KaydetsinMi()) return;
+        using var d = new OpenFileDialog { Filter = "EPLAN PDF projesi (*.pdf)|*.pdf", Title = "EPLAN'dan basılmış PDF projesini seçin" };
+        if (d.ShowDialog(this) != DialogResult.OK) return;
+        var pdf = d.FileName;
+        var klasor = EplanAktarici.VarsayilanKlasor(pdf);
+        _calisiyor = true;
+        UseWaitCursor = true;
+        _arac.Enabled = false;
+        try
+        {
+            Directory.CreateDirectory(klasor);
+            var bos = BosProje();
+            var ilerleme = new Progress<string>(Durum);
+            var s = await Task.Run(() => EplanAktarici.Aktar(pdf, klasor, bos, true, ilerleme));
+            var yol = Path.Combine(klasor, "proje.json");
+            File.WriteAllText(yol, J.Yaz(s.Proje), new UTF8Encoding(false));
+            File.WriteAllLines(Path.Combine(klasor, "eplan_aktarim.txt"), s.Rapor);
+            Yukle(yol);
+            MessageBox.Show(this, "EPLAN projesi aktarıldı ve kaydedildi:\n" + yol + "\n\n" + EplanAktarici.RaporMetni(s) +
+                                  "\n\nBölümleri kontrol edip 'Oluştur' ile yeni şemayı üretebilirsiniz. Bu rapor proje klasöründe eplan_aktarim.txt dosyasındadır.",
+                            "EPLAN PDF'ten al", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, "EPLAN PDF'i aktarılamadı:\n" + ex.Message, "EPLAN PDF'ten al", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            Durum("EPLAN aktarımı başarısız: " + ex.Message);
+        }
+        finally
+        {
+            _calisiyor = false;
+            UseWaitCursor = false;
+            _arac.Enabled = true;
+        }
     }
 
     void Yukle(string yol)

@@ -1001,6 +1001,7 @@ public sealed class GorselDuzenleyici : Panel, IDuzenleyici
     readonly PictureBox _resim = new() { Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.Zoom, BorderStyle = BorderStyle.FixedSingle, BackColor = Color.White };
     readonly TextBox _aciklama = new() { Dock = DockStyle.Fill };
     readonly TextBox _yer = new() { Dock = DockStyle.Fill };
+    readonly TextBox _baslik = new() { Dock = DockStyle.Fill, PlaceholderText = "boş = Makine görselleri" };
     bool _yukleniyor;
     public event EventHandler? Degisti;
 
@@ -1023,13 +1024,15 @@ public sealed class GorselDuzenleyici : Panel, IDuzenleyici
         sol.Controls.Add(new Label { Dock = DockStyle.Top, Height = 54, ForeColor = Color.DimGray, Text = "Her görsel şemada ayrı bir sayfa olur (A3, açıklamasıyla). Dosyalar proje klasöründeki 'gorseller' klasörüne kopyalanır." });
 
         var sag = new Panel { Dock = DockStyle.Fill };
-        var form = new TableLayoutPanel { Dock = DockStyle.Bottom, Height = 64, ColumnCount = 2 };
+        var form = new TableLayoutPanel { Dock = DockStyle.Bottom, Height = 96, ColumnCount = 2 };
         form.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 120));
         form.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         form.Controls.Add(new Label { Text = "Açıklama", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft }, 0, 0);
         form.Controls.Add(_aciklama, 1, 0);
         form.Controls.Add(new Label { Text = "Yer kodu", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft }, 0, 1);
         form.Controls.Add(_yer, 1, 1);
+        form.Controls.Add(new Label { Text = "Sayfa başlığı", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft }, 0, 2);
+        form.Controls.Add(_baslik, 1, 2);
         sag.Controls.Add(_resim);
         sag.Controls.Add(form);
         Controls.Add(sag);
@@ -1038,6 +1041,7 @@ public sealed class GorselDuzenleyici : Panel, IDuzenleyici
         _liste.SelectedIndexChanged += (_, _) => Goster();
         _aciklama.TextChanged += (_, _) => AlanYaz("aciklama", _aciklama.Text);
         _yer.TextChanged += (_, _) => AlanYaz("yer", _yer.Text);
+        _baslik.TextChanged += (_, _) => AlanYaz("baslik", _baslik.Text);
         Listele(0);
     }
 
@@ -1061,7 +1065,8 @@ public sealed class GorselDuzenleyici : Panel, IDuzenleyici
         var g = Secili;
         _aciklama.Text = J.Oku(g, "aciklama");
         _yer.Text = J.Oku(g, "yer");
-        _aciklama.Enabled = _yer.Enabled = g != null;
+        _baslik.Text = J.Oku(g, "baslik");
+        _aciklama.Enabled = _yer.Enabled = _baslik.Enabled = g != null;
         var eski = _resim.Image;
         _resim.Image = null;
         eski?.Dispose();

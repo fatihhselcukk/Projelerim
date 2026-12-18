@@ -19,7 +19,7 @@ Program: `Program\ElektrikProjeOlusturucu.exe`.
 
 ## Kullanım
 
-1. **Yeni**'ye basın ya da **Örnek projeyi aç** ile başlayın.
+1. **Yeni**'ye basın, **Örnek projeyi aç** ile başlayın ya da eski bir EPLAN projesini **EPLAN PDF'ten al…** ile açın (bkz. **EPLAN PDF'ten aktarma**).
 2. Soldaki bölümleri doldurun: proje bilgileri, besleme, motorlar, servo eksenleri, 24 V, güvenlik, PLC G/Ç, PLC modülleri ve panel, Ethernet, valf adası, uzak G/Ç, klemensler, kablolar, fiş tabloları, teller, cihazlar, notlar, makine görselleri, pano yerleşimi.
    - Tablolara Excel'den kopyalayıp Ctrl+V ile yapıştırabilirsiniz.
    - Servo eksenleri ve fişlerde üst tablodan satır seçilir, alttaki tabloya o satırın sinyalleri / pinleri yazılır. **Hazır: Delta ASDA-B2** düğmesi Akım projelerindeki CN1 bağlantısını (pin, sinyal, kablo rengi) doldurur.
@@ -33,6 +33,44 @@ Program: `Program\ElektrikProjeOlusturucu.exe`.
    - `kaynak\` (şema HTML'i ve veri; `pano.html` pano önizlemesi)
 
 Komut satırından üretim (deneme için): `ElektrikProjeOlusturucu.exe --olustur <proje.json>`. Kayıt `cikti\olusturma.log` dosyasına yazılır; çıkış kodu 0 ise başarılıdır.
+
+## EPLAN PDF'ten aktarma
+
+**EPLAN PDF'ten al…** düğmesi, EPLAN'dan basılmış bir PDF projesini okuyup düzenlenebilir projeye çevirir. Okuma yereldir; yapay zekâ servisi kullanılmaz.
+
+1. PDF'i seçin.
+2. Proje `Belgelerim\Elektrik Projeleri\<PDF adı>\` klasörüne kaydedilir ve açılır. Klasör doluysa adın sonuna " (2)", " (3)" … eklenir. Başka yere taşımak için **Farklı kaydet…**'i kullanın.
+3. Bölümleri kontrol edip **Oluştur** ile yeni şemayı üretin.
+
+Aktarılanlar:
+
+| PDF'teki sayfa | Projedeki bölüm |
+|---|---|
+| Kapak (PROJE ADI, PROJE NUMARASI, VERSİYON, TARİH, ÇALIŞMA / KONTROL GERİLİMİ; Türkçe ya da İngilizce) | Proje bilgileri, kapak tablosu, besleme fazı ve gerilimi |
+| Antet (Çizen, Kontrol Eden) | Hazırlayan, kontrol |
+| PLC giriş / çıkış sayfaları (ADRESS / SIGNALS / CABLE COLOUR satırlı) | PLC giriş / çıkış listesi: adres, açıklama (Türkçe ve parantez içinde İngilizce), cihaz BMK'sı, cihaz türü, cihaz tipi |
+| Aynı sayfaların modül kutusu (CPU-DI1, DI3 … ve model) | PLC modülleri (CPU ilk satır, adres aralıkları), PLC modeli, giriş / çıkış ortakları |
+| Ürün listesi | Cihaz listesi: BMK, açıklama, üretici, tip, adet. Ürün katalogda varsa sistem kartı da yazılır. Operatör paneli varsa HMI olarak da alınır |
+| Fiş / kablo bağlantı tabloları (PIN NO, KABLO RENGİ, I&O NO, I&O İSMİ) | Fiş / soket tabloları |
+| Diğer sayfalar (pano görünüşü, güç devreleri, acil stop, emniyet röleleri, servo, ekran …) | Makine görselleri: antetsiz görüntüsü, orijinal başlığıyla ayrı bir sayfa |
+
+- BMK'lar ve açıklamalar PDF'te yazdığı gibi alınır, yeniden numaralanmaz.
+- G/Ç satırının cihazı:
+  - Önce sütundaki etiketlerden ürün listesinde olan alınır. Sütunun kendi adresiyle aynı etiket (Akım'da sensör etiketi adresidir) önce gelir.
+  - Ürün listesinde yoksa tek harf önekli bir etiket alınır (ör. P1, V2, R3).
+  - Buat (BU1), fiş (YW1), klemens ve kablo etiketleri cihaz sayılmaz.
+- Cihaz türü üç kaynaktan tahmin edilir:
+  - cihazın kategorisi (sensör, buton, röle, valf …);
+  - aynı önekli ürünler (ör. V1, V3 SMC valf ise V2 de valf);
+  - açıklama (START → buton, LAMBA → lamba, MAN/OTO → anahtar …).
+- Ürün listesinde tip ve üretici alanları ters girilmişse (Tip = BALLUF, Üretici = BES M08MI-…) düzeltilir.
+- EPLAN parça numarası önekinden üretici bulunur. Örnekler: SIE. → Siemens, PXC. → Phoenix Contact, FIN. → Finder, OMR. → Omron, SE. → Schneider.
+- Kablo renk tablosu alınmaz; programın kendi tablosu çizilir.
+- **Ana besleme** sayfası programın varsayılan çizimidir; programın örnek sigortalı devresi kaldırılır. Orijinal güç devreleri görsel sayfalardadır. İlgili bölümleri (besleme, motorlar, servo, güvenlik) doldurdukça görsel sayfaları **Makine görselleri**'nden kaldırabilirsiniz.
+- Görsel sayfanın başlığı **Makine görselleri** bölümündeki **Sayfa başlığı** alanındadır. Boşsa "Makine görselleri" yazılır.
+- Ne aktarıldığı, ne görsel olarak eklendiği aktarım sonunda gösterilir ve proje klasöründe `eplan_aktarim.txt` dosyasına yazılır.
+
+Komut satırından: `ElektrikProjeOlusturucu.exe --eplan-al <proje.pdf> [hedef_klasör] [--gorselsiz]`. `proje.json` ve `eplan_aktarim.txt` hedef klasöre yazılır.
 
 ## Ürün kataloğu
 
@@ -237,6 +275,7 @@ Excel'e ayrıca **Motorlar**, **Servo sinyalleri** ve **Fiş bağlantıları** s
 - Edge (headless) önce sayfayı açıp hesaplanan listeleri okur (`<script id="listeler">`), sonra PDF basar.
 - Listeler Excel'e COM ile yazılır. Excel yoksa CSV yazılır.
 - Pano: `PanoYerlesim.cs` otomatik yerleşimi yapar (tablolar boşsa); `sablonlar\pano.js` şemayla aynı sayfada çalışır, klemens planını şemadan alır ve `sema.html?pano=yerlesim | gorsel | png | kapakpng | dxf` kiplerinde çizer.
+- EPLAN aktarımı: `EplanAktarici.cs` PDF'teki sözcükleri konumlarıyla okur (PdfPig). Sayfa türünü antetteki başlıktan ve tablo başlıklarından (ADRESS / SIGNALS, Miktar / Referans, PIN NO / I&O) tanır. Görsel sayfaları Windows'un PDF işleyicisiyle (Windows.Data.Pdf) PNG'ye çevirir.
 
 ## Sınırlar
 
@@ -256,6 +295,7 @@ Excel'e ayrıca **Motorlar**, **Servo sinyalleri** ve **Fiş bağlantıları** s
   - Tel no'ları sırayla: `acilstop1` S11, S12, S21-S22 köprüsü; `acilstop2` kanal 1 gidiş, dönüş, kanal 2 gidiş, dönüş (SICK EMSS1'de 5. tel R1-S1 köprüsü); bariyerde köprü (Pilz S21-S22, SICK R1-S1), OSSD2, OSSD1. Manuel resette SICK'te köprü teli buton → S1 teli olur; Pilz'de sona S34 teli eklenir (önceden eklenmiş satırda bu teli elle yazın).
   - Seri kapı switchleri → PLC girişi
 - **Servo:** hazır CN1 listesi yalnız Delta ASDA-B2 için var; diğer sürücülerde (ör. RS Automation CSD5) sinyaller elle girilir.
+- **EPLAN aktarımı:** Akım'ın EPLAN şablonuna göre yazıldı (2017–2020 projeleri). Güç devreleri, motorlar, servo bağlantıları, güvenlik devreleri ve klemens bağlantıları çizimden okunmaz; bu sayfalar görsel olarak gelir. Taranmış (resim) PDF'te metin olmadığı için yalnız görsel sayfalar oluşur. G/Ç satırının cihaz BMK'sı ve türü tahmindir; kontrol edin.
 - **Pano:** cihaz görselleri temsilidir (türüne göre çizilir, gerçek ürün fotoğrafı değildir). Otomatik yerleşim bir öneridir: kablo kanalı doluluğu, ısı ve kapak açıklığı kontrol edilmez. Varsayılan ölçüler (kırmızı) veri sayfasından doğrulanmalıdır.
 
 ## Klasörler
@@ -264,6 +304,7 @@ Excel'e ayrıca **Motorlar**, **Servo sinyalleri** ve **Fiş bağlantıları** s
 |---|---|
 | `uygulama\` | Kaynak kod (C# WinForms, .NET 10) |
 | `uygulama\sablonlar\sema.html` | Genel şema şablonu |
+| `uygulama\EplanAktarici.cs` | EPLAN PDF'ten proje aktarımı |
 | `uygulama\sablonlar\pano.js` | Pano yerleşimi, görseli, kapak ve DXF çizimi |
 | `uygulama\sablonlar\bos_proje.json` | **Yeni** projenin başlangıç değerleri |
 | `uygulama\sablonlar\katalog.json` | Genel ürün kataloğu (kendi listeniz alınınca programın yanındaki `katalog.json` kullanılır) |

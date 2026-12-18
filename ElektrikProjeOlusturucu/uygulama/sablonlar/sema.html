@@ -1642,7 +1642,8 @@ function telPage(items, k, n) {
 }
 
 // ---------- Makine görselleri ----------
-IMGS.forEach((g, i) => plan('gorsel', 'gorsel', 'Makine görselleri' + (IMGS.length > 1 ? ' (' + (i + 1) + '/' + IMGS.length + ')' : ''), str(g.aciklama), str(g.yer) || '+MAK', () => {
+// g.baslik: sayfa başlığı (ör. EPLAN'dan aktarılan orijinal sayfanın adı); boşsa "Makine görselleri (i/n)"
+IMGS.forEach((g, i) => plan('gorsel', 'gorsel', str(g.baslik) || 'Makine görselleri' + (IMGS.length > 1 ? ' (' + (i + 1) + '/' + IMGS.length + ')' : ''), str(g.aciklama), str(g.yer) || '+MAK', () => {
   let s = R(14, 14, 392, 236, 't');
   s += `<image href="${esc(g.dosya)}" x="15" y="15" width="390" height="234" preserveAspectRatio="xMidYMid meet"/>`;
   s += T(212.5, 256.5, g.aciklama, { s: 3, a: 'middle' });

@@ -16,6 +16,9 @@ static class Program
         // ElektrikProjeOlusturucu.exe --belge-oku veri_sayfasi.pdf [kod] [marka]  (döküman okuma testi, sonuç belge_oku.log)
         if (args.Length >= 2 && args[0] == "--belge-oku")
             return BelgeOku(args[1], args.Length > 2 ? args[2] : "", args.Length > 3 ? args[3] : "");
+        // ElektrikProjeOlusturucu.exe --eplan-al proje.pdf [hedef_klasör] [--gorselsiz]  (EPLAN PDF → proje.json, rapor eplan_aktarim.txt)
+        if (args.Length >= 2 && args[0] == "--eplan-al")
+            return EplanAl(args[1], args.Length > 2 && !args[2].StartsWith("--") ? args[2] : null, !args.Contains("--gorselsiz"));
 
         ApplicationConfiguration.Initialize();
         Application.Run(new AnaForm(args.Length > 0 ? args[0] : null));
@@ -67,6 +70,29 @@ static class Program
         }
         File.WriteAllLines(Path.Combine(AppContext.BaseDirectory, "belge_oku.log"), log);
         return sonuc;
+    }
+
+    static int EplanAl(string pdf, string? klasor, bool gorsel)
+    {
+        var tam = Path.GetFullPath(pdf);
+        klasor = Path.GetFullPath(klasor ?? EplanAktarici.VarsayilanKlasor(tam));
+        Directory.CreateDirectory(klasor);
+        var log = new List<string>();
+        int kod;
+        try
+        {
+            var s = EplanAktarici.Aktar(tam, klasor, AnaForm.BosProje(), gorsel, new Progress<string>(log.Add));
+            File.WriteAllText(Path.Combine(klasor, "proje.json"), J.Yaz(s.Proje), new System.Text.UTF8Encoding(false));
+            log.AddRange(s.Rapor);
+            kod = 0;
+        }
+        catch (Exception ex)
+        {
+            log.Add("HATA: " + ex);
+            kod = 2;
+        }
+        File.WriteAllLines(Path.Combine(klasor, "eplan_aktarim.txt"), log);
+        return kod;
     }
 
     static int KomutSatiriUret(string dosya)
