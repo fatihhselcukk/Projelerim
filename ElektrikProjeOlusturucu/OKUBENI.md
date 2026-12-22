@@ -52,7 +52,11 @@ Aktarılanlar:
 | Aynı sayfaların modül kutusu (CPU-DI1, DI3 … ve model) | PLC modülleri (CPU ilk satır, adres aralıkları), PLC modeli, giriş / çıkış ortakları |
 | Ürün listesi | Cihaz listesi: BMK, açıklama, üretici, tip, adet. Ürün katalogda varsa sistem kartı da yazılır. Operatör paneli varsa HMI olarak da alınır |
 | Fiş / kablo bağlantı tabloları (PIN NO, KABLO RENGİ, I&O NO, I&O İSMİ) | Fiş / soket tabloları |
-| Diğer sayfalar (pano görünüşü, güç devreleri, acil stop, emniyet röleleri, servo, ekran …) | Makine görselleri: antetsiz görüntüsü, orijinal başlığıyla ayrı bir sayfa |
+| Ana güç devresi (ana şalter, kaçak akım rölesi, EMI filtre, sigortalar ve yükleri) | Ana besleme: ana şalter ve kaçak akım rölesi (marka, kod, akım), 3 faz / 400 V, sigortalı devreler (sigorta BMK'sı, C6 gibi değeri, kutup, tel, yük BMK'sı ve açıklaması). EMI filtre beslemenin notuna yazılır |
+| Motor güç devreleri (M 3~ sembollü sütunlar) | Motorlar: BMK, ad, güç, akım, devir, gerilim, koruma (BMK, marka-kod, ayar aralığı), kontaktör(ler), sürücü / yol verici, klemens uçları, kablo, teller, yol verme türü |
+| Servo sürücü güç sayfaları | Servo eksenleri: sürücü BMK'sı, marka, model, gücü, eksen adı, otomat (BMK, değer, tip), besleme (1 / 3 faz), motor gücü, tipi ve BMK'sı, fren |
+| Servo sürücü bağlantı (CN1) sayfaları | Servo eksenlerinin sinyal listesi: pin, sinyal adı, kablo rengi, açıklama, yön, PLC adresi (G/Ç sayfasından) |
+| Diğer sayfalar (pano görünüşü, acil stop, emniyet röleleri, ekran …) ve tam okunamayan güç sayfaları | Makine görselleri: antetsiz görüntüsü, orijinal başlığıyla ayrı bir sayfa |
 
 - BMK'lar ve açıklamalar PDF'te yazdığı gibi alınır, yeniden numaralanmaz.
 - G/Ç satırının cihazı:
@@ -66,7 +70,13 @@ Aktarılanlar:
 - Ürün listesinde tip ve üretici alanları ters girilmişse (Tip = BALLUF, Üretici = BES M08MI-…) düzeltilir.
 - EPLAN parça numarası önekinden üretici bulunur. Örnekler: SIE. → Siemens, PXC. → Phoenix Contact, FIN. → Finder, OMR. → Omron, SE. → Schneider.
 - Kablo renk tablosu alınmaz; programın kendi tablosu çizilir.
-- **Ana besleme** sayfası programın varsayılan çizimidir; programın örnek sigortalı devresi kaldırılır. Orijinal güç devreleri görsel sayfalardadır. İlgili bölümleri (besleme, motorlar, servo, güvenlik) doldurdukça görsel sayfaları **Makine görselleri**'nden kaldırabilirsiniz.
+- Güç devresi sayfaları:
+  - Sayfadaki her cihaz etiketi (-Q1, -K2, -F3, -U1, DRV1 …) bilgi bloğuyla (marka, kod, değer) okunur. Ürün listesindeki bilgi de kullanılır.
+  - Ana besleme sayfasında bir sigortanın yükü motor sayfasını gösteriyorsa (çapraz referans), sigorta o motorun koruması olarak yazılır. Servo sürücüyü gösteriyorsa servo ekseninin otomatı olur.
+  - Bütün cihazları tablolara okunan sayfa görsel olarak eklenmez. Bir kısmı okunamayan sayfa görsel olarak da eklenir; okunamayan etiketler aktarım raporunda sayfa adıyla yazılır.
+  - Servo bağlantı (CN1) sayfaları sinyalleri okunsa da kablo / soket ayrıntısı için görsel olarak eklenir.
+  - Ana besleme sayfası okunamazsa programın varsayılan çizimi kalır; programın örnek sigortalı devresi kaldırılır.
+- Güç sayfalarından okunan değerler (ayar aralığı, sigorta değeri, tel numarası, eksen adı) çizimdeki yazıdan çıkarılır. **Oluştur**'dan önce görsel sayfalarla karşılaştırıp kontrol edin. İlgili bölümleri doldurdukça kalan görsel sayfaları **Makine görselleri**'nden kaldırabilirsiniz.
 - Görsel sayfanın başlığı **Makine görselleri** bölümündeki **Sayfa başlığı** alanındadır. Boşsa "Makine görselleri" yazılır.
 - Ne aktarıldığı, ne görsel olarak eklendiği aktarım sonunda gösterilir ve proje klasöründe `eplan_aktarim.txt` dosyasına yazılır.
 
@@ -275,7 +285,7 @@ Excel'e ayrıca **Motorlar**, **Servo sinyalleri** ve **Fiş bağlantıları** s
 - Edge (headless) önce sayfayı açıp hesaplanan listeleri okur (`<script id="listeler">`), sonra PDF basar.
 - Listeler Excel'e COM ile yazılır. Excel yoksa CSV yazılır.
 - Pano: `PanoYerlesim.cs` otomatik yerleşimi yapar (tablolar boşsa); `sablonlar\pano.js` şemayla aynı sayfada çalışır, klemens planını şemadan alır ve `sema.html?pano=yerlesim | gorsel | png | kapakpng | dxf` kiplerinde çizer.
-- EPLAN aktarımı: `EplanAktarici.cs` PDF'teki sözcükleri konumlarıyla okur (PdfPig). Sayfa türünü antetteki başlıktan ve tablo başlıklarından (ADRESS / SIGNALS, Miktar / Referans, PIN NO / I&O) tanır. Görsel sayfaları Windows'un PDF işleyicisiyle (Windows.Data.Pdf) PNG'ye çevirir.
+- EPLAN aktarımı: `EplanAktarici.cs` PDF'teki sözcükleri konumlarıyla okur (PdfPig). Sayfa türünü antetteki başlıktan ve tablo başlıklarından (ADRESS / SIGNALS, Miktar / Referans, PIN NO / I&O) tanır. Görsel sayfaları Windows'un PDF işleyicisiyle (Windows.Data.Pdf) PNG'ye çevirir. Güç devresi sayfalarını `EplanGucOkuyucu.cs` okur: cihaz etiketleri ve altlarındaki bilgi blokları, motor sembolü sütunları, sigorta kutupları ve çapraz referanslar (ör. `10.1:A` = sayfa 10, sütun 1, satır A).
 
 ## Sınırlar
 
@@ -295,7 +305,11 @@ Excel'e ayrıca **Motorlar**, **Servo sinyalleri** ve **Fiş bağlantıları** s
   - Tel no'ları sırayla: `acilstop1` S11, S12, S21-S22 köprüsü; `acilstop2` kanal 1 gidiş, dönüş, kanal 2 gidiş, dönüş (SICK EMSS1'de 5. tel R1-S1 köprüsü); bariyerde köprü (Pilz S21-S22, SICK R1-S1), OSSD2, OSSD1. Manuel resette SICK'te köprü teli buton → S1 teli olur; Pilz'de sona S34 teli eklenir (önceden eklenmiş satırda bu teli elle yazın).
   - Seri kapı switchleri → PLC girişi
 - **Servo:** hazır CN1 listesi yalnız Delta ASDA-B2 için var; diğer sürücülerde (ör. RS Automation CSD5) sinyaller elle girilir.
-- **EPLAN aktarımı:** Akım'ın EPLAN şablonuna göre yazıldı (2017–2020 projeleri). Güç devreleri, motorlar, servo bağlantıları, güvenlik devreleri ve klemens bağlantıları çizimden okunmaz; bu sayfalar görsel olarak gelir. Taranmış (resim) PDF'te metin olmadığı için yalnız görsel sayfalar oluşur. G/Ç satırının cihaz BMK'sı ve türü tahmindir; kontrol edin.
+- **EPLAN aktarımı:** Akım'ın EPLAN şablonuna göre yazıldı (2017–2020 projeleri).
+  - Güç devreleri çizimdeki yazının konumundan okunur; tel bağlantıları (hangi uç nereye) çizgilerden izlenmez. Okunan değerler tahmindir; kontrol edin.
+  - Güvenlik devreleri, klemens bağlantıları, pano görünüşü ve tanınmayan cihazlar (ör. fren direnci -RES1) okunmaz; bu sayfalar görsel olarak gelir.
+  - Taranmış (resim) PDF'te metin olmadığı için yalnız görsel sayfalar oluşur.
+  - G/Ç satırının cihaz BMK'sı ve türü tahmindir; kontrol edin.
 - **Pano:** cihaz görselleri temsilidir (türüne göre çizilir, gerçek ürün fotoğrafı değildir). Otomatik yerleşim bir öneridir: kablo kanalı doluluğu, ısı ve kapak açıklığı kontrol edilmez. Varsayılan ölçüler (kırmızı) veri sayfasından doğrulanmalıdır.
 
 ## Klasörler
@@ -305,6 +319,7 @@ Excel'e ayrıca **Motorlar**, **Servo sinyalleri** ve **Fiş bağlantıları** s
 | `uygulama\` | Kaynak kod (C# WinForms, .NET 10) |
 | `uygulama\sablonlar\sema.html` | Genel şema şablonu |
 | `uygulama\EplanAktarici.cs` | EPLAN PDF'ten proje aktarımı |
+| `uygulama\EplanGucOkuyucu.cs` | EPLAN güç devresi sayfalarından motorlar, ana besleme, sigortalı devreler ve servo eksenleri |
 | `uygulama\sablonlar\pano.js` | Pano yerleşimi, görseli, kapak ve DXF çizimi |
 | `uygulama\sablonlar\bos_proje.json` | **Yeni** projenin başlangıç değerleri |
 | `uygulama\sablonlar\katalog.json` | Genel ürün kataloğu (kendi listeniz alınınca programın yanındaki `katalog.json` kullanılır) |

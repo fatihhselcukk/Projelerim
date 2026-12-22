@@ -11,10 +11,11 @@ namespace ElektrikProjeOlusturucu;
 /// bağlantı tabloları) okuyup düzenlenebilir proje verisine çevirir. Tamamen yerel: metin PdfPig ile konumlarıyla okunur,
 /// bilgiler kurallarla bulunur.
 /// Aktarılanlar: kapak bilgileri, PLC giriş / çıkış listeleri, PLC modülleri ve HMI, ürün listesi → cihaz listesi,
-/// fiş / kablo bağlantı tabloları. Yapısal okunamayan sayfalar (güç devreleri, pano görünüşü, servo, güvenlik …)
-/// antetsiz görüntüleriyle görsel sayfa olarak eklenir; bilgi kaybolmaz.
+/// fiş / kablo bağlantı tabloları; güç devresi sayfalarından motorlar, ana besleme, sigortalı devreler ve servo eksenleri
+/// (EplanGucOkuyucu.cs). Tablolara tam okunamayan sayfalar (pano görünüşü, güvenlik …) antetsiz görüntüleriyle görsel sayfa
+/// olarak eklenir; bilgi kaybolmaz.
 /// </summary>
-static class EplanAktarici
+static partial class EplanAktarici
 {
     // Kelime: sayfa A3 yatay ölçeğine (1191 × 842 pt) getirilmiş, y yukarıdan aşağı.
     sealed record K(string T, double X0, double X1, double Y0, double Y1)
@@ -38,7 +39,7 @@ static class EplanAktarici
     {
         public required JsonObject Proje { get; init; }
         public List<string> Rapor { get; } = new();
-        public int Giris, Cikis, Cihaz, Fis, Modul, Gorsel, Sayfa;
+        public int Giris, Cikis, Cihaz, Fis, Modul, Gorsel, Sayfa, Motor, Servo, Devre, Sinyal;
     }
 
     const double GEN = 1191, YUK = 842;
@@ -66,7 +67,7 @@ static class EplanAktarici
         ["SIE"] = "Siemens", ["SE"] = "Schneider", ["SCH"] = "Schneider", ["OMR"] = "Omron", ["FIN"] = "Finder", ["PXC"] = "Phoenix Contact",
         ["WAG"] = "WAGO", ["WAGO"] = "WAGO", ["PIL"] = "Pilz", ["PILZ"] = "Pilz", ["RIT"] = "Rittal", ["MW"] = "Mean Well", ["LEU"] = "Leuze",
         ["SICK"] = "SICK", ["SIC"] = "SICK", ["FES"] = "Festo", ["SMC"] = "SMC", ["DEL"] = "Delta", ["DELTA"] = "Delta", ["ABB"] = "ABB",
-        ["LEG"] = "Legrand", ["EAT"] = "Eaton", ["MOE"] = "Eaton", ["OEZ"] = "OEZ", ["WEI"] = "Weidmüller", ["MUR"] = "Murr Elektronik",
+        ["LEG"] = "Legrand", ["EAT"] = "Eaton", ["ETN"] = "Eaton", ["MOE"] = "Eaton", ["OEZ"] = "OEZ", ["WEI"] = "Weidmüller", ["MUR"] = "Murr Elektronik",
         ["BAL"] = "Balluff", ["BAN"] = "Banner", ["IFM"] = "ifm", ["KEY"] = "Keyence", ["HAR"] = "Harting", ["LAP"] = "Lapp", ["HEL"] = "Helukabel",
         ["TEL"] = "Telemecanique", ["AB"] = "Allen-Bradley", ["RA"] = "Allen-Bradley", ["MIT"] = "Mitsubishi", ["MEL"] = "Mitsubishi"
     };
@@ -104,6 +105,10 @@ static class EplanAktarici
         // 3) PLC giriş / çıkış sayfaları
         ilerleme?.Report("PLC giriş / çıkış sayfaları okunuyor…");
         var gc = sayfalar.Where(x => x.Tur == "gc").Select(x => GcOku(x, parca, fisBmk)).OfType<GcSayfa>().ToList();
+
+        // 3b) Güç devresi sayfaları: motorlar, ana besleme, sigortalı devreler, servo eksenleri
+        ilerleme?.Report("Güç devresi sayfaları okunuyor…");
+        var guc = GucOku(sayfalar, parca, gc);
 
         // 4) Kapak ve antet
         var kapak = sayfalar.FirstOrDefault(x => x.Tur == "kapak");
@@ -202,8 +207,51 @@ static class EplanAktarici
                 bes["girisKabloTip"] = "";
             }
         }
-        // Programın örnek sigortalı devresi (-F2 → -T1) EPLAN projesine ait değil: kaldırılır
-        p["devreler"] = new JsonArray();
+        if (guc.UcFaz && J.Oku(bes, "faz") != "3")
+        {
+            // kapakta gerilim yok ya da tek faz yazıyor; güç sayfalarında L3 barası ya da 3~ motor var
+            bes["faz"] = "3";
+            bes["gerilim"] = "400 VAC";
+            bes["girisSatir1"] = "Şebeke 3~ 400 V";
+            bes["kacakAkimSatir1"] = "Kaçak akım rölesi 3P+N";
+            bes["girisKabloTip"] = "";
+        }
+        // Ana şalter, kaçak akım: güç sayfasından. Sayfada kaçak akım yoksa programın varsayılanı (-F1) çizilmez.
+        if (guc.AnaSalter is { } asw)
+        {
+            bes["anaSalterBmk"] = asw.Bmk;
+            bes["anaSalterSatir1"] = "Ana şalter" + (asw.Deger.Length > 0 ? " " + asw.Deger : "");
+            bes["anaSalterSatir2"] = asw.MarkaKod;
+        }
+        if (guc.KacakAkim is { } rcd)
+        {
+            bes["kacakAkimBmk"] = rcd.Bmk;
+            var rk = rcd.Kutup is "3+N" ? " 3P+N" : rcd.Kutup is "1+N" ? " 1P+N" : J.Oku(bes, "faz") == "3" ? " 3P+N" : " 1P+N";
+            bes["kacakAkimSatir1"] = "Kaçak akım rölesi" + rk;
+            bes["kacakAkimSatir2"] = string.Join(" · ", new[] { rcd.MarkaKod, rcd.Deger }.Where(x => x.Length > 0));
+        }
+        else if (guc.BeslemeOkundu)
+        {
+            bes["kacakAkimBmk"] = "";
+            bes["kacakAkimSatir1"] = "";
+            bes["kacakAkimSatir2"] = "";
+        }
+        if (guc.BeslemeNot.Count > 0) bes["not"] = string.Join(" ", guc.BeslemeNot.Select(x => x + ".")) + " " + J.Oku(bes, "not");
+        // Programın örnek sigortalı devresi (-F2 → -T1) EPLAN projesine ait değil: yerine güç sayfalarındaki sigortalar
+        var dv = new JsonArray();
+        foreach (var d in guc.Devreler) dv.Add(d);
+        p["devreler"] = dv;
+        s.Devre = dv.Count;
+        var mo = new JsonArray();
+        foreach (var m in guc.Motorlar) mo.Add(m);
+        p["motorlar"] = mo;
+        s.Motor = mo.Count;
+        var sa = new JsonArray();
+        foreach (var (_, v) in guc.Servolar.Where(x => J.Oku(x.Satir, "model").Length > 0 || J.Oku(x.Satir, "sigortaBmk").Length > 0 || (x.Satir["sinyaller"] as JsonArray)?.Count > 0))
+            sa.Add(v);
+        p["servolar"] = sa;
+        s.Servo = sa.Count;
+        s.Sinyal = guc.Sinyal;
 
         // Kapak tablosu
         var kp = new JsonArray();
@@ -222,7 +270,7 @@ static class EplanAktarici
             t0["satir1"] = "PLC " + J.Oku(plc, "model").Split(' ').Last();
 
         // ---------------- görsel sayfalar ----------------
-        var gorsel = sayfalar.Where(x => x.Tur == "gorsel").ToList();
+        var gorsel = sayfalar.Where(x => x.Tur == "gorsel" && !guc.Okunan.Contains(x.Sira)).ToList();
         var ga = new JsonArray();
         if (gorselEkle && gorsel.Count > 0)
         {
@@ -254,9 +302,11 @@ static class EplanAktarici
         var notlar = new JsonArray
         {
             $"Bu proje {Path.GetFileName(pdf)} EPLAN PDF'inden {DateTime.Now:dd.MM.yyyy} tarihinde aktarıldı. BMK'lar ve açıklamalar PDF'te yazdığı gibidir.",
-            "Ana besleme sayfası programın varsayılan çizimidir; orijinal güç devresi, servo, güvenlik ve pano sayfaları 'Makine görselleri' bölümünde görsel olarak eklidir. İlgili bölümleri orijinale göre doldurdukça görsel sayfaları kaldırabilirsiniz."
+            "Tablolara tam okunamayan sayfalar (pano görünüşü, güvenlik, sürücü bağlantıları …) 'Makine görselleri' bölümünde görsel olarak eklidir. İlgili bölümleri orijinale göre doldurdukça görsel sayfaları kaldırabilirsiniz."
         };
         if (gc.Count > 0) notlar.Add("PLC giriş / çıkışlarının cihaz BMK'sı ve cihaz türü, G/Ç sayfasındaki etiketlerden ve ürün listesinden tahmin edildi; kontrol edin.");
+        if (s.Motor + s.Servo + s.Devre > 0)
+            notlar.Add("Motorlar, servo eksenleri, ana şalter / kaçak akım ve sigortalı devreler güç devresi sayfalarındaki etiketlerden okundu. Tel, klemens ve kablo numaralarını, sigorta yüklerini ve CN1 sinyallerini kontrol edin.");
         p["kontrol"] = notlar;
 
         s.Rapor.Insert(0, $"{Path.GetFileName(pdf)}: {sayfalar.Count} sayfa okundu.");
@@ -265,6 +315,20 @@ static class EplanAktarici
         int katalogda = cihazlar.Count(c => J.Oku(c, "kart").Length > 0);
         s.Rapor.Add($"Cihaz listesi: {s.Cihaz} cihaz ({sayfalar.Count(x => x.Tur == "urun")} sayfa)" + (katalogda > 0 ? $"; {katalogda} tanesi katalogda bulundu, sistem kartı yazıldı." : "."));
         if (s.Fis > 0) s.Rapor.Add($"Fiş / kablo bağlantı tabloları: {s.Fis} ({string.Join(", ", fisler.Select(f => J.Oku(f, "bmk")).Where(b => b.Length > 0))}).");
+        if (guc.GucSayfa > 0)
+        {
+            var bsl = new List<string>();
+            if (guc.AnaSalter != null) bsl.Add("ana şalter " + guc.AnaSalter.Bmk);
+            if (guc.KacakAkim != null) bsl.Add("kaçak akım " + guc.KacakAkim.Bmk);
+            bsl.Add($"{s.Devre} sigortalı devre");
+            s.Rapor.Add("Ana besleme: " + string.Join(", ", bsl) + ".");
+            s.Rapor.Add($"Motorlar: {s.Motor}" + (s.Motor > 0 ? " (" + string.Join(", ", guc.Motorlar.Select(m => J.Oku(m, "bmk") + (J.Oku(m, "ad").Length > 0 ? " " + J.Oku(m, "ad") : ""))) + ")" : "") + ".");
+            s.Rapor.Add($"Servo eksenleri: {s.Servo}" + (s.Servo > 0 ? " (" + string.Join(", ", guc.Servolar.Select(x => x.Satir).Where(x => sa.Contains(x)).Select(x => (J.Oku(x, "bmk") + " " + J.Oku(x, "eksen") + " " + J.Oku(x, "model")).Trim())) + ")" : "") + (s.Sinyal > 0 ? $"; {s.Sinyal} CN1 sinyali" : "") + ".");
+            if (guc.Okunan.Count > 0) s.Rapor.Add("Tablolara okunan güç sayfaları (görsel eklenmedi): " + string.Join(", ", sayfalar.Where(x => guc.Okunan.Contains(x.Sira)).Select(sayfaAd)) + ".");
+            if (guc.Kismen.Count > 0)
+                s.Rapor.Add("Bir kısmı tablolara okunan sayfalar (görsel de eklendi): " + string.Join(", ", sayfalar.Where(x => guc.Kismen.ContainsKey(x.Sira))
+                    .Select(x => sayfaAd(x) + (guc.Kismen[x.Sira].Count > 0 ? " [okunmayan: " + string.Join(" ", guc.Kismen[x.Sira]) + "]" : " [bağlantı ayrıntısı]"))) + ".");
+        }
         if (gorsel.Count > 0)
             s.Rapor.Add(gorselEkle ? $"Görsel olarak eklenen sayfalar ({s.Gorsel}): " + string.Join(", ", gorsel.Select(sayfaAd)) + "."
                                    : $"Aktarılmayan sayfalar ({gorsel.Count}): " + string.Join(", ", gorsel.Select(sayfaAd)) + ".");
@@ -436,6 +500,7 @@ static class EplanAktarici
         public string Etiket = "", Model = "";
         public List<string> Ortaklar = new();
         public List<GcSatir> Satirlar = new();
+        public List<(string Adr, double X)> Kolon = new();   // adres sütunlarının x'i (çapraz referans → adres)
     }
 
     static bool GirisAdresi(string a)
@@ -451,7 +516,7 @@ static class EplanAktarici
         var satir = s.Kel.Where(k => Math.Abs(k.Ym - adr.Ym) < 4 && k.X0 > adr.X1).OrderBy(k => k.X0).ToList();
         var kolon = satir.Where(k => AdresRe.IsMatch(k.T)).ToList();
         if (kolon.Count == 0) return null;
-        var g = new GcSayfa { Sira = s.Sira, Giris = GirisAdresi(kolon[0].T) };
+        var g = new GcSayfa { Sira = s.Sira, Giris = GirisAdresi(kolon[0].T), Kolon = kolon.Select(k => (k.T, k.Xm)).ToList() };
         g.Ortaklar = satir.Where(k => !AdresRe.IsMatch(k.T) && k.T != "-" && !CaprazRef.IsMatch(k.T)).Select(k => k.T).Distinct().ToList();
 
         // sütun aralığı (ortak uçlar dahil, ardışık sözcükler arasındaki en sık mesafe)
