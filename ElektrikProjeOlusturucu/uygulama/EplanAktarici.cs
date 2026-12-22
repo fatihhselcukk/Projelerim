@@ -39,7 +39,7 @@ static partial class EplanAktarici
     {
         public required JsonObject Proje { get; init; }
         public List<string> Rapor { get; } = new();
-        public int Giris, Cikis, Cihaz, Fis, Modul, Gorsel, Sayfa, Motor, Servo, Devre, Sinyal, CizimdenCihaz;
+        public int Giris, Cikis, Cihaz, Fis, Modul, Gorsel, Sayfa, Motor, Servo, Devre, Sinyal, CizimdenCihaz, KodsuzBenzer, KodsuzEklenmeyen;
     }
 
     const double GEN = 1191, YUK = 842;
@@ -99,7 +99,7 @@ static partial class EplanAktarici
         int listede = cihazlar.Count;
         // 1b) Çizimde olup ürün listesinde olmayan malzemeler (etiketin bilgi bloğundaki marka / kod)
         ilerleme?.Report("Çizimdeki malzemeler okunuyor…");
-        var (cizimden, cizimUyari) = CizimMalzemeleriEkle(sayfalar, cihazlar, parca);
+        var (cizimden, cizimUyari, benzerle, kodsuzEklenmeyen) = CizimMalzemeleriEkle(sayfalar, cihazlar, parca);
 
         // 2) Fiş / kablo bağlantı tabloları
         var fisler = new List<JsonObject>();
@@ -322,7 +322,13 @@ static partial class EplanAktarici
         if (cizimden.Count > 0)
             s.Rapor.Add($"Çizimde olup ürün listesinde olmayan {cizimden.Count} malzeme cihaz listesine eklendi: "
                         + string.Join(", ", cizimden.Select(c => $"{J.Oku(c, "bmk")} {J.Oku(c, "uretici")} {J.Oku(c, "tip")} (s. {J.Oku(c, "sayfa")})".Replace("  ", " "))) + ".");
+        if (benzerle.Count > 0)
+            s.Rapor.Add($"Kodu çizimde yazmayan {benzerle.Count} cihaz ürün listesindeki benzeriyle alındı: {string.Join("; ", benzerle)}.");
+        if (kodsuzEklenmeyen.Count > 0)
+            s.Rapor.Add($"Kodu çizimde yazmayan ve ürün listesinde benzeri olmayan {kodsuzEklenmeyen.Count} cihaz eklenmedi: {string.Join(", ", kodsuzEklenmeyen)}.");
         foreach (var u in cizimUyari) s.Rapor.Add("Uyarı: " + u);
+        s.KodsuzBenzer = benzerle.Count;
+        s.KodsuzEklenmeyen = kodsuzEklenmeyen.Count;
         s.CizimdenCihaz = cizimden.Count;
         if (s.Fis > 0) s.Rapor.Add($"Fiş / kablo bağlantı tabloları: {s.Fis} ({string.Join(", ", fisler.Select(f => J.Oku(f, "bmk")).Where(b => b.Length > 0))}).");
         if (guc.GucSayfa > 0)

@@ -276,15 +276,20 @@ static partial class EplanAktarici
             {
                 var blok = BlokOku(kel, et, EtiketMi);
                 var (kod, marka) = blok.Count > 0 ? BlokKodu(blok, bilinen) : ("", "");
-                if (kod.Length == 0)
-                {
-                    if (Regex.IsMatch(et.N, @"^-\d{0,3}[AUGT]\d{1,3}$")) kutuda.Add(et);
-                    continue;
-                }
                 var metin = Temizle(string.Join(" ", Satirlar(blok, 2.5).Select(s => string.Join(" ", s.OrderBy(k => k.X0).Select(k => k.T)))));
                 // çapraz referans ("/16.7:B", ".8:D") ve baştaki uç numaraları ("14 Telemecanique …") açıklama değil
                 metin = Temizle(Regex.Replace(metin, @"(^|\s)[/.]?[\d.]*\d(\.[A-Za-z0-9]+)*:[A-F](?=\s|$)", " "));
                 metin = Regex.Replace(metin, @"^(\d{1,3}\s+)+", "");
+                if (kod.Length == 0)
+                {
+                    if (Regex.IsMatch(et.N, @"^-\d{0,3}[AUGT]\d{1,3}$")) kutuda.Add(et);
+                    // kodu yazmayan cihaz ("-F10" "C10A"): yalnız değeriyle, ürün listesindeki benzerine bakılır
+                    // klemens (-X1), PLC adresi (Y1), motor (M1: motor tablosunda), Siemens kod parçası ("5SV4 314-0") ve çok değerli blok değil
+                    if (blok.Count > 0 && !ModEtiketRe.IsMatch(et.N) && !AdresRe.IsMatch(et.N) && !Regex.IsMatch(et.N, @"^-\d{0,3}X[A-Z]{0,2}\d+$|^-?\d{0,3}M\d")
+                        && !Regex.IsMatch(et.N, @"^(5S[A-Z]|3R[A-Z]|3L[A-Z]|3V[A-Z]|5T[A-Z]|6E[SP]|6SL|6AV)\d") && Imza(metin) is { Var: true, Akim.Count: <= 2 })
+                        l.Add(new CizimMalzeme(et.T, "", "", metin, sf));
+                    continue;
+                }
                 // "CPU DI2" iki sözcük yazılmış: CPU'nun ikinci giriş sayfası
                 var bmk = et.T;
                 if (ModEtiketRe.IsMatch(et.N) && !et.N.StartsWith("CPU")
@@ -308,7 +313,7 @@ static partial class EplanAktarici
                     l.Add(new CizimMalzeme(et.T, "Siemens", aday[0], "", sf));
             }
             // PLC modül sayfasında etiket yok ama modül kodu çizili ("AS16AN01P"): etiket antetteki sayfa başlığından ("DO2-1")
-            if (sf.Tur == "gc" && !l.Any(m => m.Sf == sf && ModEtiketRe.IsMatch(Katalog.Norm(m.Bmk).TrimStart('-'))))
+            if (sf.Tur == "gc" && !l.Any(m => m.Sf == sf && m.Kod.Length > 0 && ModEtiketRe.IsMatch(Katalog.Norm(m.Bmk).TrimStart('-'))))
             {
                 var bm = Regex.Match(Katalog.Norm(sf.Baslik), @"(?<![A-Z0-9])(CPU[-_ ]?)?D[IOQ][-_ ]?\d+(?:[-_]\d+)?(?![A-Z0-9])");
                 var kodlar = kel.Where(k => ModelRe.IsMatch(k.N)).GroupBy(k => Sik(k.T)).ToList();
@@ -403,6 +408,59 @@ static partial class EplanAktarici
         return (kod, marka);
     }
 
+    // =====================================================================================================
+    // Kodu çizimde yazmayan cihaz ("-F10" altında yalnız "C10A"): değer imzası ve ürün listesindeki benzeri
+    sealed record DegerImza(string Aralik, HashSet<string> Akim, string Kar, HashSet<string> Volt, string MiliAmper)
+    {
+        public bool Var => Aralik.Length > 0 || Akim.Count > 0 || Volt.Count > 0 || MiliAmper.Length > 0;
+        public override string ToString() =>
+            Aralik.Length > 0 ? Aralik + " A" : Akim.Count > 0 ? Kar + string.Join("/", Akim) + "A" + (MiliAmper.Length > 0 ? " " + MiliAmper + "mA" : "")
+            : MiliAmper.Length > 0 ? MiliAmper + "mA" : string.Join("/", Volt) + "V";
+    }
+
+    static string Sayi(string s) => double.TryParse(s.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out var d)
+        ? d.ToString("0.###", CultureInfo.InvariantCulture) : s;
+
+    // "C10A", "6A", "1-1,6A", "0,9…1,25 A", "25A 30mA", "24VDC", "24V 5A"
+    static DegerImza Imza(string metin)
+    {
+        var n = " " + Katalog.Norm(metin) + " ";
+        string aralik = "", ma = "", kar = "";
+        var r = Regex.Match(n, @"(?<![\d.,])(\d+(?:[.,]\d+)?)\s*A?\s*(?:-|…|\.\.\.?)\s*(\d+(?:[.,]\d+)?)\s*A(?![A-Z0-9])");
+        if (r.Success) { aralik = Sayi(r.Groups[1].Value) + "-" + Sayi(r.Groups[2].Value); n = n.Remove(r.Index, r.Length).Insert(r.Index, " "); }
+        var m = Regex.Match(n, @"(?<![\d.,])(\d+)\s*MA(?![A-Z0-9])");
+        if (m.Success) { ma = m.Groups[1].Value; n = n.Remove(m.Index, m.Length).Insert(m.Index, " "); }
+        var akim = new HashSet<string>();
+        foreach (Match x in Regex.Matches(n, @"(?<![A-Z0-9.,/\-])([BCD])\s?(\d{1,3}(?:[.,]\d+)?)\s?A?(?![A-Z0-9.,])"))
+        { akim.Add(Sayi(x.Groups[2].Value)); kar = x.Groups[1].Value; }
+        foreach (Match x in Regex.Matches(n, @"(?<![A-Z0-9.,/])(\d+(?:[.,]\d+)?)\s?A(?![A-Z0-9])"))
+            akim.Add(Sayi(x.Groups[1].Value));
+        var volt = new HashSet<string>();
+        foreach (Match x in Regex.Matches(n, @"(?<![A-Z0-9.,/])(\d+(?:[.,]\d+)?)\s?V(?:AC|DC|UC)?(?![A-Z0-9])"))
+            volt.Add(Sayi(x.Groups[1].Value));
+        return new(aralik, akim, kar, volt, ma);
+    }
+
+    // çizimdeki değer listedeki satırın değeriyle aynı mı (yalnız gerilim: röle, kontaktör, lamba)
+    static bool DegerUyar(DegerImza c, DegerImza l, string kat)
+    {
+        if (c.Aralik.Length > 0) return l.Aralik == c.Aralik;
+        if (c.Akim.Count > 0)
+            return c.Akim.Overlaps(l.Akim) && (c.Kar.Length == 0 || l.Kar.Length == 0 || c.Kar == l.Kar)
+                   && (c.MiliAmper.Length == 0 || l.MiliAmper == c.MiliAmper) && (c.Volt.Count == 0 || l.Volt.Count == 0 || c.Volt.Overlaps(l.Volt));
+        if (c.MiliAmper.Length > 0) return l.MiliAmper == c.MiliAmper;
+        return c.Volt.Count > 0 && kat is "röle" or "kontaktör" or "lamba" && c.Volt.Overlaps(l.Volt);
+    }
+
+    static string Onek(string bmk) => Regex.Match(Katalog.Norm(bmk).TrimStart('-'), @"^\d{0,3}([A-Z]+)\d").Groups[1].Value;
+
+    // etiket önekinden cihaz türü (Akım: -F otomat, -K kontaktör, R röle, H lamba …); -Q ana şalter / kaçak akım / motor koruma olabilir
+    static string OnekKategori(string onek) => onek switch
+    {
+        "F" or "FU" => "sigorta", "K" or "KM" => "kontaktör", "KA" or "R" => "röle", "H" or "HL" => "lamba", "S" or "SB" => "buton",
+        "V" or "Y" or "YV" => "valf", "PSU" or "G" or "GS" or "TC" => "güç kaynağı", "EMI" or "Z" => "EMI filtre", "T" or "TR" => "trafo", _ => ""
+    };
+
     // seri adı ile kodun arası: listede / katalogda bu seri tireyle yazılıyorsa ("800FM-LF3MX311") tire, yoksa boşluk
     static string SeriAyrac(string seri, Dictionary<string, (string Kod, string Marka, bool Liste)> bilinen) =>
         bilinen.Values.Any(v => v.Kod.StartsWith(seri + "-", StringComparison.OrdinalIgnoreCase)) ? "-" : " ";
@@ -443,9 +501,10 @@ static partial class EplanAktarici
     /// <summary>
     /// Çizimde olup ürün listesinde olmayan malzemeleri <paramref name="cihazlar"/>'a ve <paramref name="parca"/>'ya ekler.
     /// Listede aynı kodun boşta kalan adedi (BMK'sı çizimde geçmeyen satır: "DRV" ×2, "MOTOR", "DI/DO", BMK'sız satır) çizimdeki
-    /// malzemeyi karşılar, eklenmez. Döner: eklenenler, uyarılar.
+    /// malzemeyi karşılar, eklenmez. Kodu çizimde yazmayan cihaz ("C10A") yalnız listedeki benzeri (aynı tür ve değer) kabul edilerek alınır.
+    /// Döner: eklenenler, uyarılar, benzeriyle alınan kodsuzlar, benzeri olmadığı için eklenmeyen kodsuzlar.
     /// </summary>
-    static (List<JsonObject> Eklenen, List<string> Uyari) CizimMalzemeleriEkle(List<Sayfa> sayfalar, List<JsonObject> cihazlar, Dictionary<string, JsonObject> parca)
+    static (List<JsonObject> Eklenen, List<string> Uyari, List<string> Benzerle, List<string> Eklenmeyen) CizimMalzemeleriEkle(List<Sayfa> sayfalar, List<JsonObject> cihazlar, Dictionary<string, JsonObject> parca)
     {
         var bilinen = new Dictionary<string, (string Kod, string Marka, bool Liste)>();
         foreach (var c in cihazlar)
@@ -470,8 +529,10 @@ static partial class EplanAktarici
         var satirBmk = cihazlar.ToDictionary(c => c, c => BmkAc(J.Oku(c, "bmk"), Adet(c)).Select(Anahtar).ToList());
         var listeBmk = satirBmk.Values.SelectMany(x => x).ToHashSet();
         var cizimSoz = sayfalar.Where(x => x.Tur is "gc" or "gorsel").SelectMany(Govde).Select(k => Anahtar(k.T)).ToHashSet();
-        var bulunan = CizimMalzemeleri(sayfalar, bilinen);
-        cizimSoz.UnionWith(bulunan.Select(m => Anahtar(m.Bmk)));   // iki sözcük yazılmış etiketler ("DRV" "1") de çizimde var
+        var tumu = CizimMalzemeleri(sayfalar, bilinen);
+        cizimSoz.UnionWith(tumu.Select(m => Anahtar(m.Bmk)));   // iki sözcük yazılmış etiketler ("DRV" "1") de çizimde var
+        var bulunan = tumu.Where(m => m.Kod.Length > 0).ToList();
+        var kodsuz = tumu.Where(m => m.Kod.Length == 0).ToList();
 
         // listede olmayan etiketler (etiket başına ilk görüldüğü yer)
         var yeni = new List<CizimMalzeme>();
@@ -614,7 +675,67 @@ static partial class EplanAktarici
             foreach (var x in b) parca.TryAdd(x.Bmk, c);
             eklenen.Add(c);
         }
-        return (eklenen, uyari);
+
+        // Kodu çizimde yazmayan cihazlar ("-F10" "C10A"): ürün listesinde aynı türde (etiket öneki ya da kategori) ve aynı değerde
+        // kodlu bir satır varsa o kabul edilir (boşta adedi varsa ona sayılır, yoksa onun koduyla eklenir); yoksa eklenmez.
+        var benzerle = new List<string>();
+        var eklenmeyen = new List<string>();
+        var kodluEtiket = bulunan.Select(m => Anahtar(m.Bmk)).ToHashSet();
+        // listedeki satır: kodu ya da yalnız değeri yazılmış olabilir ("CAM SİGORTA 5*20" tip "6A"): benzeri odur
+        var listeImza = satirBmk.Keys.Where(c => J.Oku(c, "tip").Length > 0 || J.Oku(c, "aciklama").Length > 0)
+            .Select(c =>
+            {
+                var tip = J.Oku(c, "tip");
+                var ku = Sik(tip).Length >= 4 ? Katalog.Urunler.FirstOrDefault(u => Sik(u.Kod) == Sik(tip)) : null;
+                var sn = KatalogAktarici.Siniflandir("", J.Oku(c, "uretici"), J.Oku(c, "aciklama") + " " + tip);
+                var im = Imza(string.Join(" ", J.Oku(c, "aciklama"), tip, sn?.Deger ?? "", ku?.Deger ?? ""));
+                return (Satir: c, Imza: im, Kat: Kategori(c), Onekler: satirBmk[c].Select(Onek).Where(o => o.Length > 0).ToHashSet());
+            }).Where(x => x.Imza.Var).ToList();
+        var kodsuzGorulen = new HashSet<string>();
+        foreach (var m in kodsuz)
+        {
+            var a = Anahtar(m.Bmk);
+            if (listeBmk.Contains(a) || kodluEtiket.Contains(a) || gorulen.Contains(a) || !kodsuzGorulen.Add(a)) continue;
+            static string Oneksiz(string x) => Regex.Replace(x, @"^\d+", "");
+            if (listeBmk.Any(v => Oneksiz(v) == Oneksiz(a))) continue;   // "1F2" ↔ "F2": aynı cihaz olabilir
+            var im = Imza(m.Metin);
+            string on = Onek(m.Bmk), kat = KatalogAktarici.Siniflandir("", "", m.Metin)?.Kategori ?? "";
+            if (kat.Length == 0) kat = OnekKategori(on);
+            if (kat.Length == 0 && on == "Q" && im.Aralik.Length > 0) kat = "motor koruma";
+            var aday = listeImza.Where(x => (x.Onekler.Contains(on) || kat.Length > 0 && x.Kat == kat) && DegerUyar(im, x.Imza, x.Kat.Length > 0 ? x.Kat : kat))
+                .OrderByDescending(x => (x.Onekler.Contains(on) ? 2 : 0) + (kat.Length > 0 && x.Kat == kat ? 1 : 0))
+                .ThenByDescending(x => listeImza.Where(y => Sik(J.Oku(y.Satir, "tip")) == Sik(J.Oku(x.Satir, "tip"))).Sum(y => Adet(y.Satir)))
+                .Select(x => x.Satir).FirstOrDefault();
+            if (aday == null) { eklenmeyen.Add($"{m.Bmk} ({im}, s. {SayfaNo(m.Sf)})"); continue; }
+            string SatirAdi(JsonObject c) => (J.Oku(c, "bmk").Length > 0 ? J.Oku(c, "bmk") + " " : "listedeki ") + Temizle($"{J.Oku(c, "uretici")} {J.Oku(c, "tip")} {J.Oku(c, "aciklama")}");
+            // aynı ürünün boşta adedi (BMK'sı çizimde geçmeyen satır) varsa ona sayılır
+            var kars = bosta.Keys.FirstOrDefault(c => bosta[c] > 0 && Sik(J.Oku(c, "tip")) == Sik(J.Oku(aday, "tip")) && Katalog.Norm(J.Oku(c, "aciklama")) == Katalog.Norm(J.Oku(aday, "aciklama")));
+            if (kars != null)
+            {
+                bosta[kars]--;
+                var ad = SatirAdi(kars);
+                if (J.Oku(kars, "bmk").Length == 0 && Adet(kars) == 1)
+                {
+                    kars["bmk"] = m.Bmk;
+                    kars["not"] = Temizle(J.Oku(kars, "not") + $" BMK çizimden (s. {SayfaNo(m.Sf)}, {im})");
+                }
+                else kars["not"] = Temizle(J.Oku(kars, "not") + $" Çizimde: {m.Bmk} (s. {SayfaNo(m.Sf)})");
+                parca.TryAdd(m.Bmk, kars);
+                benzerle.Add($"{m.Bmk} ({im}) → {ad} satırına sayıldı");
+                continue;
+            }
+            var y = new JsonObject
+            {
+                ["bmk"] = m.Bmk, ["yer"] = "", ["aciklama"] = J.Oku(aday, "aciklama").Length > 0 ? J.Oku(aday, "aciklama") : m.Metin,
+                ["uretici"] = J.Oku(aday, "uretici"), ["tip"] = J.Oku(aday, "tip"), ["kart"] = J.Oku(aday, "kart"), ["adet"] = "1", ["sayfa"] = SayfaNo(m.Sf),
+                ["not"] = $"Çizimden (s. {SayfaNo(m.Sf)}); çizimde kod yok ({im}), ürün listesindeki benzeri alındı: {SatirAdi(aday)}"
+            };
+            cihazlar.Add(y);
+            parca.TryAdd(m.Bmk, y);
+            eklenen.Add(y);
+            benzerle.Add($"{m.Bmk} ({im}) → {SatirAdi(aday)}");
+        }
+        return (eklenen, uyari, benzerle, eklenmeyen);
     }
 
     static string SayfaNo(Sayfa s) => s.No.Length > 0 ? s.No : "s" + s.Sira;

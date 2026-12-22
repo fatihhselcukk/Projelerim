@@ -541,6 +541,10 @@ static partial class EplanAktarici
                 }
             }
         }
+        // aynı sayfada aynı sigorta etiketi birkaç yerde (sağdaki "F1 N1" potansiyel / besleme yazısı): bilgi bloğu olan asıl sigortadır
+        var cift = sigortalar.GroupBy(x => (x.F.Sf.Sira, Katalog.Norm(x.F.Bmk).TrimStart('-'))).Where(gr => gr.Count() > 1)
+                             .SelectMany(gr => gr.OrderByDescending(x => x.F.Blok.Count).Skip(1)).ToList();
+        foreach (var x in cift) { sigortalar.Remove(x); x.F.Kullanildi = true; }
         g.BeslemeOkundu = sigortalar.Count > 0 || g.AnaSalter != null || g.KacakAkim != null;
         foreach (var (f, cx) in sigortalar)
         {
@@ -582,7 +586,9 @@ static partial class EplanAktarici
             string YukTuru()
             {
                 var n = Katalog.Norm(metin + " " + (yuk?.Metin ?? "") + " " + yukBmk);
-                return Regex.IsMatch(n, @"\bDRV|SERVO|EKSEN|AXIS") || yuk?.On == "DRV" || yuk?.Kategori == "servo sürücü" ? "servo"
+                // "SERVO SÜRÜCÜ FANLARI": servo değil fan hattı
+                return Regex.IsMatch(Katalog.Norm(metin), @"\bFAN") ? "fan"
+                     : Regex.IsMatch(n, @"\bDRV|SERVO|EKSEN|AXIS") || yuk?.On == "DRV" || yuk?.Kategori == "servo sürücü" ? "servo"
                      : Regex.IsMatch(n, @"GUC KAYNA|POWER SUPPLY|\bPSU?\d|\bS8VK|\bDRP-|\b(SDR|NDR|EDR|HDR|DRL)-") || yuk?.Kategori == "güç kaynağı" || yuk?.On is "PSU" or "PS" ? "guc"
                      : Regex.IsMatch(n, @"\bPRIZ|SOCKET|\bP\d+\b") || yuk?.Kategori == "priz" ? "prizIc"
                      : Regex.IsMatch(n, @"\bFAN") || yuk?.Kategori == "fan" ? "fan"
@@ -637,10 +643,16 @@ static partial class EplanAktarici
             f.Kullanildi = true;
             if (yuk != null) yuk.Kullanildi = true;
             string kutup = f.Kutup.StartsWith('3') ? "3" : "1";
-            if (tur == "servo")
+            // servo otomatı: sürücü etiketi ya da eksen adı olmalı; ikisi de yoksa (yazı komşu sütundan gelmiş olabilir) devre olarak yazılır
+            if (tur == "servo" && (yuk?.On == "DRV" || yukBmk.Length > 0 || EksenAdi(Turkce(metin), "").Length > 0))
             {
                 var anahtar = yuk?.On == "DRV" ? yuk.Bmk : Regex.Match(Katalog.Norm(yukBmk), @"DRV[-_ ]?\d+").Value.Replace("-", "").Replace("_", "").Replace(" ", "");
-                var sv = ServoSatir(g, anahtar.Length > 0 ? anahtar : yukBmk, yukBmk);
+                if (anahtar.Length == 0) anahtar = yukBmk;
+                // sürücü etiketi yok ("X EKSEN SÜRÜCÜ"): aynı eksenin satırı, yoksa o eksene yeni satır (eksenler birbirine karışmaz;
+                // eksenin ikinci sigortası, ör. 2 A kontrol beslemesi, aynı satıra gider)
+                if (anahtar.Length == 0 && EksenAdi(Turkce(metin), "") is { Length: > 0 } ex0)
+                    anahtar = g.Servolar.FirstOrDefault(x => string.Equals(J.Oku(x.Satir, "eksen"), ex0, StringComparison.OrdinalIgnoreCase)).Anahtar ?? "EKSEN:" + ex0;
+                var sv = ServoSatir(g, anahtar, yukBmk);
                 Doldur(sv, "sigortaBmk", f.Bmk);
                 Doldur(sv, "sigortaDeger", f.Deger);
                 Doldur(sv, "sigortaTip", f.MarkaKod);
@@ -650,6 +662,7 @@ static partial class EplanAktarici
                 Doldur(sv, "eksen", ex);
                 continue;
             }
+            if (tur == "servo") tur = "diger";   // şablonda devre yükü olarak servo yok
             string satir1 = Cumle(Turkce(metin));
             if (satir1.Length == 0 && yuk != null) satir1 = Cumle(Turkce(Cikar(yuk.Metin, yuk.Kod, yuk.Marka)));
             if (satir1.Length == 0) satir1 = tur switch { "guc" => "Güç kaynağı", "prizIc" => "Priz", "fan" => "Fan", "motor" => "Motor", _ => "" };

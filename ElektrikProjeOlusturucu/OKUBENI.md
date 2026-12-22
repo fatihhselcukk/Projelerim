@@ -82,11 +82,18 @@ Aktarılanlar:
   - PLC modülleri giriş / çıkış sayısına göre sayılır: CPU'nun bütün sayfaları (CPU-DI1, CPU DI2, CPU-DO1 …) tek CPU'dur; DVP16SP11T'nin DI3 ve DO3 sayfaları tek modüldür. Etiketi olmayan modül sayfasında sayfa başlığı ("DO2-1") etiket olarak alınır.
   - Kod etiketin altında değil cihaz kutusunun içinde yazıyorsa (Siemens sürücü modülü -A3 … 6SL3120-…), kutudaki tek Siemens sipariş numarası alınır.
   - Ürün listesi olmayan PDF'lerde cihaz listesi bütünüyle çizimden çıkarılır.
+  - Kodu çizimde yazmayan cihaz (ör. -F10 altında yalnız "C10A") tek başına eklenmez. Ürün listesinde aynı türde (aynı etiket öneki ya da kategori) ve aynı değerde bir satır varsa o kabul edilir:
+    - O satırın boşta adedi varsa (BMK'sı çizimde geçmiyor ya da boş) cihaz ona sayılır; boş BMK'ya çizimdeki BMK yazılır.
+    - Yoksa cihaz o satırın üretici, tip ve açıklamasıyla eklenir. Notunda "çizimde kod yok (C10A), ürün listesindeki benzeri alındı" yazar.
+    - Değer karşılaştırması: akım ve eğri (C10A ↔ 5SL6110-7, 6A ↔ "CAM SİGORTA 6A"), ayar aralığı (1-1,6A), kaçak akım (30mA). Yalnız gerilim (24VDC) yalnız röle, kontaktör ve lambada kullanılır.
+    - Benzeri olmayanlar aktarım raporunda "eklenmedi" satırında listelenir.
   - Kontrol edilmesi gereken durumlar aktarım raporunda "Uyarı:" satırıyla yazılır: aynı modülün sayfalarında farklı kod (DVP16SP11T ↔ DVP16SP11R); listede aynı kod başka BMK'yla var ama o etiketin yanında bu kod yazmıyor (ürün listesi eski olabilir, ilgili satırın notuna da yazılır).
 - Kablo renk tablosu alınmaz; programın kendi tablosu çizilir.
 - Güç devresi sayfaları:
   - Sayfadaki her cihaz etiketi (-Q1, -K2, -F3, -U1, DRV1 …) bilgi bloğuyla (marka, kod, değer) okunur. Ürün listesindeki bilgi de kullanılır.
   - Ana besleme sayfasında bir sigortanın yükü motor sayfasını gösteriyorsa (çapraz referans), sigorta o motorun koruması olarak yazılır. Servo sürücüyü gösteriyorsa servo ekseninin otomatı olur.
+  - Sürücü etiketi yazmayan servo otomatı ("X EKSEN SÜRÜCÜ") eksen adına göre o eksenin satırına yazılır; eksen adı da yoksa sigortalı devre olur. Aynı eksenin ikinci sigortası (ör. 2 A kontrol beslemesi) yeni eksen açmaz.
+  - Aynı sayfada aynı sigorta etiketi birkaç yerde geçiyorsa (sağdaki "F1 N1" besleme yazısı) yalnız bilgi bloğu olan asıl sigorta okunur. Yük yazısında FAN geçiyorsa ("SERVO SÜRÜCÜ FANLARI") yük fandır.
   - Bütün cihazları tablolara okunan sayfa görsel olarak eklenmez. Bir kısmı okunamayan sayfa görsel olarak da eklenir; okunamayan etiketler aktarım raporunda sayfa adıyla yazılır.
   - Servo bağlantı (CN1) sayfaları sinyalleri okunsa da kablo / soket ayrıntısı için görsel olarak eklenir.
   - Ana besleme sayfası okunamazsa programın varsayılan çizimi kalır; programın örnek sigortalı devresi kaldırılır.
