@@ -60,15 +60,29 @@ Aktarılanlar:
 
 - BMK'lar ve açıklamalar PDF'te yazdığı gibi alınır, yeniden numaralanmaz.
 - G/Ç satırının cihazı:
-  - Önce sütundaki etiketlerden ürün listesinde olan alınır. Sütunun kendi adresiyle aynı etiket (Akım'da sensör etiketi adresidir) önce gelir.
+  - Önce sütundaki etiketlerden ürün listesinde (ya da çizimden eklenen cihazlarda) olan alınır. Sütunun kendi adresiyle aynı etiket (Akım'da sensör etiketi adresidir) önce gelir.
+  - Etiket başka bir adrese benzese de altında bilgi bloğu varsa cihazdır (ör. X0 etiketli acil stop X2 girişine bağlı). Bloksuz adres yazısı cihaz sayılmaz.
   - Ürün listesinde yoksa tek harf önekli bir etiket alınır (ör. P1, V2, R3).
   - Buat (BU1), fiş (YW1), klemens ve kablo etiketleri cihaz sayılmaz.
 - Cihaz türü üç kaynaktan tahmin edilir:
   - cihazın kategorisi (sensör, buton, röle, valf …);
   - aynı önekli ürünler (ör. V1, V3 SMC valf ise V2 de valf);
   - açıklama (START → buton, LAMBA → lamba, MAN/OTO → anahtar …).
-- Ürün listesinde tip ve üretici alanları ters girilmişse (Tip = BALLUF, Üretici = BES M08MI-…) düzeltilir.
+- Ürün listesinin alanları düzeltilir:
+  - Tip ve üretici ters girilmişse (Tip = BALLUF, Üretici = BES M08MI-…) yer değiştirir.
+  - Tip alanındaki marka ve değer sözcükleri atılır ("800FMF3MX1 Rockwell" → 800FMF3MX1, "20A 2502V DNF055-G-20A" → DNF055-G-20A).
+  - Kodu yalnız açıklamada ya da parça numarasında yazan satırın kodu oradan alınır ("OEZ:39111 (Manufacturer: SIEMENS)" → Siemens 3RT1015-1BB41; "iC60N" → A9F…).
+  - Marka yazım hataları düzeltilir (SCM → SMC, Allen Bradley → Allen-Bradley, MINDNMAN → Mindman). Bilinmeyen marka olduğu gibi kalır.
 - EPLAN parça numarası önekinden üretici bulunur. Örnekler: SIE. → Siemens, PXC. → Phoenix Contact, FIN. → Finder, OMR. → Omron, SE. → Schneider.
+- Ürün listesinin BMK alanındaki aralıklar açılır: "F1-F3" → F1, F2, F3; "X31-32" → X31, X32; "X22 X37" → X22, X37. Adet 2 olan "R7-R11" → R7 ve R11.
+- **Çizimde olup ürün listesinde olmayan malzemeler** cihaz listesine eklenir:
+  - Çizim sayfalarındaki (G/Ç, güç, emniyet, pano …) her cihaz etiketinin bilgi bloğundan kod ve marka okunur.
+  - Etiketi ürün listesinde olmayan malzeme cihaz listesine eklenir. Notunda "Çizimden (s. N); ürün listesinde yok" yazar.
+  - Listede aynı kodun BMK'sı çizimde geçmeyen ya da boş satırı varsa ("DRV" ×2, "DI/DO", BMK'sız satır) malzeme o satıra sayılır, yeni satır eklenmez. BMK'sız satıra çizimdeki BMK yazılır.
+  - PLC modülleri giriş / çıkış sayısına göre sayılır: CPU'nun bütün sayfaları (CPU-DI1, CPU DI2, CPU-DO1 …) tek CPU'dur; DVP16SP11T'nin DI3 ve DO3 sayfaları tek modüldür. Etiketi olmayan modül sayfasında sayfa başlığı ("DO2-1") etiket olarak alınır.
+  - Kod etiketin altında değil cihaz kutusunun içinde yazıyorsa (Siemens sürücü modülü -A3 … 6SL3120-…), kutudaki tek Siemens sipariş numarası alınır.
+  - Ürün listesi olmayan PDF'lerde cihaz listesi bütünüyle çizimden çıkarılır.
+  - Kontrol edilmesi gereken durumlar aktarım raporunda "Uyarı:" satırıyla yazılır: aynı modülün sayfalarında farklı kod (DVP16SP11T ↔ DVP16SP11R); listede aynı kod başka BMK'yla var ama o etiketin yanında bu kod yazmıyor (ürün listesi eski olabilir, ilgili satırın notuna da yazılır).
 - Kablo renk tablosu alınmaz; programın kendi tablosu çizilir.
 - Güç devresi sayfaları:
   - Sayfadaki her cihaz etiketi (-Q1, -K2, -F3, -U1, DRV1 …) bilgi bloğuyla (marka, kod, değer) okunur. Ürün listesindeki bilgi de kullanılır.
@@ -319,6 +333,7 @@ Excel'e ayrıca **Motorlar**, **Servo sinyalleri** ve **Fiş bağlantıları** s
 | `uygulama\` | Kaynak kod (C# WinForms, .NET 10) |
 | `uygulama\sablonlar\sema.html` | Genel şema şablonu |
 | `uygulama\EplanAktarici.cs` | EPLAN PDF'ten proje aktarımı |
+| `uygulama\EplanMalzeme.cs` | EPLAN aktarımında ürün listesi alanlarının düzeltilmesi, marka yazımları ve çizimde olup listede olmayan malzemeler |
 | `uygulama\EplanGucOkuyucu.cs` | EPLAN güç devresi sayfalarından motorlar, ana besleme, sigortalı devreler ve servo eksenleri |
 | `uygulama\sablonlar\pano.js` | Pano yerleşimi, görseli, kapak ve DXF çizimi |
 | `uygulama\sablonlar\bos_proje.json` | **Yeni** projenin başlangıç değerleri |

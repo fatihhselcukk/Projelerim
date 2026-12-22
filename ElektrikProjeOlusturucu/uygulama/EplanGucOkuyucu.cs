@@ -447,6 +447,9 @@ static partial class EplanAktarici
                 if (kalan.Length == 0 || gu.Length + ak.Length + dv.Length + ge.Length > 0 && kalan.Length <= 3) continue;
                 if (ad.Length == 0) ad = kalan;
                 else if (kalan.StartsWith('(') && !ad.Contains('(')) ad += " " + kalan;
+                // "BANT" + "MOTORU" + "(BAND)": rakamsız ikinci satır adın devamıdır, tip değil
+                else if (tip.Length == 0 && !ad.Contains('(') && !kalan.Any(char.IsDigit) && Regex.IsMatch(Katalog.Norm(kalan), @"^[A-Z ]+$")
+                         && MarkaMetinden(kalan).Length == 0 && KatalogAktarici.MarkaTahmin("", kalan).Length == 0) ad += " " + kalan;
                 else if (tip.Length == 0) tip = kalan;
             }
             if (ad.Length == 0 && mEt is null && q is null && ks.Count == 0 && u is null) continue;

@@ -474,8 +474,15 @@ public static class KatalogAktarici
         ["HELUKABEL"] = "Helukabel", ["ONPOW"] = "Onpow", ["LEGRAND"] = "Legrand", ["BANNER"] = "Banner", ["ABB"] = "ABB", ["EATON"] = "Eaton",
         ["SICK"] = "SICK", ["PHOENIX"] = "Phoenix Contact", ["PHOENIX CONTACT"] = "Phoenix Contact", ["WEIDMULLER"] = "Weidmüller",
         ["MEAN WELL"] = "Mean Well", ["MEANWELL"] = "Mean Well", ["IFM"] = "ifm", ["KEYENCE"] = "Keyence", ["RITTAL"] = "Rittal", ["DIGITUS"] = "Digitus",
-        ["REER"] = "Reer", ["EMAS"] = "Emas"
+        ["REER"] = "Reer", ["EMAS"] = "Emas", ["MINDMAN"] = "Mindman", ["RS AUTOMATION"] = "RS Automation", ["AERODEV"] = "Aerodev", ["TURCK"] = "Turck",
+        ["CARLO GAVAZZI"] = "Carlo Gavazzi", ["SCHMALZ"] = "Schmalz", ["EUCHNER"] = "Euchner", ["COGNEX"] = "Cognex", ["GIMATIC"] = "Gimatic",
+        ["KRAUS & NAIMER"] = "Kraus & Naimer", ["KRAUS&NAIMER"] = "Kraus & Naimer", ["TP-LINK"] = "TP-Link", ["TP LINK"] = "TP-Link", ["AUTONICS"] = "Autonics",
+        ["PEPPERL+FUCHS"] = "Pepperl+Fuchs", ["YASKAWA"] = "Yaskawa", ["MITSUBISHI"] = "Mitsubishi", ["LAPP"] = "Lapp", ["WEIDMÜLLER"] = "Weidmüller",
+        ["ROCKWELL"] = "Allen-Bradley", ["ROCKWELL AUTOMATION"] = "Allen-Bradley"
     };
+
+    /// <summary>Bilinen marka adları ve doğru yazımları (EPLAN ürün listesindeki yazım hatalarını düzeltmek için): MURR → Murr Elektronik.</summary>
+    public static IEnumerable<KeyValuePair<string, string>> BilinenMarkalar => Markalar;
 
     static readonly (Regex Kural, string Marka)[] MarkaKurallari =
     {
@@ -494,7 +501,12 @@ public static class KatalogAktarici
         (R(@"^BES"), "Balluff"),
         (R(@"^7000-"), "Murr Elektronik"),
         (R(@"^(EX\d|SY|VQ)"), "SMC"),
-        (R(@"^GQ\d"), "Onpow")
+        (R(@"^GQ\d"), "Onpow"),
+        (R(@"^(CSD\d[_-]|APM-[A-Z])"), "RS Automation"),
+        (R(@"^I(S|SS) ?\d{3}[A-Z]{2}/"), "Leuze"),
+        (R(@"^ICB\d"), "Carlo Gavazzi"),
+        (R(@"^XCM[DN]"), "Telemecanique"),
+        (R(@"^(LRD|LC1|LAD)\d"), "Schneider")
     };
 
     static readonly CultureInfo Tr = CultureInfo.GetCultureInfo("tr-TR");

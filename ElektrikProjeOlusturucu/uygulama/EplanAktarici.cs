@@ -39,7 +39,7 @@ static partial class EplanAktarici
     {
         public required JsonObject Proje { get; init; }
         public List<string> Rapor { get; } = new();
-        public int Giris, Cikis, Cihaz, Fis, Modul, Gorsel, Sayfa, Motor, Servo, Devre, Sinyal;
+        public int Giris, Cikis, Cihaz, Fis, Modul, Gorsel, Sayfa, Motor, Servo, Devre, Sinyal, CizimdenCihaz;
     }
 
     const double GEN = 1191, YUK = 842;
@@ -94,7 +94,12 @@ static partial class EplanAktarici
         {
             var b = J.Oku(c, "bmk");
             if (b.Length > 0) parca.TryAdd(b, c);
+            foreach (var t in BmkAc(b, Adet(c))) parca.TryAdd(t, c);   // "F1-F3" → F1 F2 F3, "X22 X37"
         }
+        int listede = cihazlar.Count;
+        // 1b) Çizimde olup ürün listesinde olmayan malzemeler (etiketin bilgi bloğundaki marka / kod)
+        ilerleme?.Report("Çizimdeki malzemeler okunuyor…");
+        var (cizimden, cizimUyari) = CizimMalzemeleriEkle(sayfalar, cihazlar, parca);
 
         // 2) Fiş / kablo bağlantı tabloları
         var fisler = new List<JsonObject>();
@@ -313,7 +318,12 @@ static partial class EplanAktarici
         if (kapak != null) s.Rapor.Add($"Kapak: {string.Join(", ", new[] { ("proje adı", "proje"), ("numara", "projeNo"), ("sürüm", "rev"), ("tarih", "duzenleme"), ("gerilim", "gerilim") }.Where(a => Kb(a.Item2).Length > 0).Select(a => a.Item1))}.");
         s.Rapor.Add($"PLC giriş / çıkış: {s.Giris} giriş, {s.Cikis} çıkış ({gc.Count} sayfa); {s.Modul} modül" + (J.Oku(plc, "model").Length > 0 ? ", CPU " + J.Oku(plc, "model") : "") + ".");
         int katalogda = cihazlar.Count(c => J.Oku(c, "kart").Length > 0);
-        s.Rapor.Add($"Cihaz listesi: {s.Cihaz} cihaz ({sayfalar.Count(x => x.Tur == "urun")} sayfa)" + (katalogda > 0 ? $"; {katalogda} tanesi katalogda bulundu, sistem kartı yazıldı." : "."));
+        s.Rapor.Add($"Cihaz listesi: {s.Cihaz} cihaz ({listede} ürün listesinden, {sayfalar.Count(x => x.Tur == "urun")} sayfa)" + (katalogda > 0 ? $"; {katalogda} tanesi katalogda bulundu, sistem kartı yazıldı." : "."));
+        if (cizimden.Count > 0)
+            s.Rapor.Add($"Çizimde olup ürün listesinde olmayan {cizimden.Count} malzeme cihaz listesine eklendi: "
+                        + string.Join(", ", cizimden.Select(c => $"{J.Oku(c, "bmk")} {J.Oku(c, "uretici")} {J.Oku(c, "tip")} (s. {J.Oku(c, "sayfa")})".Replace("  ", " "))) + ".");
+        foreach (var u in cizimUyari) s.Rapor.Add("Uyarı: " + u);
+        s.CizimdenCihaz = cizimden.Count;
         if (s.Fis > 0) s.Rapor.Add($"Fiş / kablo bağlantı tabloları: {s.Fis} ({string.Join(", ", fisler.Select(f => J.Oku(f, "bmk")).Where(b => b.Length > 0))}).");
         if (guc.GucSayfa > 0)
         {
@@ -541,8 +551,8 @@ static partial class EplanAktarici
             if (Math.Abs(en.Xm - w.Xm) <= aralik * 1.6) metin[en].Add(w);
         }
 
-        // klemens satırı (-X1 1 3 5 …): cihazlar bu satırın ADRESS satırına göre öbür yanındadır
-        var klemens = s.Kel.Where(k => Regex.IsMatch(k.T, @"^-X\d+$") && (k.Ym < lo || k.Ym > hi)
+        // klemens satırı (-X1 1 3 5 …, -XC1 …): cihazlar bu satırın ADRESS satırına göre öbür yanındadır
+        var klemens = s.Kel.Where(k => Regex.IsMatch(k.N, @"^-\d{0,3}X[A-Z]{0,2}\d+$") && (k.Ym < lo || k.Ym > hi)
                                        && s.Kel.Count(n => Math.Abs(n.Ym - k.Ym) < 4 && Regex.IsMatch(n.T, @"^\d{1,3}$")) >= 1)
                          .OrderBy(k => Math.Abs(k.Ym - adr.Ym)).FirstOrDefault();
         double klY = klemens?.Ym ?? adr.Ym;
@@ -559,6 +569,7 @@ static partial class EplanAktarici
         g.Model = model?.T ?? "";
 
         var adresler = kolon.Select(k => k.T).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var govde = Govde(s);
         foreach (var k in kolon)
         {
             var w = metin[k];
@@ -575,7 +586,10 @@ static partial class EplanAktarici
 
             // cihaz: sütundaki, klemens satırının öbür yanındaki BMK. Önce ürün listesinde olanlar (sütunun kendi adresiyle aynı
             // etiket önce: Akım'da sensör etiketi adresidir, tel numarası da adres olduğundan başka sütunun tel no'su karışabilir).
-            var aday = s.Kel.Where(x => Math.Abs(x.Xm - k.Xm) < aralik * 0.5 && (x.Ym - klY) * taraf > 3 && BmkRe.IsMatch(x.T.TrimStart('-')))
+            // başka sütunun adresi gibi yazı: bilgi bloğu varsa cihaz etiketidir (X5 sensörü X3 girişinde), yoksa tel / uç yazısıdır
+            var aday = s.Kel.Where(x => Math.Abs(x.Xm - k.Xm) < aralik * 0.5 && (x.Ym - klY) * taraf > 3 && BmkRe.IsMatch(x.T.TrimStart('-'))
+                                        && !(AdresRe.IsMatch(x.N.TrimStart('-')) && !string.Equals(x.N.TrimStart('-'), Katalog.Norm(k.T), StringComparison.Ordinal)
+                                             && BlokOku(govde, x, _ => false).Count == 0))
                             .OrderBy(x => Math.Abs(x.Ym - klY)).ToList();
             string? Parca(string t)
             {
@@ -583,11 +597,16 @@ static partial class EplanAktarici
                     if (v.Length > 0 && parca.ContainsKey(v)) return v;
                 return null;
             }
-            string cihaz = aday.Select(x => Parca(x.T)).Where(v => v != null).OrderBy(v => string.Equals(v, k.T, StringComparison.OrdinalIgnoreCase) ? 0 : 1).FirstOrDefault() ?? "";
+            // Sıra: telin solundaki kendi adresli etiket (sensör etiketi, bilgi bloğu sağa yaslı) → listedeki diğer cihazlar →
+            // listede olmayan cihaz etiketi → telin sağındaki kendi adresli yazı (tel numarası; ürün listesi eskiyse orada başka cihaz kalmış olabilir)
+            bool Kendi(string v) => string.Equals(v.TrimStart('-'), k.T, StringComparison.OrdinalIgnoreCase);
+            var listede = aday.Select(x => (x, v: Parca(x.T))).Where(t => t.v != null).ToList();
+            string cihaz = listede.Where(t => !Kendi(t.v!) || t.x.X1 <= k.Xm + 1).OrderBy(t => Kendi(t.v!) ? 0 : 1).Select(t => t.v).FirstOrDefault() ?? "";
             // ürün listesinde yoksa: tek harf önekli etiket (S1, B3, K2, 4Q1, P1 …); buat / fiş / klemens / kablo etiketleri ve adresler değil
             if (cihaz.Length == 0)
                 cihaz = aday.Select(x => x.T).FirstOrDefault(t => Regex.IsMatch(t, @"^-?\d{0,3}[BFHKMPQRSTUVY]\d{1,3}$") && !AdresRe.IsMatch(t) && !fisBmk.Contains(t)
-                                                              && !g.Ortaklar.Contains(t)) ?? "";
+                                                              && !g.Ortaklar.Contains(t) && !Regex.IsMatch(t, @"^M(5|8|12|18|30)$")) ?? "";   // M12 konnektör
+            if (cihaz.Length == 0) cihaz = listede.Select(t => t.v).FirstOrDefault() ?? "";
             if (Bos.IsMatch(Katalog.Norm(aciklama))) cihaz = "";   // yedek
             g.Satirlar.Add(new GcSatir(k.T, aciklama, cihaz, GirisAdresi(k.T)));
         }
@@ -834,33 +853,32 @@ static partial class EplanAktarici
             if (tip.Length == 0) tip = onek.Success ? onek.Groups[2].Value : urunNo;
             if (uretici.Length == 0 && onek.Success && Onekler.TryGetValue(onek.Groups[1].Value, out var ou)) uretici = ou;
             else if (Onekler.TryGetValue(uretici, out var ku2)) uretici = ku2;   // üretici sütununda EPLAN kısaltması: SE → Schneider
-            var aciklama = H("aciklama");
-            var marka = KatalogAktarici.MarkaTahmin(tip, uretici + " " + aciklama);
-            if (marka.Length > 0 && (uretici.Length == 0 || Katalog.Norm(uretici).Contains(Katalog.Norm(marka).Split(' ')[0]) || Katalog.Norm(marka).Contains(Katalog.Norm(uretici)))) uretici = marka;
-            else if (uretici.Length > 3 && uretici == uretici.ToUpperInvariant())
-            {
-                var kul = uretici.IndexOfAny("İŞĞÜÖÇ".ToCharArray()) >= 0 ? Tr : CultureInfo.InvariantCulture;   // ZIMMER → Zimmer, ÖZDİSAN → Özdisan
-                uretici = kul.TextInfo.ToTitleCase(uretici.ToLower(kul));
-            }
             var c = new JsonObject
             {
-                ["bmk"] = H("bmk"), ["yer"] = "", ["aciklama"] = aciklama, ["uretici"] = uretici, ["tip"] = tip,
-                ["kart"] = "", ["adet"] = "1", ["sayfa"] = "", ["not"] = ""
+                ["bmk"] = H("bmk"), ["yer"] = "", ["aciklama"] = H("aciklama"), ["uretici"] = uretici, ["tip"] = tip,
+                ["kart"] = "", ["adet"] = "1", ["sayfa"] = "", ["not"] = "", ["_no"] = urunNo
             };
+            l.Add(c);
+            grup.Add(c);
+            son = c;
+        }
+        GrupKapat();
+        // açıklamanın devam satırları da okunduktan sonra: tip / üretici düzeltmesi, katalog kartı
+        foreach (var c in l)
+        {
+            var (tip, uretici, aciklama) = UrunAlanlari(J.Oku(c, "tip"), J.Oku(c, "uretici"), J.Oku(c, "aciklama"), J.Oku(c, "_no"));
+            c.Remove("_no");
+            c["tip"] = tip; c["uretici"] = uretici; c["aciklama"] = aciklama;
             // katalogda varsa: sistem kartı (stok kodu), açıklama boşsa ürün adı
-            var nt = Katalog.Norm(tip).Replace(" ", "");
-            var ku = nt.Length >= 4 ? Katalog.Urunler.FirstOrDefault(u => Katalog.Norm(u.Kod).Replace(" ", "") == nt) : null;
+            var nt = Sik(tip);
+            var ku = nt.Length >= 4 ? Katalog.Urunler.FirstOrDefault(u => Sik(u.Kod) == nt) : null;
             if (ku != null)
             {
                 if (ku.Stok.Length > 0) c["kart"] = ku.Stok;
                 if (aciklama.Length == 0 && ku.Ad.Length > 0) c["aciklama"] = ku.Ad;
             }
             if (J.Oku(c, "aciklama").Length == 0 && Kategori(c) is { Length: > 0 } kat) c["aciklama"] = char.ToUpper(kat[0], Tr) + kat[1..];
-            l.Add(c);
-            grup.Add(c);
-            son = c;
         }
-        GrupKapat();
         return l;
     }
 
